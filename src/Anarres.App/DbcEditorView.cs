@@ -979,7 +979,8 @@ public sealed class DbcEditorView : Grid
         string? path = await Ui.SaveFileAsync(_window, "Save SQL", target + ".sql", "SQL file", "sql");
         if (path == null)
             return;
-        await Task.Run(() => SqlExport.Write(path, table, rows, target));
+        await Task.Run(() => SqlExport.Write(path, table, rows, target, SqlExport.NullsFor(
+                                                 _session.Settings, table.Definition.File, _session.Definitions)));
         _window.OpenWritten(path);
         _window.SetStatus("Wrote " + rows.Count + " rows to " + path + ".");
     }

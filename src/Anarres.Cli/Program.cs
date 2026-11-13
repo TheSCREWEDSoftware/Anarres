@@ -23,6 +23,7 @@ Commands:
   patch <out.MPQ> <files...>   Pack .dbc files into a patch MPQ under DBFilesClient
   sql <file> --ids 1,2,...     Write AzerothCore SQL for those rows (--out file.sql, --table name)
   sql <file> --changed         ... or for every row that differs from the clean file (the Clean DBC folder)
+                               --null-empty writes empty number columns of spell_dbc as NULL (keep the .dbc value)
 
 Paths (otherwise from the settings): --export, --server-dbc, --client-data, --patch-name, --source
 
@@ -37,7 +38,7 @@ Dictionary<string, string> options = new Dictionary<string, string>(StringCompar
 List<string> positional = new List<string>();
 HashSet<string> switches = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 {
-    "--server", "--patch", "--changed", "--edited", "--check", "--no-cache"
+    "--server", "--patch", "--changed", "--edited", "--check", "--no-cache", "--null-empty"
 };
 for (int i = 0; i < args.Length; ++i)
 {
@@ -229,7 +230,10 @@ try
                 rows.Add(row);
             }
 
-            string sql = SqlExport.Build(table, rows, options.GetValueOrDefault("--table"));
+            if (options.ContainsKey("--null-empty"))
+                settings.SqlEmptyAsNull = true;
+            string sql = SqlExport.Build(table, rows, options.GetValueOrDefault("--table"),
+                                         SqlExport.NullsFor(settings, table.Definition.File, definitions));
             if (options.TryGetValue("--out", out string? output))
             {
                 File.WriteAllText(output, sql);

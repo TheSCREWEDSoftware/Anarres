@@ -93,6 +93,9 @@ public sealed class ProjectSettings
     // Exported tables get every language the client's locale folders have, in the columns still empty
     public bool ExportAllLanguages { get; set; }
 
+    // SQL files for spell_dbc leave empty number columns NULL, so the worldserver keeps Spell.dbc's values there
+    public bool SqlEmptyAsNull { get; set; }
+
     // Export and Apply write only tables edited since import, instead of the ticked ones
     public bool ExportEditedOnly { get; set; } = true;
 

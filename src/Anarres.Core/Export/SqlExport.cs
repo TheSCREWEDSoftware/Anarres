@@ -1,17 +1,28 @@
 using System.Globalization;
 using System.Text;
 using Anarres.Core.Dbc;
+using Anarres.Core.Settings;
 using Anarres.Core.Storage;
 
 namespace Anarres.Core.Export;
+
+// Empty number columns go out as NULL ("keep the .dbc value"); Clean keeps a 0 set on purpose as 0
+public sealed record SqlNulls(DbcTable? Clean);
 
 // A .sql file of rows for AzerothCore's world database, such as custom spells for spell_dbc
 public static class SqlExport
 {
     private const int ROWS_PER_INSERT = 200;
 
+    // Tables whose number columns take NULL, since AzerothCore pull request 28021; the others refuse it
+    public static readonly IReadOnlySet<string> NullableTables = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "spell_dbc"
+    };
+
     // tableName defaults to the AzerothCore table, such as spell_dbc
-    public static string Build(DbcTable table, IReadOnlyList<int> rows, string? tableName = null)
+    public static string Build(DbcTable table, IReadOnlyList<int> rows, string? tableName = null,
+                               SqlNulls? nulls = null)
     {
         DbcDefinition definition = table.Definition;
         string name = tableName ?? (definition.Table.Length > 0 ? definition.Table : definition.Name);
@@ -23,10 +34,15 @@ public static class SqlExport
            .Append(definition.File).Append(" for ").Append(name).Append(", written by Anarres\n");
         if (rows.Count == 0)
             return sql.ToString();
+        if (nulls != null && !NullableTables.Contains(name))
+            nulls = null;
+        if (nulls != null)
+            sql.Append("-- Empty number columns are NULL: the worldserver keeps ").Append(definition.File)
+               .Append("'s value for them\n");
         // The text below escapes with backslashes, which servers set to NO_BACKSLASH_ESCAPES would read wrongly
         sql.Append("SET @@SESSION.sql_mode = REPLACE(@@SESSION.sql_mode, 'NO_BACKSLASH_ESCAPES', '');\n");
 
-        List<string> keys = rows.Select(row => Literal(table, row, columns[0])).ToList();
+        List<string> keys = rows.Select(row => Literal(table, row, columns[0], null)).ToList();
         for (int start = 0; start < keys.Count; start += ROWS_PER_INSERT)
             sql.Append("DELETE FROM ").Append(Quote(name)).Append(" WHERE ").Append(key).Append(" IN (")
                .Append(string.Join(", ", keys.Skip(start).Take(ROWS_PER_INSERT))).Append(");\n");
@@ -39,20 +55,30 @@ public static class SqlExport
             int end = Math.Min(rows.Count, start + ROWS_PER_INSERT);
             for (int i = start; i < end; ++i)
             {
-                sql.Append('(').Append(string.Join(", ", columns.Select(column => Literal(table, rows[i], column))))
-                   .Append(i == end - 1 ? ");\n" : "),\n");
+                // The key, the first column, always has its value
+                int row = rows[i];
+                IEnumerable<string> values = columns.Select((column, index) => Literal(table, row, column,
+                                                                                      index == 0 ? null : nulls));
+                sql.Append('(').Append(string.Join(", ", values)).Append(i == end - 1 ? ");\n" : "),\n");
             }
         }
 
         return sql.ToString();
     }
 
-    public static void Write(string path, DbcTable table, IReadOnlyList<int> rows, string? tableName = null)
+    // What the project asks for: NULLs, with the clean file when there is one, or plain values
+    public static SqlNulls? NullsFor(ProjectSettings settings, string file, DbcDefinitions definitions)
+    {
+        return settings.SqlEmptyAsNull ? new SqlNulls(DbcMerge.LoadSource(settings, file, definitions)) : null;
+    }
+
+    public static void Write(string path, DbcTable table, IReadOnlyList<int> rows, string? tableName = null,
+                             SqlNulls? nulls = null)
     {
         string? folder = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(folder))
             Directory.CreateDirectory(folder);
-        File.WriteAllText(path, Build(table, rows, tableName), new UTF8Encoding(false));
+        File.WriteAllText(path, Build(table, rows, tableName, nulls), new UTF8Encoding(false));
     }
 
     // A MySQL string literal with the characters that need it escaped
@@ -91,16 +117,28 @@ public static class SqlExport
         return literal.Append('\'').ToString();
     }
 
-    private static string Literal(DbcTable table, int row, (string Name, DbcColumnType Type, int Cell) column)
+    private static string Literal(DbcTable table, int row, (string Name, DbcColumnType Type, int Cell) column,
+                                  SqlNulls? nulls)
     {
         if (column.Cell < 0)
             return row.ToString(CultureInfo.InvariantCulture);
         if (column.Type == DbcColumnType.String)
             return Text(table.GetString(row, column.Cell));
+        if (nulls != null && table.Rows[row][column.Cell] == 0 && !ClearedOnPurpose(table, row, column.Cell, nulls))
+            return "NULL";
         // MySQL has no literal for NaN or infinity
         if (column.Type == DbcColumnType.Float && !float.IsFinite(table.GetFloat(row, column.Cell)))
             return "0";
         return table.GetText(row, column.Cell);
+    }
+
+    // A 0 over a value the clean file has was set on purpose, and NULL would bring the old value back
+    private static bool ClearedOnPurpose(DbcTable table, int row, int cell, SqlNulls nulls)
+    {
+        if (nulls.Clean == null)
+            return false;
+        int cleanRow = nulls.Clean.FindRow(table.Key(row));
+        return cleanRow >= 0 && cell < nulls.Clean.Rows[cleanRow].Length && nulls.Clean.Rows[cleanRow][cell] != 0;
     }
 
     private static string Quote(string identifier)

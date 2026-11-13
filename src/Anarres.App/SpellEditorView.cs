@@ -1809,7 +1809,8 @@ public sealed class SpellEditorView : Grid
         string? path = await Ui.SaveFileAsync(_window, "Save SQL for spell_dbc", suggested, "SQL file", "sql");
         if (path == null)
             return;
-        SqlExport.Write(path, spells, rows);
+        await Task.Run(() => SqlExport.Write(path, spells, rows, null, SqlExport.NullsFor(
+                                                 _session.Settings, SpellRecord.FILE, _session.Definitions)));
         _window.OpenWritten(path);
         _window.SetStatus("Wrote " + rows.Count + (rows.Count == 1 ? " spell" : " spells") + " to " + path +
                           ". Run it on acore_world and restart the worldserver.");

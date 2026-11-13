@@ -68,6 +68,10 @@ public sealed class SettingsWindow : Window
     {
         Content = "Export every language the client has (fills empty language columns from its locale folders)"
     };
+    private readonly CheckBox _sqlNulls = new CheckBox
+    {
+        Content = "Write empty number columns as NULL in SQL files for spell_dbc"
+    };
     private readonly CheckBox _applyEdited = new CheckBox
     {
         Content = "Write only tables edited since import (otherwise the ones ticked in the last export)"
@@ -114,6 +118,7 @@ public sealed class SettingsWindow : Window
         _definitions.Text = settings.DefinitionsFolder;
         _applyEdited.IsChecked = settings.ExportEditedOnly;
         _allLanguages.IsChecked = settings.ExportAllLanguages;
+        _sqlNulls.IsChecked = settings.SqlEmptyAsNull;
         _applyServer.IsChecked = settings.ApplyToServer;
         _applyBackup.IsChecked = settings.ApplyBackupServer;
         _applyPatch.IsChecked = settings.ApplyPatch;
@@ -187,6 +192,10 @@ public sealed class SettingsWindow : Window
                                    Ui.Hint("The client always needs whole .dbc files, so each edited table is " +
                                            "written in full. Rows for acore_world are only those that differ from " +
                                            "the clean files; the worldserver loads them over its .dbc files.")));
+        body.Children.Add(Ui.Group("SQL files", _sqlNulls,
+                                   Ui.Hint("NULL tells the worldserver to keep Spell.dbc's value, so a row changes " +
+                                           "only what it fills in. A 0 set over a value Spell.dbc has stays 0. " +
+                                           "Needs an AzerothCore with pull request 28021; older ones refuse NULL.")));
         ShowResolved();
         body.Children.Add(Ui.Group("Other",
                                    Ui.Row("Extra definitions", Ui.FolderPicker(this, _definitions,
@@ -248,6 +257,7 @@ public sealed class SettingsWindow : Window
             ExportTables = _original.ExportTables,
             ExportEditedOnly = _applyEdited.IsChecked == true,
             ExportAllLanguages = _allLanguages.IsChecked == true,
+            SqlEmptyAsNull = _sqlNulls.IsChecked == true,
             ApplyToServer = _applyServer.IsChecked == true,
             ApplyBackupServer = _applyBackup.IsChecked == true,
             ApplyPatch = _applyPatch.IsChecked == true,

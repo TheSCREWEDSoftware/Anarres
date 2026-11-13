@@ -124,6 +124,25 @@ public static class StoreTests
         Assert.True(sql.Contains("(10, -5, 1.5, 'It\\'s \\\\ new', 255, 0, 0, -1);"), "row values: " + sql);
     }
 
+    public static void WritesEmptyNumbersAsNull()
+    {
+        DbcTable table = DbcTests.SampleTable();
+        string plain = SqlExport.Build(table, new[] { 0 }, "spell_dbc");
+        Assert.True(plain.Contains("(10, -5, 1.5, 'Fireball', 255, 0, 0, -1);"), "off by default: " + plain);
+
+        string nulls = SqlExport.Build(table, new[] { 0 }, "spell_dbc", new SqlNulls(null));
+        Assert.True(nulls.Contains("(10, -5, 1.5, 'Fireball', 255, NULL, NULL, -1);"), "empty numbers: " + nulls);
+        Assert.True(nulls.Contains("WHERE `ID` IN (10);"), "the key keeps its value");
+
+        DbcTable clean = DbcTests.SampleTable();
+        clean.SetRaw(0, 5, 7);
+        string cleared = SqlExport.Build(table, new[] { 0 }, "spell_dbc", new SqlNulls(clean));
+        Assert.True(cleared.Contains("(10, -5, 1.5, 'Fireball', 255, 0, NULL, -1);"), "a 0 set on purpose: " + cleared);
+
+        string other = SqlExport.Build(table, new[] { 0 }, "sample_dbc", new SqlNulls(null));
+        Assert.True(!other.Contains("NULL"), "tables that refuse NULL get their values");
+    }
+
     public static async Task KeepsFileOrder()
     {
         using TempFolder temp = new TempFolder();
