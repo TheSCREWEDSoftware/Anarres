@@ -255,6 +255,14 @@ public sealed class ExportWindow : Window
                 DatabaseExport target = new DatabaseExport(settings.ExportTarget(), settings.ExportDatabaseNaming,
                                                            settings.ExportDatabaseChangedOnly,
                                                            settings.ExportDatabaseEmptyFirst);
+                // acore can't make a new database on its own; an admin account can, and give it to acore
+                if (!await DatabaseRights.EnsureAsync(this, target.Target, target.Naming, text => _status.Text = text))
+                {
+                    done.Add(target.Target.Database + " wasn't written: " + settings.WorldUser + " may not use it.");
+                    _status.Text = string.Join(" ", done);
+                    return;
+                }
+
                 // Made here, on the interface's thread, so its updates come back to it
                 Progress<(string File, double Done)> writing = Progress("Writing to " + target.Target.Database,
                                                                         files.Count);
