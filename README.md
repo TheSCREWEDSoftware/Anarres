@@ -1,3 +1,10 @@
+<table width="100%">
+  <tr>
+    <td align="left"><a href="https://thescrewedsoftware.github.io/">← Back to the main page</a></td>
+    <td align="right"><a href="https://github.com/TheSCREWEDSoftware/Urras">Urras, the twin →</a></td>
+  </tr>
+</table>
+
 # Anarres
 
 <img src="src/Anarres.App/Assets/anarres.png" alt="Anarres icon: purple lightning bolts" width="96">
@@ -446,6 +453,9 @@ In the spirit of [WDBX Editor](https://github.com/WowDevTools/WDBXEditor).
   `spell_dbc` gets just the changed spells.
 - **Save as SQL...** and **Update spell_dbc...** write the shown spell, or every changed spell, as SQL or straight
   into the world database.
+- Project settings > SQL files can write a spell's empty number columns as `NULL`, so the worldserver keeps
+  Spell.dbc's value there and a row changes only what it fills in. This needs an AzerothCore with
+  [pull request 28021](https://github.com/azerothcore/azerothcore-wotlk/pull/28021).
 - **Tools > Compare two .dbc files...** lists every added, removed and changed row between two files, and saves it
   as a report.
 - **Tools > Write a changes report...** writes every edited table against its clean file as Markdown: what you
@@ -579,6 +589,7 @@ anarres-cli edited
 anarres-cli export --edited --server --patch
 anarres-cli sql Spell --ids 90000,90001 --out custom_spells.sql
 anarres-cli sql Spell --changed --out changed_spells.sql
+anarres-cli sql Spell --changed --null-empty --out changed_spells.sql
 anarres-cli patch patch-A.MPQ Spell.dbc SpellIcon.dbc
 anarres-cli diff old\Spell.dbc new\Spell.dbc --out spell-changes.md
 ```

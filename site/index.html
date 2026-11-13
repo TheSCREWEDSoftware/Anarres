@@ -95,12 +95,19 @@
     figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
 
     a { color: var(--accent); }
+    .topbar { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 24px; font-size: 0.95rem; }
+    .topbar a { text-decoration: none; }
+    .topbar a:hover { text-decoration: underline; }
     code { background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
     footer { margin-top: 56px; color: var(--muted); font-size: 0.9rem; text-align: center; }
   </style>
 </head>
 <body>
 <main>
+  <nav class="topbar">
+    <a href="https://thescrewedsoftware.github.io/">← Back to the main page</a>
+    <a href="https://thescrewedsoftware.github.io/Urras/">Urras, the twin →</a>
+  </nav>
   <header>
     <img src="anarres.png" alt="Anarres icon: purple lightning bolts">
     <h1>Anarres</h1>
