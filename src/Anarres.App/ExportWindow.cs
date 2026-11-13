@@ -255,10 +255,12 @@ public sealed class ExportWindow : Window
                 DatabaseExport target = new DatabaseExport(settings.ExportTarget(), settings.ExportDatabaseNaming,
                                                            settings.ExportDatabaseChangedOnly,
                                                            settings.ExportDatabaseEmptyFirst);
+                // Made here, on the interface's thread, so its updates come back to it
+                Progress<(string File, double Done)> writing = Progress("Writing to " + target.Target.Database,
+                                                                        files.Count);
                 ApplyResult written = await Task.Run(() => Deployment.ExportToDatabaseAsync(
                                                          store, settings, files, _session.Definitions, target,
-                                                         Progress("Writing to " + target.Target.Database,
-                                                                  files.Count)));
+                                                         writing));
                 done.AddRange(written.Done);
                 done.AddRange(written.Problems);
                 if (written.Done.Count == 0 && written.Problems.Count == 0)

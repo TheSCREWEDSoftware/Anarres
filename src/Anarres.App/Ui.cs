@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 
 namespace Anarres.App;
 
@@ -61,6 +62,18 @@ public static class Ui
         double start = 0;
         return new Progress<(string File, double Done)>(update =>
         {
+            // A Progress made off the interface's thread reports on the thread pool: hand the update over
+            if (!Dispatcher.UIThread.CheckAccess())
+            {
+                Dispatcher.UIThread.Post(() => Show(update));
+                return;
+            }
+
+            Show(update);
+        });
+
+        void Show((string File, double Done) update)
+        {
             bar.Value = update.Done;
             if (update.File.Length == 0)
             {
@@ -90,7 +103,7 @@ public static class Ui
             if (tableText != null)
                 tableText.Text = update.File + (part > 0 ? ": " + (part * 100).ToString("0", invariant) + "%"
                                                          : ": reading...");
-        });
+        }
     }
 
     private static void ShowTable(ProgressBar? tableBar, TextBlock? tableText, bool show)
