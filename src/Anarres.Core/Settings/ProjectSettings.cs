@@ -107,6 +107,19 @@ public sealed class ProjectSettings
     // The server's own copy of each file is kept once, the first time Apply replaces it
     public bool ApplyBackupServer { get; set; } = true;
 
+    // Export can also write the ticked tables into a database, on the world database's server and account
+    public bool ExportToDatabase { get; set; }
+    public string ExportDatabase { get; set; } = DEFAULT_WORLD_DATABASE;
+    public TableNaming ExportDatabaseNaming { get; set; } = TableNaming.AzerothCore;
+    public bool ExportDatabaseChangedOnly { get; set; } = true;
+    public bool ExportDatabaseEmptyFirst { get; set; }
+
+    // The database Export writes to, with the world database's host, port, user and password
+    public MySqlSettings ExportTarget()
+    {
+        return World() with { Database = ExportDatabase };
+    }
+
     // Rows changed from the clean files also go into acore_world's _dbc tables, as most servers need
     public bool ApplyWorldDatabase { get; set; } = true;
 

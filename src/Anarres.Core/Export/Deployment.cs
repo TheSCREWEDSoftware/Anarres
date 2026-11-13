@@ -15,6 +15,9 @@ public sealed record ExportResult(List<string> DbcFiles, string? ServerFolder, s
 // What Apply did, one line a step, and what it couldn't do
 public sealed record ApplyResult(List<string> Done, List<string> Problems);
 
+// Where tables go in a database: naming, only rows changed from the clean files or all, and whether emptied first
+public sealed record DatabaseExport(MySqlSettings Target, TableNaming Naming, bool ChangedOnly, bool EmptyFirst);
+
 // Moves data between .dbc files, MPQs and the store: the import, export and deploy steps of the workflow
 public static class Deployment
 {
@@ -325,35 +328,97 @@ public static class Deployment
                                               DbcDefinitions definitions, List<string> done, List<string> problems,
                                               CancellationToken cancellation)
     {
+        DatabaseExport world = new DatabaseExport(settings.World(), TableNaming.AzerothCore, ChangedOnly: true,
+                                                  EmptyFirst: false);
+        ApplyResult result = await ExportToDatabaseAsync(store, settings, files, definitions, world, null,
+                                                         cancellation);
+        done.AddRange(result.Done);
+        problems.AddRange(result.Problems);
+    }
+
+    // The ticked tables written into a database of the user's choosing, such as acore_world's spell_dbc
+    public static async Task<ApplyResult> ExportToDatabaseAsync(IDbcStore store, ProjectSettings settings,
+                                                                IEnumerable<string> files, DbcDefinitions definitions,
+                                                                DatabaseExport target,
+                                                                IProgress<(string File, double Done)>? progress = null,
+                                                                CancellationToken cancellation = default)
+    {
+        List<string> done = new List<string>();
+        List<string> problems = new List<string>();
+        List<string> list = files.ToList();
         try
         {
-            using MySqlDbcStore world = await MySqlDbcStore.OpenAsync(settings.World(), TableNaming.AzerothCore,
-                                                                      cancellation: cancellation);
-            foreach (string file in files)
+            using MySqlDbcStore database = await OpenTargetAsync(target, cancellation);
+            for (int index = 0; index < list.Count; index++)
             {
-                DbcTable table = await store.LoadAsync(file, definitions, null, cancellation);
-                if (table.Definition.Table.Length == 0)
-                    continue;
-                DbcTable? clean = DbcMerge.LoadSource(settings, file, definitions);
-                if (clean == null)
-                {
-                    problems.Add("There's no clean " + table.Definition.File + " to compare with, so its rows " +
-                                 "weren't put in " + table.Definition.Table + ".");
-                    continue;
-                }
-
-                List<int> rows = DbcMerge.Changed(clean, table);
-                if (rows.Count == 0)
-                    continue;
-                await world.UpsertRowsAsync(table, rows, cancellation);
-                done.Add("Put " + rows.Count + " changed " + (rows.Count == 1 ? "row" : "rows") + " in " +
-                         settings.WorldDatabase + "." + table.Definition.Table + ".");
+                progress?.Report((list[index], (double)index / list.Count));
+                await ExportTableAsync(store, settings, list[index], definitions, target, database, done, problems,
+                                       cancellation);
             }
         }
         catch (Exception exception) when (exception is System.Data.Common.DbException or InvalidOperationException)
         {
-            problems.Add("The world database couldn't be updated: " + exception.Message);
+            problems.Add(target.Target.Database + " couldn't be updated: " + exception.Message);
         }
+
+        progress?.Report((string.Empty, 1));
+        return new ApplyResult(done, problems);
+    }
+
+    // The database is made when missing, if the account may; an account that may not still writes to one that exists
+    private static async Task<MySqlDbcStore> OpenTargetAsync(DatabaseExport target, CancellationToken cancellation)
+    {
+        try
+        {
+            return await MySqlDbcStore.OpenAsync(target.Target, target.Naming, createDatabase: true, cancellation);
+        }
+        catch (Exception exception) when (MySqlDbcStore.IsCreateRefused(exception))
+        {
+            return await MySqlDbcStore.OpenAsync(target.Target, target.Naming, cancellation: cancellation);
+        }
+    }
+
+    private static async Task ExportTableAsync(IDbcStore store, ProjectSettings settings, string file,
+                                               DbcDefinitions definitions, DatabaseExport target,
+                                               MySqlDbcStore database, List<string> done, List<string> problems,
+                                               CancellationToken cancellation)
+    {
+        DbcTable table = await store.LoadAsync(file, definitions, null, cancellation);
+        if (target.Naming == TableNaming.AzerothCore && table.Definition.Table.Length == 0)
+            return;
+        string name = database.TableName(table.Definition);
+        string where = target.Target.Database + "." + name;
+
+        List<int> rows = Enumerable.Range(0, table.Rows.Count).ToList();
+        if (target.ChangedOnly)
+        {
+            DbcTable? clean = DbcMerge.LoadSource(settings, file, definitions);
+            if (clean == null)
+            {
+                problems.Add("There's no clean " + table.Definition.File + " to compare with, so its rows " +
+                             "weren't put in " + where + ".");
+                return;
+            }
+
+            rows = DbcMerge.Changed(clean, table);
+        }
+
+        if (target.EmptyFirst)
+            await database.ClearAsync(table.Definition, cancellation);
+        if (rows.Count == 0)
+        {
+            if (target.EmptyFirst)
+                done.Add("Emptied " + where + "; nothing in it differs from the clean file.");
+            return;
+        }
+
+        // Every row of a table named after its file makes a full copy that Anarres can open as a project
+        if (!target.ChangedOnly && target.Naming == TableNaming.DbcName)
+            await database.ImportAsync(table, null, cancellation);
+        else
+            await database.UpsertRowsAsync(table, rows, cancellation);
+        string kind = target.ChangedOnly ? " changed" : string.Empty;
+        done.Add("Put " + rows.Count + kind + (rows.Count == 1 ? " row" : " rows") + " in " + where + ".");
     }
 
     // A patch MPQ from .dbc files already on disk, such as the export folder's

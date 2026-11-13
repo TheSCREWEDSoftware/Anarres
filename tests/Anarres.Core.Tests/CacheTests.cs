@@ -166,4 +166,46 @@ public static class CacheTests
         Assert.Equal("Sample.dbc", string.Join(",", (await store.EditedTablesAsync()).Select(entry => entry.File)),
                      "edited by checksum");
     }
+
+    // Export into a database: a full copy named after the files, or only the changed rows, emptied first
+    public static async Task ExportsTablesToADatabase()
+    {
+        string? target = Environment.GetEnvironmentVariable("ANARRES_TEST_MYSQL");
+        if (string.IsNullOrEmpty(target))
+            return;
+        string[] parts = target.Split('/', 2);
+        string[] host = parts[0].Split(':');
+        MySqlSettings server = new MySqlSettings(host[0], host.Length > 1 ? int.Parse(host[1]) : 3306, "acore",
+                                                 "acore", parts[1] + "_export");
+        using TempFolder temp = new TempFolder();
+        string clean = temp.File("clean");
+        Directory.CreateDirectory(clean);
+        DbcFile.Write(DbcTests.SampleTable(), Path.Combine(clean, "Sample.dbc"));
+        ProjectSettings settings = new ProjectSettings { SourceDbcFolder = clean };
+        using SqliteDbcStore project = await SqliteDbcStore.OpenAsync(temp.File("project.anarres"));
+        await project.ImportAsync(DbcTests.SampleTable());
+        DbcTable table = await project.LoadAsync("Sample.dbc", Definitions());
+        table.SetString(table.FindRow(10), 3, "Changed");
+        await project.SaveChangesAsync(table);
+
+        DatabaseExport everything = new DatabaseExport(server, TableNaming.DbcName, ChangedOnly: false,
+                                                       EmptyFirst: false);
+        ApplyResult full = await Deployment.ExportToDatabaseAsync(project, settings, new[] { "Sample.dbc" },
+                                                                  Definitions(), everything);
+        Assert.Equal(0, full.Problems.Count, "no problems: " + string.Join(" ", full.Problems));
+        using (MySqlDbcStore copy = await MySqlDbcStore.OpenAsync(server, TableNaming.DbcName))
+        {
+            DbcTable copied = await copy.LoadAsync("Sample.dbc", Definitions());
+            Assert.Equal(table.Rows.Count, copied.Rows.Count, "every row");
+            Assert.Equal("Changed", copied.GetString(copied.FindRow(10), 3), "with the edit");
+        }
+
+        DatabaseExport changed = everything with { ChangedOnly = true, EmptyFirst = true };
+        ApplyResult only = await Deployment.ExportToDatabaseAsync(project, settings, new[] { "Sample.dbc" },
+                                                                  Definitions(), changed);
+        Assert.Equal("Put 1 changed row in " + server.Database + ".Sample.", string.Join(" ", only.Done),
+                     "only the changed row");
+        using (MySqlDbcStore copy = await MySqlDbcStore.OpenAsync(server, TableNaming.DbcName))
+            Assert.Equal(1L, (await copy.ListTablesAsync()).Single().Rows, "the rest emptied first");
+    }
 }

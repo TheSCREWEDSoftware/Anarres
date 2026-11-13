@@ -21,6 +21,21 @@ public sealed class ExportWindow : Window
     {
         Content = "Only tables edited since they were imported (the client patch then holds just those)"
     };
+    // Straight into a database too, such as acore_world's spell_dbc
+    private readonly CheckBox _toDatabase = new CheckBox { Content = "Also write the ticked tables into a database" };
+    private readonly TextBox _database = new TextBox { Width = 200 };
+    private readonly ComboBox _naming = new ComboBox
+    {
+        ItemsSource = new[] { "AzerothCore's (spell_dbc...)", "Named after the files (Spell...)" }
+    };
+    private readonly ComboBox _rows = new ComboBox
+    {
+        ItemsSource = new[] { "Only rows changed from the clean files", "Every row" }
+    };
+    private readonly CheckBox _emptyFirst = new CheckBox
+    {
+        Content = "Empty those tables first (also clears rows left by earlier runs)"
+    };
     private readonly ProgressBar _progress = new ProgressBar { Minimum = 0, Maximum = 1, Height = 6 };
     private readonly TextBlock _status = new TextBlock { Classes = { "hint" } };
     private List<CheckBox> _boxes = new List<CheckBox>();
@@ -70,6 +85,7 @@ public sealed class ExportWindow : Window
         top.Children.Add(_server);
         top.Children.Add(_patch);
         top.Children.Add(_editedOnly);
+        top.Children.Add(DatabaseOptions(session.Settings));
         top.Children.Add(Ui.Horizontal(all, none, check));
 
         StackPanel bottom = new StackPanel { Margin = new Thickness(20, 8, 20, 16), Spacing = 8 };
@@ -92,6 +108,41 @@ public sealed class ExportWindow : Window
         });
         Content = root;
         Opened += async (_, _) => await ListAsync();
+    }
+
+    private Control DatabaseOptions(Anarres.Core.Settings.ProjectSettings settings)
+    {
+        _toDatabase.IsChecked = settings.ExportToDatabase;
+        _database.Text = settings.ExportDatabase;
+        _naming.SelectedIndex = settings.ExportDatabaseNaming == TableNaming.AzerothCore ? 0 : 1;
+        _rows.SelectedIndex = settings.ExportDatabaseChangedOnly ? 0 : 1;
+        _emptyFirst.IsChecked = settings.ExportDatabaseEmptyFirst;
+
+        StackPanel details = new StackPanel { Spacing = 6, Margin = new Thickness(28, 0, 0, 0) };
+        details.Children.Add(Ui.Row("Database", _database));
+        details.Children.Add(Ui.Row("Tables", _naming));
+        details.Children.Add(Ui.Row("Rows", _rows));
+        details.Children.Add(_emptyFirst);
+        details.Children.Add(Ui.Hint("On the world database's server, as " + settings.WorldUser + " (Project " +
+                                     "settings). The database is made if it's missing. AzerothCore's tables want " +
+                                     "only the changed rows: the worldserver lays them over its .dbc files."));
+        details.IsVisible = _toDatabase.IsChecked == true;
+        _toDatabase.IsCheckedChanged += (_, _) => details.IsVisible = _toDatabase.IsChecked == true;
+
+        StackPanel panel = new StackPanel { Spacing = 6 };
+        panel.Children.Add(_toDatabase);
+        panel.Children.Add(details);
+        return panel;
+    }
+
+    private void SaveDatabaseOptions(Anarres.Core.Settings.ProjectSettings settings)
+    {
+        settings.ExportToDatabase = _toDatabase.IsChecked == true;
+        string name = (_database.Text ?? string.Empty).Trim();
+        settings.ExportDatabase = name.Length > 0 ? name : Anarres.Core.Settings.ProjectSettings.DEFAULT_WORLD_DATABASE;
+        settings.ExportDatabaseNaming = _naming.SelectedIndex == 1 ? TableNaming.DbcName : TableNaming.AzerothCore;
+        settings.ExportDatabaseChangedOnly = _rows.SelectedIndex != 1;
+        settings.ExportDatabaseEmptyFirst = _emptyFirst.IsChecked == true;
     }
 
     private async Task ListAsync()
@@ -179,6 +230,7 @@ public sealed class ExportWindow : Window
         }
 
         _session.Settings.ExportEditedOnly = _editedOnly.IsChecked == true;
+        SaveDatabaseOptions(_session.Settings);
         if (!_session.Settings.ExportEditedOnly)
             _session.Settings.ExportTables = files;
         IDbcStore store = await _session.StoreAsync();
@@ -197,6 +249,23 @@ public sealed class ExportWindow : Window
                 done.Add("Copied them to the server; restart the worldserver.");
             if (result.PatchPath != null)
                 done.Add("Built " + Path.GetFileName(result.PatchPath) + "; restart the client.");
+            if (_session.Settings.ExportToDatabase)
+            {
+                Anarres.Core.Settings.ProjectSettings settings = _session.Settings;
+                DatabaseExport target = new DatabaseExport(settings.ExportTarget(), settings.ExportDatabaseNaming,
+                                                           settings.ExportDatabaseChangedOnly,
+                                                           settings.ExportDatabaseEmptyFirst);
+                ApplyResult written = await Task.Run(() => Deployment.ExportToDatabaseAsync(
+                                                         store, settings, files, _session.Definitions, target,
+                                                         Progress("Writing to " + target.Target.Database,
+                                                                  files.Count)));
+                done.AddRange(written.Done);
+                done.AddRange(written.Problems);
+                if (written.Done.Count == 0 && written.Problems.Count == 0)
+                    done.Add("Nothing in the ticked tables differs from the clean files, so " +
+                             target.Target.Database + " was left as it was.");
+            }
+
             _status.Text = string.Join(" ", done);
             _progress.Value = 1;
         }

@@ -451,6 +451,10 @@ In the spirit of [WDBX Editor](https://github.com/WowDevTools/WDBXEditor).
   `spell_dbc` and other `_dbc` tables.
 - Only what changed: Export and Apply write the tables edited since import, so the patch holds just those, and
   `spell_dbc` gets just the changed spells.
+- **Export** can also write the ticked tables into any MySQL/MariaDB database, made if it's missing: AzerothCore's
+  `_dbc` override tables (`spell_dbc`...) with only the rows changed from the clean files, or a full copy named
+  after the files (`Spell`...) to look through with any SQL tool. It can empty those tables first, which also
+  clears rows left behind by earlier runs. From the command line: `anarres-cli todb <database>`.
 - **Save as SQL...** and **Update spell_dbc...** write the shown spell, or every changed spell, as SQL or straight
   into the world database.
 - Project settings > SQL files can write a spell's empty number columns as `NULL`, so the worldserver keeps
@@ -590,6 +594,8 @@ anarres-cli export --edited --server --patch
 anarres-cli sql Spell --ids 90000,90001 --out custom_spells.sql
 anarres-cli sql Spell --changed --out changed_spells.sql
 anarres-cli sql Spell --changed --null-empty --out changed_spells.sql
+anarres-cli todb acore_world --only Spell,SpellRange
+anarres-cli todb dbc_browse --all-rows --dbc-names
 anarres-cli patch patch-A.MPQ Spell.dbc SpellIcon.dbc
 anarres-cli diff old\Spell.dbc new\Spell.dbc --out spell-changes.md
 ```

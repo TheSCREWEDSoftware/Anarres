@@ -133,6 +133,19 @@ public abstract class SqlDbcStore : IDbcStore
         }, cancellation);
     }
 
+    // Every row of a table out, keeping the table, such as rows an earlier Apply left in spell_dbc
+    public Task ClearAsync(DbcDefinition definition, CancellationToken cancellation = default)
+    {
+        return LockedAsync(async () =>
+        {
+            string name = TableName(definition);
+            if (await TableExistsAsync(name, cancellation))
+                await ExecuteAsync("DELETE FROM " + Quote(name), null, cancellation);
+            Cache?.Forget(CacheKey, definition.File);
+            return true;
+        }, cancellation);
+    }
+
     public Task UpsertRowsAsync(DbcTable table, IReadOnlyList<int> rows, CancellationToken cancellation = default)
     {
         return LockedAsync(async () =>

@@ -24,6 +24,10 @@ Commands:
   sql <file> --ids 1,2,...     Write AzerothCore SQL for those rows (--out file.sql, --table name)
   sql <file> --changed         ... or for every row that differs from the clean file (the Clean DBC folder)
                                --null-empty writes empty number columns of spell_dbc as NULL (keep the .dbc value)
+  todb <database>              Write tables into a database on the world database's server (--only some, --edited)
+                               only the rows changed from the clean files into AzerothCore's tables (spell_dbc...);
+                               --all-rows for every row, --dbc-names for tables named after the files (Spell...),
+                               --empty to empty those tables first
 
 Paths (otherwise from the settings): --export, --server-dbc, --client-data, --patch-name, --source
 
@@ -38,7 +42,8 @@ Dictionary<string, string> options = new Dictionary<string, string>(StringCompar
 List<string> positional = new List<string>();
 HashSet<string> switches = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 {
-    "--server", "--patch", "--changed", "--edited", "--check", "--no-cache", "--null-empty"
+    "--server", "--patch", "--changed", "--edited", "--check", "--no-cache", "--null-empty", "--all-rows",
+    "--dbc-names", "--empty"
 };
 for (int i = 0; i < args.Length; ++i)
 {
@@ -180,6 +185,35 @@ try
             if (result.PatchPath != null)
                 Console.WriteLine("Built " + result.PatchPath + ".");
             return 0;
+        }
+        case "todb":
+        {
+            if (positional.Count < 2)
+            {
+                Console.Error.WriteLine("Name the database to write into, such as: todb acore_world");
+                return 1;
+            }
+
+            using IDbcStore store = await OpenAsync();
+            List<string> files = only ?? (options.ContainsKey("--edited")
+                                              ? await Deployment.EditedFilesAsync(store, settings, definitions)
+                                              : (await store.ListTablesAsync()).Select(table => table.File).ToList());
+            settings.ExportDatabase = positional[1];
+            DatabaseExport target = new DatabaseExport(settings.ExportTarget(),
+                                                       options.ContainsKey("--dbc-names") ? TableNaming.DbcName
+                                                                                          : TableNaming.AzerothCore,
+                                                       !options.ContainsKey("--all-rows"),
+                                                       options.ContainsKey("--empty"));
+            ApplyResult result = await Deployment.ExportToDatabaseAsync(store, settings, files, definitions, target,
+                                                                        progress);
+            Console.WriteLine();
+            foreach (string line in result.Done)
+                Console.WriteLine(line);
+            foreach (string line in result.Problems)
+                Console.Error.WriteLine(line);
+            if (result.Done.Count == 0 && result.Problems.Count == 0)
+                Console.WriteLine("Nothing differs from the clean files, so " + positional[1] + " was left as it was.");
+            return result.Problems.Count == 0 ? 0 : 1;
         }
         case "apply":
         {
