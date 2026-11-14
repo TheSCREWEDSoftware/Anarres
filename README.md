@@ -453,6 +453,10 @@ In the spirit of [WDBX Editor](https://github.com/WowDevTools/WDBXEditor).
 - **Apply** (F6) in one click: save, write the edited tables, copy them to the worldserver (keeping its own copy
   once), build the client patch MPQ, empty the client's cache, and put the changed rows in `acore_world`'s
   `spell_dbc` and other `_dbc` tables.
+- The patch name can be changed in Export. Anarres warns when the client would never load that name (it reads only
+  `patch-2.MPQ` to `patch-9.MPQ` and `patch-A.MPQ` to `patch-Z.MPQ`), when a patch that loads later has the same
+  tables and would hide yours, and when an existing patch of that name holds other files it would lose.
+- Project settings can write each export to a new folder named after the date and time, instead of over the last.
 - Only what changed: Export and Apply write the tables edited since import, so the patch holds just those, and
   `spell_dbc` gets just the changed spells.
 - **Export** can also write the ticked tables into any MySQL/MariaDB database, made if it's missing: AzerothCore's

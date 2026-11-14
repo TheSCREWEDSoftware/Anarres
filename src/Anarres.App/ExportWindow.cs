@@ -17,6 +17,17 @@ public sealed class ExportWindow : Window
     private readonly StackPanel _tables = new StackPanel();
     private readonly CheckBox _server = new CheckBox();
     private readonly CheckBox _patch = new CheckBox();
+    private readonly TextBox _patchName = new TextBox { Width = 200 };
+    // Why the client wouldn't load the patch, or wouldn't see some of its files
+    private readonly TextBlock _patchNote = new TextBlock
+    {
+        Classes = { "hint" }, TextWrapping = Avalonia.Media.TextWrapping.Wrap, IsVisible = false
+    };
+    private CancellationTokenSource? _patchCheck;
+    // A pause after typing before the client's archives are opened to check the name
+    private const int PATCH_CHECK_DELAY_MS = 400;
+    // Files named in a warning before the rest are counted
+    private const int MAX_LISTED = 4;
     // The folder the last export in this window went to, opened by "Open export folder"
     private string? _lastFolder;
     private readonly CheckBox _editedOnly = new CheckBox
@@ -66,8 +77,12 @@ public sealed class ExportWindow : Window
                                                   : "Copy to the server (set its dbc folder in Project settings)";
         _server.IsEnabled = serverFolder.Length > 0;
         _server.IsChecked = serverFolder.Length > 0;
-        _patch.Content = dataFolder.Length > 0 ? "Build the client patch: " + session.Settings.PatchPath()
+        _patch.Content = dataFolder.Length > 0 ? "Build the client patch in " + PatchFolder()
                                                : "Build the client patch (set the WoW Data folder in Project settings)";
+        _patchName.Text = session.Settings.PatchName;
+        _patchName.IsEnabled = dataFolder.Length > 0;
+        _patchName.TextChanged += (_, _) => CheckPatchSoon();
+        _patch.IsCheckedChanged += (_, _) => CheckPatchSoon();
         _patch.IsEnabled = dataFolder.Length > 0;
         _patch.IsChecked = dataFolder.Length > 0;
 
@@ -97,6 +112,8 @@ public sealed class ExportWindow : Window
                                      "over its clean file from the Clean DBC folder or the client's MPQs."));
         top.Children.Add(_server);
         top.Children.Add(_patch);
+        top.Children.Add(Ui.Row("Patch name", _patchName));
+        top.Children.Add(_patchNote);
         top.Children.Add(_editedOnly);
         top.Children.Add(DatabaseOptions(session.Settings));
         top.Children.Add(Ui.Horizontal(all, none, check));
@@ -201,6 +218,8 @@ public sealed class ExportWindow : Window
             Tag = table.File,
             IsChecked = previous.Contains(table.File)
         }).ToList();
+        foreach (CheckBox box in _boxes)
+            box.IsCheckedChanged += (_, _) => CheckPatchSoon();
         _tables.Children.Clear();
         foreach (CheckBox box in _boxes)
             _tables.Children.Add(box);
@@ -273,6 +292,10 @@ public sealed class ExportWindow : Window
             return;
         }
 
+        bool buildPatch = _patch.IsChecked == true;
+        if (buildPatch && !await ConfirmPatchAsync(files))
+            return;
+
         _session.Settings.ExportEditedOnly = _editedOnly.IsChecked == true;
         SaveDatabaseOptions(_session.Settings);
         if (!_session.Settings.ExportEditedOnly)
@@ -280,7 +303,7 @@ public sealed class ExportWindow : Window
         IDbcStore store = await _session.StoreAsync();
         Progress<(string File, double Done)> progress = Progress("Writing", files.Count);
         bool server = _server.IsChecked == true;
-        bool patch = _patch.IsChecked == true;
+        bool patch = buildPatch;
         try
         {
             ExportResult result = await Task.Run(() => Deployment.ExportAsync(store, _session.Settings, files,
@@ -347,5 +370,111 @@ public sealed class ExportWindow : Window
             return _lastFolder;
         return settings.ExportNewFolder ? settings.ExportFolder
                                         : Path.Combine(settings.ExportFolder, ClientArchives.DBC_FOLDER);
+    }
+
+    private string PatchFolder()
+    {
+        Anarres.Core.Settings.ProjectSettings settings = _session.Settings;
+        return settings.PatchInLocaleFolder ? Path.Combine(settings.ClientData(), settings.Locale)
+                                            : settings.ClientData();
+    }
+
+    private string PatchName()
+    {
+        return (_patchName.Text ?? string.Empty).Trim();
+    }
+
+    private List<string> TickedFiles()
+    {
+        return _boxes.Where(box => box.IsChecked == true).Select(box => box.Tag as string ?? string.Empty).ToList();
+    }
+
+    // Checks the name and the client's later patches shortly after the last change, not on every key
+    private async void CheckPatchSoon()
+    {
+        _patchCheck?.Cancel();
+        CancellationTokenSource check = new CancellationTokenSource();
+        _patchCheck = check;
+        try
+        {
+            await Task.Delay(PATCH_CHECK_DELAY_MS, check.Token);
+            List<string> notes = await PatchNotesAsync(TickedFiles());
+            if (check.IsCancellationRequested)
+                return;
+            _patchNote.Text = string.Join(Environment.NewLine, notes);
+            _patchNote.IsVisible = notes.Count > 0;
+            _patchNote.Foreground = notes.Count > 0 ? ThemeBrushes.Warning : null;
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer change started its own check
+        }
+    }
+
+    // What's wrong with the patch: a name the client skips, later patches hiding files, files an old patch loses
+    private async Task<List<string>> PatchNotesAsync(List<string> files)
+    {
+        List<string> notes = new List<string>();
+        Anarres.Core.Settings.ProjectSettings settings = _session.Settings;
+        if (_patch.IsChecked != true || settings.ClientData().Length == 0)
+            return notes;
+        string name = PatchName();
+        string? problem = PatchCheck.NameProblem(name, settings.Locale, settings.PatchInLocaleFolder);
+        if (problem != null)
+        {
+            notes.Add(problem);
+            return notes;
+        }
+
+        string path = Path.Combine(PatchFolder(), name);
+        string data = settings.ClientData();
+        string locale = settings.Locale;
+        try
+        {
+            (List<LaterCopy> later, List<string> lost) = await Task.Run(() =>
+                (PatchCheck.LaterCopies(data, locale, path, files), PatchCheck.LostFiles(path, files)));
+            foreach (LaterCopy copy in later)
+                notes.Add(Path.GetFileName(copy.Archive) + " loads after " + name + " and also has " +
+                          Listed(copy.Files) + ", so the client uses its copy instead. Use a later name, such " +
+                          "as patch-Z.MPQ, or remove those files from " + Path.GetFileName(copy.Archive) + ".");
+            if (lost.Count > 0)
+                notes.Add(name + " already exists and holds " + lost.Count + (lost.Count == 1 ? " file" : " files") +
+                          " this export won't put back (" + Listed(lost) + "); building replaces it.");
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or
+                                              UnauthorizedAccessException)
+        {
+            notes.Add("The client's patches couldn't be read to check for ones that load later: " +
+                      exception.Message);
+        }
+
+        return notes;
+    }
+
+    private static string Listed(List<string> names)
+    {
+        return string.Join(", ", names.Take(MAX_LISTED)) +
+               (names.Count > MAX_LISTED ? " and " + (names.Count - MAX_LISTED) + " more" : string.Empty);
+    }
+
+    // A bad name stops the export; hidden or lost files ask first. The chosen name is kept for next time.
+    private async Task<bool> ConfirmPatchAsync(List<string> files)
+    {
+        Anarres.Core.Settings.ProjectSettings settings = _session.Settings;
+        string name = PatchName();
+        string? problem = PatchCheck.NameProblem(name, settings.Locale, settings.PatchInLocaleFolder);
+        if (problem != null)
+        {
+            _status.Text = problem;
+            return false;
+        }
+
+        List<string> notes = await PatchNotesAsync(files);
+        if (notes.Count > 0 &&
+            !await Dialogs.ConfirmAsync(this, "Client patch", string.Join("\n\n", notes) + "\n\nBuild it anyway?",
+                                        "Build anyway"))
+            return false;
+        settings.PatchName = name;
+        return true;
     }
 }

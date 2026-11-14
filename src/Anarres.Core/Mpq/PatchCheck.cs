@@ -1,0 +1,99 @@
+namespace Anarres.Core.Mpq;
+
+// A later archive that also has some of the .dbc files a patch carries, so the client reads its copies instead
+public sealed record LaterCopy(string Archive, List<string> Files);
+
+// Whether the client will load a patch of a given name, and whether it will see the files in it
+public static class PatchCheck
+{
+    private const string EXTENSION = ".mpq";
+    private const string ATTRIBUTES_FILE = "(attributes)";
+    private const string SIGNATURE_FILE = "(signature)";
+
+    // Why the client never loads a patch named so, or null when it does
+    public static string? NameProblem(string name, string locale, bool inLocaleFolder)
+    {
+        string trimmed = name.Trim();
+        string examples = inLocaleFolder
+                              ? "patch-" + locale + "-2.MPQ to patch-" + locale + "-9.MPQ or patch-" + locale +
+                                "-A.MPQ to patch-" + locale + "-Z.MPQ"
+                              : "patch-2.MPQ to patch-9.MPQ or patch-A.MPQ to patch-Z.MPQ";
+        if (trimmed.Length == 0)
+            return "Give the patch a name, such as " + examples + ".";
+        if (trimmed.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || trimmed.Contains('/') ||
+            trimmed.Contains('\\'))
+            return trimmed + " can't be a file name.";
+        if (!trimmed.EndsWith(EXTENSION, StringComparison.OrdinalIgnoreCase))
+            return "The name has to end in .MPQ, such as " + examples + ".";
+        string stem = trimmed[..^EXTENSION.Length];
+        string? archiveLocale = inLocaleFolder ? locale : null;
+        int priority = ClientArchives.Priority(stem, archiveLocale);
+        int firstPatch = ClientArchives.Priority(inLocaleFolder ? "patch-" + locale : "patch", archiveLocale);
+        if (priority < 0)
+            return "The client never loads " + trimmed + (inLocaleFolder ? " in the " + locale + " folder" : "") +
+                   ": it reads only " + examples + ", one digit or letter after the dash.";
+        if (priority < firstPatch)
+            return trimmed + " is one of the client's own archives; writing over it would break the client.";
+        return null;
+    }
+
+    // Archives the client reads after the patch that have some of these files, such as DBFilesClient\Spell.dbc
+    public static List<LaterCopy> LaterCopies(string dataFolder, string locale, string patchPath,
+                                              IEnumerable<string> dbcFiles)
+    {
+        List<LaterCopy> later = new List<LaterCopy>();
+        if (!Directory.Exists(dataFolder))
+            return later;
+        string localeFolder = Path.GetFullPath(Path.Combine(dataFolder, locale));
+        int ours = PriorityOf(patchPath, localeFolder, locale);
+        if (ours < 0)
+            return later;
+        List<string> names = dbcFiles.Select(file => ClientArchives.DBC_FOLDER + "\\" + file).ToList();
+        using ClientArchives archives = ClientArchives.Open(dataFolder, locale, skip: patchPath);
+        foreach (MpqArchive archive in archives.Archives)
+        {
+            if (PriorityOf(archive.Path, localeFolder, locale) <= ours)
+                continue;
+            List<string> found = names.Where(archive.Contains).Select(FileName).ToList();
+            if (found.Count > 0)
+                later.Add(new LaterCopy(archive.Path, found));
+        }
+
+        return later;
+    }
+
+    // Files an existing patch at that path holds that writing these .dbc files over it would lose
+    public static List<string> LostFiles(string patchPath, IEnumerable<string> dbcFiles)
+    {
+        if (!File.Exists(patchPath))
+            return new List<string>();
+        HashSet<string> kept = new HashSet<string>(dbcFiles.Select(file => ClientArchives.DBC_FOLDER + "\\" + file),
+                                                   StringComparer.OrdinalIgnoreCase)
+        {
+            MpqArchive.LIST_FILE, ATTRIBUTES_FILE, SIGNATURE_FILE
+        };
+        try
+        {
+            using MpqArchive archive = MpqArchive.Open(patchPath);
+            return archive.ListFiles().Where(name => !kept.Contains(name)).ToList();
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or
+                                              UnauthorizedAccessException)
+        {
+            return new List<string>();
+        }
+    }
+
+    private static int PriorityOf(string path, string localeFolder, string locale)
+    {
+        string? folder = Path.GetDirectoryName(Path.GetFullPath(path));
+        bool inLocale = string.Equals(folder, localeFolder, StringComparison.OrdinalIgnoreCase);
+        return ClientArchives.Priority(Path.GetFileNameWithoutExtension(path), inLocale ? locale : null);
+    }
+
+    // MPQ names use backslashes, which Path.GetFileName doesn't split on Linux or macOS
+    private static string FileName(string path)
+    {
+        return path[(path.LastIndexOf('\\') + 1)..];
+    }
+}

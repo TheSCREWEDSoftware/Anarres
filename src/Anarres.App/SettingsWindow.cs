@@ -1,4 +1,5 @@
 using System.Globalization;
+using Anarres.Core.Mpq;
 using Anarres.Core.Settings;
 using Anarres.Core.Storage;
 using Avalonia;
@@ -294,7 +295,10 @@ public sealed class SettingsWindow : Window
                                                                : _patch.Text.Trim(),
             PatchInLocaleFolder = _patchInLocale.IsChecked == true
         };
-        _clientResolved.Text = probe.ClientData().Length == 0 ? "Not set." : "The patch goes to " + probe.PatchPath();
+        string? problem = PatchCheck.NameProblem(probe.PatchName, probe.Locale, probe.PatchInLocaleFolder);
+        _clientResolved.Text = probe.ClientData().Length == 0 ? "Not set."
+                               : problem ?? "The patch goes to " + probe.PatchPath();
+        _clientResolved.Foreground = problem != null && probe.ClientData().Length > 0 ? ThemeBrushes.Warning : null;
     }
 
     private async Task TestAsync()

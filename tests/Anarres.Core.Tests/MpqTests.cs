@@ -70,4 +70,57 @@ public static class MpqTests
         Assert.Equal("item", Encoding.ASCII.GetString(archives.TryRead("DBFilesClient\\Item.dbc")!), "locale file");
         Assert.Equal(2, archives.ListDbcFiles().Count, "DBC files");
     }
+
+    public static void ChecksPatchNames()
+    {
+        Assert.Equal(null, PatchCheck.NameProblem("patch-Z.MPQ", "enUS", inLocaleFolder: false), "a letter");
+        Assert.Equal(null, PatchCheck.NameProblem("patch-4.mpq", "enUS", inLocaleFolder: false), "a digit");
+        Assert.Equal(null, PatchCheck.NameProblem("patch-enUS-B.MPQ", "enUS", inLocaleFolder: true), "locale patch");
+        Assert.True(PatchCheck.NameProblem("patch-custom.MPQ", "enUS", false) != null, "more than one character");
+        Assert.True(PatchCheck.NameProblem("patch-B.MPQ", "enUS", true) != null, "locale folder needs its locale");
+        Assert.True(PatchCheck.NameProblem("patch-Z.zip", "enUS", false) != null, "not an MPQ");
+        Assert.True(PatchCheck.NameProblem("common.MPQ", "enUS", false) != null, "one of the client's own");
+        Assert.True(PatchCheck.NameProblem("a/b.MPQ", "enUS", false) != null, "not a file name");
+        Assert.True(PatchCheck.NameProblem(" ", "enUS", false) != null, "empty");
+    }
+
+    public static void FindsPatchesThatHideOurs()
+    {
+        using TempFolder temp = new TempFolder();
+        string data = temp.Path;
+        Directory.CreateDirectory(Path.Combine(data, "enUS"));
+        byte[] bytes = Encoding.ASCII.GetBytes("x");
+        MpqWriter.Write(Path.Combine(data, "patch-3.MPQ"), new List<(string, byte[])>
+        {
+            ("DBFilesClient\\Spell.dbc", bytes)
+        });
+        MpqWriter.Write(Path.Combine(data, "patch-Z.MPQ"), new List<(string, byte[])>
+        {
+            ("DBFilesClient\\Spell.dbc", bytes),
+            ("DBFilesClient\\Item.dbc", bytes)
+        });
+        MpqWriter.Write(Path.Combine(data, "enUS", "patch-enUS-2.MPQ"), new List<(string, byte[])>
+        {
+            ("DBFilesClient\\SpellRange.dbc", bytes)
+        });
+        MpqWriter.Write(Path.Combine(data, "patch-A.MPQ"), new List<(string, byte[])>
+        {
+            ("DBFilesClient\\Spell.dbc", bytes),
+            ("Interface\\Icons\\Custom.blp", bytes)
+        });
+        string[] files = { "Spell.dbc", "SpellRange.dbc" };
+
+        List<LaterCopy> later = PatchCheck.LaterCopies(data, "enUS", Path.Combine(data, "patch-A.MPQ"), files);
+        Assert.Equal(2, later.Count, "patch-Z and the locale patch load later; patch-3 earlier");
+        Assert.Equal("patch-Z.MPQ", Path.GetFileName(later[0].Archive), "the later Data patch");
+        Assert.Equal("Spell.dbc", string.Join(",", later[0].Files), "only the files we write");
+        Assert.Equal("SpellRange.dbc", string.Join(",", later[1].Files), "locale patches load after Data's");
+
+        List<LaterCopy> last = PatchCheck.LaterCopies(data, "enUS", Path.Combine(data, "enUS", "patch-enUS-Z.MPQ"),
+                                                      files);
+        Assert.Equal(0, last.Count, "nothing loads after the last locale patch");
+
+        List<string> lost = PatchCheck.LostFiles(Path.Combine(data, "patch-A.MPQ"), files);
+        Assert.Equal("Interface\\Icons\\Custom.blp", string.Join(",", lost), "an icon the export won't put back");
+    }
 }

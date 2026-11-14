@@ -257,4 +257,43 @@ public static class WindowTests
         window.Session.Close();
         window.Close();
     }
+
+    public static async Task ExportWarnsAboutThePatch()
+    {
+        using TestProject project = await TestProject.CreateAsync();
+        string data = Path.Combine(project.Folder, "Data");
+        Directory.CreateDirectory(Path.Combine(data, "enUS"));
+        Anarres.Core.Mpq.MpqWriter.Write(Path.Combine(data, "patch-Z.MPQ"), new List<(string, byte[])>
+        {
+            ("DBFilesClient\\Spell.dbc", new byte[] { 1 })
+        });
+        project.Settings.ClientDataFolder = data;
+        project.Settings.Locale = "enUS";
+        project.Settings.PatchName = "patch-A.MPQ";
+        project.Settings.ExportEditedOnly = false;
+        project.Settings.ExportTables = new List<string> { SpellRecord.FILE };
+        MainWindow window = new MainWindow(project.Settings) { IsTest = true };
+        window.Show();
+        await Pump.WaitForAsync(() => window.SpellEditor.Spells != null, "the spells to load");
+        ExportWindow export = new ExportWindow(window.Session);
+        export.Show(window);
+        TextBox name = export.GetLogicalDescendants().OfType<TextBox>().First(box => box.Text == "patch-A.MPQ");
+        TextBlock? note = null;
+        await Pump.WaitForAsync(() =>
+        {
+            note = export.GetLogicalDescendants().OfType<TextBlock>()
+                         .FirstOrDefault(block => block.IsVisible &&
+                                                  (block.Text ?? string.Empty).Contains("patch-Z.MPQ loads after " +
+                                                                                        "patch-A.MPQ"));
+            return note != null;
+        }, "the warning that patch-Z hides Spell.dbc");
+        name.Text = "patch-custom.MPQ";
+        await Pump.WaitForAsync(() => (note!.Text ?? string.Empty).Contains("never loads"),
+                                "the warning about the name");
+        name.Text = "patch-Z.MPQ";
+        await Pump.WaitForAsync(() => !note!.IsVisible, "no warning for a name that loads last");
+        export.Close();
+        window.Session.Close();
+        window.Close();
+    }
 }
