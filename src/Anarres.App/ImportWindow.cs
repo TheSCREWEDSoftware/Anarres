@@ -9,6 +9,7 @@ using Anarres.Core.Storage;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 
 namespace Anarres.App;
 
@@ -16,7 +17,9 @@ namespace Anarres.App;
 public sealed class ImportWindow : Window
 {
     private const double WINDOW_WIDTH = 760;
-    private const double WINDOW_HEIGHT = 780;
+    private const double WINDOW_HEIGHT = 720;
+    // The status can list many tables; past this it scrolls
+    private const double STATUS_MAX_HEIGHT = 150;
 
     // Spell.dbc and the tables the spell editor shows names and values from
     private static readonly string[] SpellSet =
@@ -36,7 +39,8 @@ public sealed class ImportWindow : Window
                                                                  GroupName = "from" };
     private readonly RadioButton _fromWorld = new RadioButton
     {
-        Content = "Changed rows from the world database (spell_dbc and the other _dbc tables)",
+        // Underscores are doubled so they aren't read as access keys
+        Content = "Changed rows from the world database (spell__dbc and the other __dbc tables)",
         GroupName = "from"
     };
     private readonly TextBox _folder = new TextBox();
@@ -50,7 +54,7 @@ public sealed class ImportWindow : Window
     private readonly TextBox _filter = Ui.Clearable(new TextBox { Watermark = "Filter", Width = 220 });
     private readonly StackPanel _files = new StackPanel { Spacing = 0 };
     private readonly ProgressBar _progress = new ProgressBar { Minimum = 0, Maximum = 1, Height = 6 };
-    private readonly TextBlock _status = new TextBlock { Classes = { "hint" } };
+    private readonly TextBlock _status = new TextBlock { Classes = { "hint" }, TextWrapping = TextWrapping.Wrap };
     private readonly ProgressBar _tableProgress = new ProgressBar
     {
         Minimum = 0, Maximum = 1, Height = 4, IsVisible = false
@@ -68,6 +72,12 @@ public sealed class ImportWindow : Window
     };
     private readonly TextBlock _language = new TextBlock { Classes = { "hint" } };
     private HashSet<string> _inProject = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    // Only the chosen source's settings show, so the list of tables keeps its room
+    private readonly StackPanel _folderDetails = new StackPanel { Spacing = 4 };
+    private readonly StackPanel _clientDetails = new StackPanel { Spacing = 4 };
+    private readonly StackPanel _worldDetails = new StackPanel { Spacing = 4 };
+    private readonly StackPanel _fileDetails = new StackPanel { Spacing = 4 };
+    private readonly Button _spellSet;
 
     public ImportWindow(Session session)
     {
@@ -92,11 +102,9 @@ public sealed class ImportWindow : Window
             _running.Cancel();
         };
         _fromFolder.IsChecked = true;
-        _fromWorld.IsCheckedChanged += async (_, _) =>
-        {
-            _skipImported.IsEnabled = _fromWorld.IsChecked != true;
-            await ListAsync();
-        };
+        _fromWorld.IsCheckedChanged += async (_, _) => await ListAsync();
+        _fromFolder.IsCheckedChanged += (_, _) => ShowSource();
+        _fromClient.IsCheckedChanged += (_, _) => ShowSource();
 
         Button list = Ui.AsyncButton("List files", ListAsync);
         Button spellSet = Ui.Button("Spell editor set", () => Tick(name => SpellSet.Contains(name,
@@ -115,29 +123,38 @@ public sealed class ImportWindow : Window
         Button close = new Button { Content = "Close", IsCancel = true };
         close.Click += (_, _) => Close();
 
+        _folderDetails.Children.Add(Ui.Row("Folder", Ui.FolderPicker(this, _folder, "Folder of .dbc files")));
+        _folderDetails.Children.Add(Ui.Hint("A folder of .dbc files, or the worldserver's Data folder (its dbc " +
+                                            "folder is used)."));
+        _clientDetails.Children.Add(Ui.Row("WoW client folder", Ui.FolderPicker(this, _client, "WoW client folder")));
+        _clientDetails.Children.Add(Ui.Row("Locale", _locale));
+        _clientDetails.Children.Add(_locale.Note);
+        _worldDetails.Children.Add(Ui.Row("World database", _worldDatabase));
+        _worldDetails.Children.Add(Ui.Hint("Uses the world database connection from Settings. Each row replaces the " +
+                                           "project's row with the same ID; nothing is removed, and the changes " +
+                                           "count as edits."));
+        _worldDetails.Children.Add(_addNew);
+        _fileDetails.Children.Add(_language);
+        _fileDetails.Children.Add(_skipImported);
+        _fileDetails.Children.Add(Ui.Hint("Each table is saved as soon as it's imported, replacing the project's " +
+                                          "copy. Files without a known layout get one guessed from their data; " +
+                                          "rename its columns later in the DBC editor."));
+        _spellSet = spellSet;
+
         StackPanel top = new StackPanel { Margin = new Thickness(20, 16, 20, 0), Spacing = 4 };
         top.Children.Add(_fromFolder);
-        top.Children.Add(Ui.Row("Folder", Ui.FolderPicker(this, _folder, "Folder of .dbc files")));
-        top.Children.Add(Ui.Hint("A folder of .dbc files, or the worldserver's Data folder (its dbc folder is used)."));
+        top.Children.Add(_folderDetails);
         top.Children.Add(_fromClient);
-        top.Children.Add(Ui.Row("WoW client folder", Ui.FolderPicker(this, _client, "WoW client folder")));
-        top.Children.Add(Ui.Row("Locale", _locale));
-        top.Children.Add(_locale.Note);
-        top.Children.Add(_language);
+        top.Children.Add(_clientDetails);
         top.Children.Add(_fromWorld);
-        top.Children.Add(Ui.Row("World database", _worldDatabase));
-        top.Children.Add(Ui.Hint("Uses the world database connection from Settings. Each row replaces the project's " +
-                                 "row with the same ID; nothing is removed, and the changes count as edits."));
-        top.Children.Add(_addNew);
-        top.Children.Add(_skipImported);
-        top.Children.Add(Ui.Hint("Each table is saved as soon as it's imported, replacing the project's copy. Files " +
-                                 "without a known layout get one guessed from their data; rename its columns later " +
-                                 "in the DBC editor."));
+        top.Children.Add(_worldDetails);
+        top.Children.Add(_fileDetails);
         top.Children.Add(Ui.Horizontal(list, spellSet, all, none, _filter));
+        ShowSource();
 
         StackPanel bottom = new StackPanel { Margin = new Thickness(20, 8, 20, 16), Spacing = 8 };
         bottom.Children.Add(_progress);
-        bottom.Children.Add(_status);
+        bottom.Children.Add(new ScrollViewer { Content = _status, MaxHeight = STATUS_MAX_HEIGHT });
         bottom.Children.Add(_tableProgress);
         bottom.Children.Add(_tableStatus);
         StackPanel buttons = Ui.Horizontal(_import, close);
@@ -159,6 +176,16 @@ public sealed class ImportWindow : Window
         Opened += async (_, _) => await ListAsync();
     }
 
+    private void ShowSource()
+    {
+        bool world = _fromWorld.IsChecked == true;
+        _folderDetails.IsVisible = _fromFolder.IsChecked == true;
+        _clientDetails.IsVisible = _fromClient.IsChecked == true;
+        _worldDetails.IsVisible = world;
+        _fileDetails.IsVisible = !world;
+        _spellSet.IsVisible = !world;
+    }
+
     // True once anything was imported, so the window behind reloads
     public bool Imported { get; private set; }
 
@@ -170,6 +197,7 @@ public sealed class ImportWindow : Window
 
     private async Task ListAsync()
     {
+        ShowSource();
         if (_fromWorld.IsChecked == true)
         {
             await ListWorldAsync();
@@ -454,14 +482,20 @@ public sealed class ImportWindow : Window
         _boxes = tables.Select(table =>
         {
             bool inProject = _inProject.Contains(table.File);
+            bool keyed = _session.Definitions.Find(table.File) is { HasKey: true };
+            string note = !keyed ? "; no ID column, so its rows can't be matched"
+                          : inProject ? string.Empty
+                          : "; import the file first";
+            string text = table.File + "   (" + table.TableName + ", " +
+                          table.Rows.ToString("N0", CultureInfo.InvariantCulture) +
+                          (table.Rows == 1 ? " row" : " rows") + note + ")";
+            // Underscores are doubled so they aren't read as access keys
             return new CheckBox
             {
-                Content = table.File.Replace("_", "__") + "   (" + table.TableName + ", " +
-                          table.Rows.ToString("N0", CultureInfo.InvariantCulture) +
-                          (table.Rows == 1 ? " row" : " rows") + (inProject ? ")" : "; import the file first)"),
+                Content = text.Replace("_", "__"),
                 Tag = table.File,
-                IsChecked = inProject,
-                IsEnabled = inProject
+                IsChecked = inProject && keyed,
+                IsEnabled = inProject && keyed
             };
         }).ToList();
         foreach (CheckBox box in _boxes)
@@ -469,7 +503,7 @@ public sealed class ImportWindow : Window
         _status.Text = tables.Count == 0
                            ? "No _dbc table in " + source.Database + " has rows."
                            : tables.Count + (tables.Count == 1 ? " table" : " tables") + " in " + source.Database +
-                             " have rows.";
+                             (tables.Count == 1 ? " has rows." : " have rows.");
     }
 
     private async Task MergeWorldAsync()
@@ -533,23 +567,34 @@ public sealed class ImportWindow : Window
             Close();
     }
 
-    // "Spell.dbc: 2,976 changed, 0 added." a line per table, then what went wrong
+    // A line per table that changed, one for those already matching, then what went wrong
     private static string MergeSummary(List<MergeResult> results)
     {
+        List<MergeResult> worked = results.Where(result => result.Problem == null).ToList();
         List<string> lines = new List<string>();
-        foreach (MergeResult result in results.Where(result => result.Problem == null))
+        foreach (MergeResult result in worked.Where(result => result.Changed > 0 || result.Added > 0))
         {
-            string line = result.File + ": " + Count(result.Changed, "changed") + ", " + Count(result.Added, "added");
-            if (result.Same > 0)
-                line += ", " + Count(result.Same, "already the same");
+            string line = result.File + ": " + Count(result.Changed, "changed");
+            if (result.Added > 0)
+                line += ", " + Count(result.Added, "added");
             if (result.LeftOut > 0)
-                line += ", " + Count(result.LeftOut, "new IDs left out");
-            lines.Add(line + ".");
+                line += " (" + Count(result.LeftOut, "new IDs left out") + ")";
+            lines.Add(line);
         }
 
+        if (lines.Count == 0)
+            lines.Add("Nothing differed from the project.");
+        List<string> same = worked.Where(result => result.Changed == 0 && result.Added == 0)
+                                  .Select(result => result.File).ToList();
+        if (same.Count > 0)
+            lines.Add("Nothing to change in " + string.Join(", ", same) + ".");
+        int leftOut = worked.Where(result => result.Changed == 0 && result.Added == 0).Sum(result => result.LeftOut);
+        if (leftOut > 0)
+            lines.Add(Count(leftOut, "rows") + " in those have IDs the project doesn't have; tick \"Also add " +
+                      "rows\" to bring them in.");
         foreach (MergeResult result in results.Where(result => result.Problem != null))
             lines.Add(result.File + " wasn't brought in: " + result.Problem + ".");
-        return string.Join(" ", lines);
+        return string.Join(Environment.NewLine, lines);
     }
 
     private static string Count(int value, string what)
