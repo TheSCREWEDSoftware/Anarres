@@ -167,6 +167,20 @@ public static class CacheTests
                      "edited by checksum");
     }
 
+    public static void KeepsWorkingTableNamesShortEnough()
+    {
+        const string SHORT = "dbc_extracted_anarres_Spell";
+        Assert.Equal(SHORT + SqlDbcStore.STAGING_SUFFIX, SqlDbcStore.BesideName(SHORT, SqlDbcStore.STAGING_SUFFIX),
+                     "a short name keeps its suffix as it is");
+        string first = SqlDbcStore.BesideName("dbc_extracted_anarres_gtOCTClassCombatRatingScalar",
+                                              SqlDbcStore.STAGING_SUFFIX);
+        string second = SqlDbcStore.BesideName("dbc_extracted_anarres_gtOCTClassCombatRatingScalaX",
+                                               SqlDbcStore.STAGING_SUFFIX);
+        Assert.True(first.Length <= SqlDbcStore.MAX_NAME_LENGTH, "fits MySQL: " + first);
+        Assert.True(first.EndsWith(SqlDbcStore.STAGING_SUFFIX, StringComparison.Ordinal), "still marked: " + first);
+        Assert.True(first != second, "two long names stay apart");
+    }
+
     // Export into a database: a full copy named after the files, or only the changed rows, emptied first
     public static async Task ExportsTablesToADatabase()
     {

@@ -356,8 +356,17 @@ public static class Deployment
             for (int index = 0; index < list.Count; index++)
             {
                 progress?.Report((list[index], (double)index / list.Count));
-                await ExportTableAsync(store, settings, list[index], definitions, target, database, done, problems,
-                                       cancellation);
+                // One table that fails is reported and the rest still go in
+                try
+                {
+                    await ExportTableAsync(store, settings, list[index], definitions, target, database, done,
+                                           problems, cancellation);
+                }
+                catch (Exception exception) when (exception is System.Data.Common.DbException or
+                                                      InvalidOperationException or InvalidDataException)
+                {
+                    problems.Add(list[index] + " wasn't put in " + target.Target.Database + ": " + exception.Message);
+                }
             }
         }
         catch (Exception exception) when (exception is System.Data.Common.DbException or InvalidOperationException)
@@ -366,7 +375,17 @@ public static class Deployment
         }
 
         progress?.Report((string.Empty, 1));
-        return new ApplyResult(done, problems);
+        return new ApplyResult(Summarised(done, target.Target.Database), problems);
+    }
+
+    // A few tables are named one by one; many are counted, so the window isn't filled with them
+    private const int TABLES_NAMED = 5;
+
+    private static List<string> Summarised(List<string> done, string database)
+    {
+        if (done.Count <= TABLES_NAMED)
+            return done;
+        return new List<string> { "Put rows in " + done.Count + " tables in " + database + "." };
     }
 
     // The database is made when missing, if the account may; an account that may not still writes to one that exists

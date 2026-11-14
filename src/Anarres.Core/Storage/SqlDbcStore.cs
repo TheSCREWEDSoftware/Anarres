@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Text;
 using Anarres.Core.Dbc;
 
 namespace Anarres.Core.Storage;
@@ -15,6 +16,9 @@ public abstract class SqlDbcStore : IDbcStore
     private const string ROW_ID_PREFIX = "Row";
 
     public const string STAGING_SUFFIX = "_anarres_import";
+    // MySQL's and MariaDB's longest table name
+    public const int MAX_NAME_LENGTH = 64;
+    private const int NAME_HASH_LENGTH = 8;
 
     private const int PROGRESS_STEP = 500;
 
@@ -88,7 +92,22 @@ public abstract class SqlDbcStore : IDbcStore
             return definition.Table;
         }
 
-        return TablePrefix + definition.Name;
+        string name = TablePrefix + definition.Name;
+        if (name.Length > MAX_NAME_LENGTH)
+            throw new InvalidOperationException(name + " is longer than the " + MAX_NAME_LENGTH + " characters a " +
+                                                "table name may have; use a shorter prefix.");
+        return name;
+    }
+
+    // A working name beside a table, such as its import copy; too long, it's cut and a hash keeps it apart
+    public static string BesideName(string name, string suffix)
+    {
+        if (name.Length + suffix.Length <= MAX_NAME_LENGTH)
+            return name + suffix;
+        string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                                              Encoding.UTF8.GetBytes(name)))[..NAME_HASH_LENGTH].ToLowerInvariant();
+        int keep = MAX_NAME_LENGTH - suffix.Length - hash.Length - 1;
+        return name[..keep] + "_" + hash + suffix;
     }
 
     public Task<List<StoredTable>> ListTablesAsync(CancellationToken cancellation = default)
@@ -233,7 +252,7 @@ public abstract class SqlDbcStore : IDbcStore
         }
 
         // Filled beside the old table and swapped in at the end, so a failed import leaves the old one whole
-        string staging = name + STAGING_SUFFIX;
+        string staging = BesideName(name, STAGING_SUFFIX);
         bool replacing = await TableExistsAsync(name, cancellation);
         await ExecuteAsync("DROP TABLE IF EXISTS " + Quote(staging), null, cancellation);
         try

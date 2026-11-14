@@ -70,6 +70,7 @@ public sealed class MySqlDbcStore : SqlDbcStore
 
     // The server's answer when the user may not create the database (ER_DBACCESS_DENIED_ERROR)
     public const int ACCESS_DENIED = 1044;
+    private const string OLD_SUFFIX = "_anarres_old";
 
     public static bool IsCreateRefused(Exception exception)
     {
@@ -197,7 +198,7 @@ public sealed class MySqlDbcStore : SqlDbcStore
             return;
         }
 
-        string old = name + "_anarres_old";
+        string old = BesideName(name, OLD_SUFFIX);
         await ExecuteAsync("DROP TABLE IF EXISTS " + Quote(old), null, cancellation);
         await ExecuteAsync("RENAME TABLE " + Quote(name) + " TO " + Quote(old) + ", " + Quote(staging) + " TO " +
                            Quote(name), null, cancellation);
