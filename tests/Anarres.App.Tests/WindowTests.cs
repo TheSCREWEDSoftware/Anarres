@@ -262,13 +262,13 @@ public static class WindowTests
     {
         using TestProject project = await TestProject.CreateAsync();
         string data = Path.Combine(project.Folder, "Data");
-        Directory.CreateDirectory(Path.Combine(data, "enUS"));
+        Directory.CreateDirectory(Path.Combine(data, "ruRU"));
         Anarres.Core.Mpq.MpqWriter.Write(Path.Combine(data, "patch-Z.MPQ"), new List<(string, byte[])>
         {
             ("DBFilesClient\\Spell.dbc", new byte[] { 1 })
         });
         project.Settings.ClientDataFolder = data;
-        project.Settings.Locale = "enUS";
+        project.Settings.Locale = "ruRU";
         project.Settings.PatchName = "patch-A.MPQ";
         project.Settings.ExportEditedOnly = false;
         project.Settings.ExportTables = new List<string> { SpellRecord.FILE };
@@ -293,11 +293,11 @@ public static class WindowTests
         Button use = export.GetLogicalDescendants().OfType<Button>()
                            .First(button => (button.Content as string ?? string.Empty).StartsWith("Use "));
         await Pump.WaitForAsync(() => use.IsVisible &&
-                                      (string)use.Content! == "Use patch-enUS-Z.MPQ in the enUS folder",
+                                      (string)use.Content! == "Use patch-ruRU-Z.MPQ in the ruRU folder",
                                 "the suggested name");
         use.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         await Pump.WaitForAsync(() => !note!.IsVisible, "no warning once the suggestion is taken");
-        Assert.Equal("patch-enUS-Z.MPQ", name.Text, "the suggested name is used");
+        Assert.Equal("patch-ruRU-Z.MPQ", name.Text, "the suggested name is used");
         export.Close();
         window.Session.Close();
         window.Close();

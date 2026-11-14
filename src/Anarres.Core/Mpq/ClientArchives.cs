@@ -5,13 +5,17 @@ public sealed class ClientArchives : IDisposable
 {
     public const string DBC_FOLDER = "DBFilesClient";
 
-    // Base archives, then the locale's, then patches in Data, then the locale's patches
+    // Within each folder: base archives, then patches; which folder comes last depends on the client's language
     private const int BASE_PRIORITY = 0;
     private const int LOCALE_PRIORITY = 100;
     private const int PATCH_PRIORITY = 200;
     private const int LOCALE_PATCH_PRIORITY = 300;
     // patch-2 to patch-9, then patch-a to patch-z
     private const int LETTER_RANK_OFFSET = 10;
+
+    // English clients read the locale folder first and Data last, so Data's patches win; others the other way
+    private const int ENGLISH_DATA_OFFSET = 1000;
+    private static readonly string[] EnglishLocales = { "enUS", "enGB" };
 
     private static readonly string[] BaseArchives = { "common", "common-2", "expansion", "lichking" };
     private static readonly string[] LocaleArchives = { "locale", "speech", "expansion-locale", "expansion-speech",
@@ -48,11 +52,11 @@ public sealed class ClientArchives : IDisposable
             locale = FindLocales(dataFolder).FirstOrDefault();
         List<(int Priority, string Path)> found = new List<(int, string)>();
         foreach (string file in Directory.EnumerateFiles(dataFolder, "*.mpq", Files.AnyCase))
-            found.Add((Priority(Path.GetFileNameWithoutExtension(file), null), file));
+            found.Add((LoadOrder(Path.GetFileNameWithoutExtension(file), null, locale), file));
         if (locale != null && Directory.Exists(Path.Combine(dataFolder, locale)))
         {
             foreach (string file in Directory.EnumerateFiles(Path.Combine(dataFolder, locale), "*.mpq", Files.AnyCase))
-                found.Add((Priority(Path.GetFileNameWithoutExtension(file), locale), file));
+                found.Add((LoadOrder(Path.GetFileNameWithoutExtension(file), locale, locale), file));
         }
 
         List<MpqArchive> archives = new List<MpqArchive>();
@@ -75,13 +79,27 @@ public sealed class ClientArchives : IDisposable
         return new ClientArchives(archives);
     }
 
-    // The client's load order; -1 for archives it never reads
     private static bool IsLocaleName(string name)
     {
         return name.Length == 4 && char.IsLower(name[0]) && char.IsLower(name[1]) && char.IsUpper(name[2]) &&
                char.IsUpper(name[3]);
     }
 
+    public static bool IsEnglish(string? clientLocale)
+    {
+        return clientLocale != null && EnglishLocales.Contains(clientLocale, StringComparer.OrdinalIgnoreCase);
+    }
+
+    // An archive's place in the load order for that client language (archiveLocale null for Data); -1 if never read
+    public static int LoadOrder(string name, string? archiveLocale, string? clientLocale)
+    {
+        int priority = Priority(name, archiveLocale);
+        if (priority < 0)
+            return -1;
+        return archiveLocale == null && IsEnglish(clientLocale) ? priority + ENGLISH_DATA_OFFSET : priority;
+    }
+
+    // An archive's rank among the archives of its own folder, base archives first; -1 for ones never read
     public static int Priority(string name, string? locale)
     {
         string lower = name.ToLowerInvariant();

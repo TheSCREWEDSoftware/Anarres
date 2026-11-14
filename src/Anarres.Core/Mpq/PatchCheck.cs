@@ -90,10 +90,14 @@ public static class PatchCheck
     {
         if (!Directory.Exists(dataFolder))
             return null;
-        // Locale patches load last, so their names come first; then Data's, latest letter first
-        IEnumerable<(string Name, bool InLocale)> candidates =
-            SuffixesLastFirst().Select(suffix => ("patch-" + locale + "-" + suffix + ".MPQ", true))
-                               .Concat(SuffixesLastFirst().Select(suffix => ("patch-" + suffix + ".MPQ", false)));
+        // The folder the client reads last comes first (Data for English clients), latest letter first
+        IEnumerable<(string Name, bool InLocale)> data =
+            SuffixesLastFirst().Select(suffix => ("patch-" + suffix + ".MPQ", false));
+        IEnumerable<(string Name, bool InLocale)> localeFolder =
+            SuffixesLastFirst().Select(suffix => ("patch-" + locale + "-" + suffix + ".MPQ", true));
+        IEnumerable<(string Name, bool InLocale)> candidates = ClientArchives.IsEnglish(locale)
+                                                                   ? data.Concat(localeFolder)
+                                                                   : localeFolder.Concat(data);
         foreach ((string name, bool inLocale) in candidates)
         {
             string path = Path.Combine(inLocale ? Path.Combine(dataFolder, locale) : dataFolder, name);
@@ -116,7 +120,7 @@ public static class PatchCheck
     {
         string? folder = Path.GetDirectoryName(Path.GetFullPath(path));
         bool inLocale = string.Equals(folder, localeFolder, StringComparison.OrdinalIgnoreCase);
-        return ClientArchives.Priority(Path.GetFileNameWithoutExtension(path), inLocale ? locale : null);
+        return ClientArchives.LoadOrder(Path.GetFileNameWithoutExtension(path), inLocale ? locale : null, locale);
     }
 
     // MPQ names use backslashes, which Path.GetFileName doesn't split on Linux or macOS

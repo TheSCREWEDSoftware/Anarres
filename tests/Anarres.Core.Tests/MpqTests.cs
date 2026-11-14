@@ -50,6 +50,17 @@ public static class MpqTests
         Assert.Equal(-1, ClientArchives.Priority("backup", null), "other archives are not read");
     }
 
+    // English clients read the locale folder first and Data last; other languages the other way round
+    public static void OrdersByClientLanguage()
+    {
+        Assert.True(ClientArchives.LoadOrder("patch-enUS-3", "enUS", "enUS") <
+                    ClientArchives.LoadOrder("common", null, "enUS"), "English: locale patches before Data");
+        Assert.True(ClientArchives.LoadOrder("patch-3", null, "enGB") >
+                    ClientArchives.LoadOrder("patch-enGB-Z", "enGB", "enGB"), "English: Data's patches win");
+        Assert.True(ClientArchives.LoadOrder("patch-ruRU-2", "ruRU", "ruRU") >
+                    ClientArchives.LoadOrder("patch-Z", null, "ruRU"), "Russian: the locale folder wins");
+    }
+
     public static void ReadsNewestCopyFromClientFolder()
     {
         using TempFolder temp = new TempFolder();
@@ -111,14 +122,18 @@ public static class MpqTests
         string[] files = { "Spell.dbc", "SpellRange.dbc" };
 
         List<LaterCopy> later = PatchCheck.LaterCopies(data, "enUS", Path.Combine(data, "patch-A.MPQ"), files);
-        Assert.Equal(2, later.Count, "patch-Z and the locale patch load later; patch-3 earlier");
+        Assert.Equal(1, later.Count, "only patch-Z loads later on an English client; the locale folder first");
         Assert.Equal("patch-Z.MPQ", Path.GetFileName(later[0].Archive), "the later Data patch");
         Assert.Equal("Spell.dbc", string.Join(",", later[0].Files), "only the files we write");
-        Assert.Equal("SpellRange.dbc", string.Join(",", later[1].Files), "locale patches load after Data's");
 
-        List<LaterCopy> last = PatchCheck.LaterCopies(data, "enUS", Path.Combine(data, "enUS", "patch-enUS-Z.MPQ"),
-                                                      files);
-        Assert.Equal(0, last.Count, "nothing loads after the last locale patch");
+        List<LaterCopy> inLocale = PatchCheck.LaterCopies(data, "enUS", Path.Combine(data, "enUS",
+                                                                                     "patch-enUS-Z.MPQ"), files);
+        Assert.Equal(3, inLocale.Count, "on an English client every Data patch comes after the locale folder");
+        Assert.True(PatchCheck.SuggestName(data, "enUS", files) == null,
+                    "patch-Z holds other files and hides every earlier name, so nothing is free");
+        File.Delete(Path.Combine(data, "patch-Z.MPQ"));
+        Assert.Equal("patch-Z.MPQ", PatchCheck.SuggestName(data, "enUS", files)?.Name,
+                     "an English client gets the latest free name in Data");
 
         List<string> lost = PatchCheck.LostFiles(Path.Combine(data, "patch-A.MPQ"), files);
         Assert.Equal("Interface\\Icons\\Custom.blp", string.Join(",", lost), "an icon the export won't put back");
