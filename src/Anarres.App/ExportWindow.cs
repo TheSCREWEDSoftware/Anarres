@@ -17,6 +17,8 @@ public sealed class ExportWindow : Window
     private readonly StackPanel _tables = new StackPanel();
     private readonly CheckBox _server = new CheckBox();
     private readonly CheckBox _patch = new CheckBox();
+    // The folder the last export in this window went to, opened by "Open export folder"
+    private string? _lastFolder;
     private readonly CheckBox _editedOnly = new CheckBox
     {
         Content = "Only tables edited since they were imported (the client patch then holds just those)"
@@ -77,14 +79,16 @@ public sealed class ExportWindow : Window
         _editedOnly.IsChecked = session.Settings.ExportEditedOnly;
         _editedOnly.IsCheckedChanged += (_, _) => ShowEdited();
         Button export = Ui.AsyncButton("Export", ExportAsync, accent: true);
-        Button open = Ui.Button("Open export folder", () => SystemShell.Open(Path.Combine(
-            session.Settings.ExportFolder, ClientArchives.DBC_FOLDER)));
+        Button open = Ui.Button("Open export folder", () => SystemShell.Open(OpenFolder()));
         Button close = new Button { Content = "Close", IsCancel = true };
         close.Click += (_, _) => Close();
 
         StackPanel top = new StackPanel { Margin = new Thickness(20, 16, 20, 0), Spacing = 6 };
         top.Children.Add(Ui.Hint("The ticked tables are written to " +
-                                 Path.Combine(session.Settings.ExportFolder, ClientArchives.DBC_FOLDER) +
+                                 (session.Settings.ExportNewFolder
+                                      ? "a new folder in " + session.Settings.ExportFolder + ", named after the " +
+                                        "date and time"
+                                      : Path.Combine(session.Settings.ExportFolder, ClientArchives.DBC_FOLDER)) +
                                  ". The server needs them in its dbc folder, and the client in a patch MPQ under " +
                                  "DBFilesClient. Restart the worldserver and the client to see the changes."));
         if (session.Settings.Store == Anarres.Core.Settings.StoreKind.MySql &&
@@ -282,7 +286,11 @@ public sealed class ExportWindow : Window
             ExportResult result = await Task.Run(() => Deployment.ExportAsync(store, _session.Settings, files,
                                                                                _session.Definitions, server, patch,
                                                                                progress));
-            List<string> done = new List<string> { "Wrote " + result.DbcFiles.Count + " .dbc files." };
+            List<string> done = new List<string>
+            {
+                "Wrote " + result.DbcFiles.Count + " .dbc files to " + result.DbcFolder + "."
+            };
+            _lastFolder = result.DbcFolder;
             if (result.BackedUp > 0)
                 done.Add("Kept the server's own copy of " + result.BackedUp + " in " + Deployment.BACKUP_FOLDER + ".");
             if (result.ServerFolder != null)
@@ -329,5 +337,15 @@ public sealed class ExportWindow : Window
         {
             _status.Text = "The export stopped: " + exception.Message;
         }
+    }
+
+    // The last export's folder, or the plain one; with a new folder each time, the folder holding them all
+    private string OpenFolder()
+    {
+        Anarres.Core.Settings.ProjectSettings settings = _session.Settings;
+        if (_lastFolder != null)
+            return _lastFolder;
+        return settings.ExportNewFolder ? settings.ExportFolder
+                                        : Path.Combine(settings.ExportFolder, ClientArchives.DBC_FOLDER);
     }
 }

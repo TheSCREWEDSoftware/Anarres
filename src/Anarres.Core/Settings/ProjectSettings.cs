@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Anarres.Core.Mpq;
 using Anarres.Core.Storage;
 
 namespace Anarres.Core.Settings;
@@ -90,6 +92,9 @@ public sealed class ProjectSettings
     // Tables the last export used, ticked again next time, and the ones Apply writes
     public List<string> ExportTables { get; set; } = new List<string> { "Spell.dbc" };
 
+    // Each export goes in its own folder named after the date and time, instead of over the last one
+    public bool ExportNewFolder { get; set; }
+
     // Exported tables get every language the client's locale folders have, in the columns still empty
     public bool ExportAllLanguages { get; set; }
 
@@ -158,6 +163,20 @@ public sealed class ProjectSettings
     {
         return new MySqlSettings(WorldHost, WorldPort, WorldUser, WorldPassword, WorldDatabase);
     }
+
+    // Export\DBFilesClient, or with ExportNewFolder Export\2026-11-14 14.07.32\DBFilesClient (numbered if taken)
+    public string ExportDbcFolder(DateTime started)
+    {
+        if (!ExportNewFolder)
+            return Path.Combine(ExportFolder, ClientArchives.DBC_FOLDER);
+        string name = started.ToString(EXPORT_FOLDER_FORMAT, CultureInfo.InvariantCulture);
+        string folder = Path.Combine(ExportFolder, name);
+        for (int copy = 2; Directory.Exists(folder); ++copy)
+            folder = Path.Combine(ExportFolder, name + " (" + copy.ToString(CultureInfo.InvariantCulture) + ")");
+        return Path.Combine(folder, ClientArchives.DBC_FOLDER);
+    }
+
+    public const string EXPORT_FOLDER_FORMAT = "yyyy-MM-dd HH.mm.ss";
 
     public string PatchPath()
     {

@@ -11,7 +11,8 @@ namespace Anarres.Core.Export;
 public sealed record ImportResult(string File, int Rows, bool Inferred, bool Skipped = false, string? Problem = null);
 
 // BackedUp counts the server files copied aside before they were first replaced
-public sealed record ExportResult(List<string> DbcFiles, string? ServerFolder, string? PatchPath, int BackedUp = 0);
+public sealed record ExportResult(List<string> DbcFiles, string? ServerFolder, string? PatchPath, int BackedUp = 0,
+                                  string DbcFolder = "");
 
 // What Apply did, one line a step, and what it couldn't do
 public sealed record ApplyResult(List<string> Done, List<string> Problems);
@@ -120,7 +121,7 @@ public static class Deployment
                                                        IProgress<(string File, double Done)>? progress = null,
                                                        CancellationToken cancellation = default)
     {
-        string dbcFolder = Path.Combine(settings.ExportFolder, ClientArchives.DBC_FOLDER);
+        string dbcFolder = settings.ExportDbcFolder(DateTime.Now);
         Directory.CreateDirectory(dbcFolder);
         List<string> written = new List<string>();
         List<(string Name, byte[] Data)> patch = new List<(string, byte[])>();
@@ -163,7 +164,7 @@ public static class Deployment
         }
 
         progress?.Report((string.Empty, 1));
-        return new ExportResult(written, server, patchPath, backedUp);
+        return new ExportResult(written, server, patchPath, backedUp, dbcFolder);
     }
 
     // Written beside the target and then swapped in, so a crash or a full disk never leaves half a file
@@ -276,7 +277,7 @@ public static class Deployment
             done.Add("Kept the server's own copy of " + result.BackedUp + (result.BackedUp == 1 ? " file" : " files") +
                      " in " + Path.Combine(settings.ExportFolder, BACKUP_FOLDER) + ".");
         done.Add("Wrote " + result.DbcFiles.Count + " .dbc " + (result.DbcFiles.Count == 1 ? "file" : "files") +
-                 " to " + Path.Combine(settings.ExportFolder, ClientArchives.DBC_FOLDER) + ".");
+                 " to " + result.DbcFolder + ".");
         if (result.ServerFolder != null)
             done.Add("Copied them to the server's " + result.ServerFolder + ". Restart the worldserver.");
         if (result.PatchPath != null)

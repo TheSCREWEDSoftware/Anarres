@@ -152,6 +152,30 @@ public static class StoreTests
         Assert.Equal("Frost Nova", fromPatch.GetString(2, 3), "the patch has the data");
     }
 
+    public static async Task ExportsToANewFolderEachTime()
+    {
+        using TempFolder temp = new TempFolder();
+        using SqliteDbcStore store = await SqliteDbcStore.OpenAsync(temp.File("p.anarres"));
+        await store.ImportAsync(DbcTests.SampleTable());
+        ProjectSettings settings = new ProjectSettings { ExportFolder = temp.File("Export") };
+
+        ExportResult same = await Deployment.ExportAsync(store, settings, new[] { "Sample.dbc" }, Definitions(),
+                                                         copyToServer: false, buildPatch: false);
+        Assert.Equal(Path.Combine(settings.ExportFolder, "DBFilesClient"), same.DbcFolder, "the usual folder");
+
+        settings.ExportNewFolder = true;
+        ExportResult first = await Deployment.ExportAsync(store, settings, new[] { "Sample.dbc" }, Definitions(),
+                                                          copyToServer: false, buildPatch: false);
+        ExportResult second = await Deployment.ExportAsync(store, settings, new[] { "Sample.dbc" }, Definitions(),
+                                                           copyToServer: false, buildPatch: false);
+        Assert.True(first.DbcFolder != second.DbcFolder, "each export gets its own folder");
+        Assert.True(File.Exists(Path.Combine(first.DbcFolder, "Sample.dbc")) &&
+                    File.Exists(Path.Combine(second.DbcFolder, "Sample.dbc")), "both kept");
+        Assert.Equal("DBFilesClient", Path.GetFileName(first.DbcFolder), "files still under DBFilesClient");
+        Assert.Equal(settings.ExportFolder, Path.GetDirectoryName(Path.GetDirectoryName(first.DbcFolder)),
+                     "inside the export folder");
+    }
+
     public static void WritesSqlForAzerothCore()
     {
         DbcTable table = DbcTests.SampleTable();

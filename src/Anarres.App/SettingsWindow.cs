@@ -64,6 +64,11 @@ public sealed class SettingsWindow : Window
         Content = "Keep the server's own copy of each file the first time it's replaced"
     };
     private readonly CheckBox _applyPatch = new CheckBox { Content = "Build the client patch MPQ" };
+    private readonly CheckBox _newFolder = new CheckBox
+    {
+        Content = "Write each export to a new folder named after the date and time (otherwise the same folder " +
+                  "is written over)"
+    };
     private readonly CheckBox _allLanguages = new CheckBox
     {
         Content = "Export every language the client has (fills empty language columns from its locale folders)"
@@ -112,6 +117,7 @@ public sealed class SettingsWindow : Window
         _locale = new LocalePicker(settings.Locale, settings.AllLocales);
         _locale.Detect(settings.ClientDataFolder);
         _export.Text = settings.ExportFolder;
+        _newFolder.IsChecked = settings.ExportNewFolder;
         _server.Text = settings.ServerDbcFolder;
         _patch.Text = settings.PatchName;
         _patchInLocale.IsChecked = settings.PatchInLocaleFolder;
@@ -181,7 +187,8 @@ public sealed class SettingsWindow : Window
                                    Ui.Row("Patch name", _patch),
                                    Ui.Row(string.Empty, _patchInLocale),
                                    Ui.Hint("Later letters win: patch-A.MPQ loads after patch-3.MPQ."),
-                                   Ui.Row("Export folder", Ui.FolderPicker(this, _export, "Export folder"))));
+                                   Ui.Row("Export folder", Ui.FolderPicker(this, _export, "Export folder")),
+                                   Ui.Row(string.Empty, _newFolder)));
         body.Children.Add(Ui.Group("Apply (one click: save, then put the changes in place)",
                                    _applyEdited, _allLanguages, _applyServer, _applyBackup, _applyPatch, _applyCache,
                                    _applyWorld,
@@ -249,6 +256,7 @@ public sealed class SettingsWindow : Window
             Locale = _locale.Locale,
             AllLocales = _locale.All,
             ExportFolder = (_export.Text ?? string.Empty).Trim(),
+            ExportNewFolder = _newFolder.IsChecked == true,
             ServerDbcFolder = (_server.Text ?? string.Empty).Trim(),
             PatchName = string.IsNullOrWhiteSpace(_patch.Text) ? ProjectSettings.DEFAULT_PATCH_NAME
                                                                : _patch.Text.Trim(),

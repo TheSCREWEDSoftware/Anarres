@@ -17,6 +17,7 @@ Commands:
   diff [old.dbc new.dbc]       What changed, as Markdown: two .dbc files, or every edited table against its clean
                                file (--out report.md writes it to a file)
   export                       Write .dbc files to the export folder (--only some, --edited, or every table)
+                               --new-folder writes them to a new folder named after the date and time
                                --server copies them to the server's dbc folder, --patch builds the client MPQ
   apply                        Save nothing, but do what the app's Apply does with the settings: write the tables,
                                copy them to the server, build the patch, and the other steps chosen (--only some)
@@ -47,7 +48,7 @@ List<string> positional = new List<string>();
 HashSet<string> switches = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 {
     "--server", "--patch", "--changed", "--edited", "--check", "--no-cache", "--null-empty", "--all-rows",
-    "--dbc-names", "--empty", "--sql-only", "--add-new"
+    "--dbc-names", "--empty", "--sql-only", "--add-new", "--new-folder"
 };
 for (int i = 0; i < args.Length; ++i)
 {
@@ -179,8 +180,7 @@ try
                                                                options.ContainsKey("--server"),
                                                                options.ContainsKey("--patch"), progress);
             Console.WriteLine();
-            Console.WriteLine("Wrote " + result.DbcFiles.Count + " files to " +
-                              Path.Combine(settings.ExportFolder, ClientArchives.DBC_FOLDER) + ".");
+            Console.WriteLine("Wrote " + result.DbcFiles.Count + " files to " + result.DbcFolder + ".");
             if (result.BackedUp > 0)
                 Console.WriteLine("Kept the server's own copy of " + result.BackedUp + " files in " +
                                   Path.Combine(settings.ExportFolder, Deployment.BACKUP_FOLDER) + ".");
@@ -369,6 +369,8 @@ static void ApplyStoreOptions(ProjectSettings settings, Dictionary<string, strin
     if (options.TryGetValue("--naming", out string? naming))
         settings.MySqlNaming = naming.Equals("ac", StringComparison.OrdinalIgnoreCase) ? TableNaming.AzerothCore
                                                                                        : TableNaming.DbcName;
+    if (options.ContainsKey("--new-folder"))
+        settings.ExportNewFolder = true;
     foreach ((string key, string value) in options)
     {
         switch (key.ToLowerInvariant())
