@@ -24,7 +24,8 @@ Commands:
   sql <file> --ids 1,2,...     Write AzerothCore SQL for those rows (--out file.sql, --table name)
   sql <file> --changed         ... or for every row that differs from the clean file (the Clean DBC folder)
                                --null-empty writes empty number columns of spell_dbc as NULL (keep the .dbc value)
-  todb <database>              Write tables into a database on the world database's server (--only some, --edited)
+  todb <database>              Write tables into a database on the world database's server (--only some, --edited;
+                               --dbc-names --prefix dbc_extracted_anarres_ names them dbc_extracted_anarres_Spell...)
                                only the rows changed from the clean files into AzerothCore's tables (spell_dbc...);
                                --all-rows for every row, --dbc-names for tables named after the files (Spell...),
                                --empty to empty those tables first
@@ -203,7 +204,9 @@ try
                                                        options.ContainsKey("--dbc-names") ? TableNaming.DbcName
                                                                                           : TableNaming.AzerothCore,
                                                        !options.ContainsKey("--all-rows"),
-                                                       options.ContainsKey("--empty"));
+                                                       options.ContainsKey("--empty"),
+                                                       options.GetValueOrDefault("--prefix",
+                                                                                 settings.ExportDatabasePrefix));
             ApplyResult result = await Deployment.ExportToDatabaseAsync(store, settings, files, definitions, target,
                                                                         progress);
             Console.WriteLine();

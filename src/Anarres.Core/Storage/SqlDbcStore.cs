@@ -71,6 +71,13 @@ public abstract class SqlDbcStore : IDbcStore
     // Puts a filled staging table in the place of the real one in one step, dropping the old one
     protected abstract Task SwapInAsync(string staging, string name, bool replacing, CancellationToken cancellation);
 
+    // Before tables named after files and Anarres's own: "dbc_extracted_anarres_" gives dbc_extracted_anarres_Spell
+    public string TablePrefix { get; set; } = string.Empty;
+
+    protected string MetaTable => TablePrefix + META_TABLE;
+
+    protected string StampTable => TablePrefix + STAMP_TABLE;
+
     public string TableName(DbcDefinition definition)
     {
         if (Naming == TableNaming.AzerothCore)
@@ -81,7 +88,7 @@ public abstract class SqlDbcStore : IDbcStore
             return definition.Table;
         }
 
-        return definition.Name;
+        return TablePrefix + definition.Name;
     }
 
     public Task<List<StoredTable>> ListTablesAsync(CancellationToken cancellation = default)
@@ -409,13 +416,13 @@ public abstract class SqlDbcStore : IDbcStore
         string? current = await CurrentStampAsync(definition.File, TableName(definition), cancellation);
         string imported = edited || current == null ? EDITED_STAMP : current;
         await CreateStampTableAsync(null, cancellation);
-        object? rows = await ScalarAsync("SELECT COUNT(*) FROM " + Quote(STAMP_TABLE) + " WHERE " + Quote("file") +
+        object? rows = await ScalarAsync("SELECT COUNT(*) FROM " + Quote(StampTable) + " WHERE " + Quote("file") +
                                          " = @file", cancellation, ("@file", definition.File));
         await using DbCommand command = Connection.CreateCommand();
         command.CommandText = Convert.ToInt64(rows) > 0
-                                  ? "UPDATE " + Quote(STAMP_TABLE) + " SET " + Quote("imported") + " = @imported " +
+                                  ? "UPDATE " + Quote(StampTable) + " SET " + Quote("imported") + " = @imported " +
                                     "WHERE " + Quote("file") + " = @file"
-                                  : "INSERT INTO " + Quote(STAMP_TABLE) + " (" + Quote("file") + ", " +
+                                  : "INSERT INTO " + Quote(StampTable) + " (" + Quote("file") + ", " +
                                     Quote("imported") + ") VALUES (@file, @imported)";
         AddParameter(command, "@file", definition.File);
         AddParameter(command, "@imported", imported);
@@ -424,9 +431,9 @@ public abstract class SqlDbcStore : IDbcStore
 
     protected async Task<string?> ImportedStampAsync(string file, CancellationToken cancellation)
     {
-        if (!await TableExistsAsync(STAMP_TABLE, cancellation))
+        if (!await TableExistsAsync(StampTable, cancellation))
             return null;
-        object? value = await ScalarAsync("SELECT " + Quote("imported") + " FROM " + Quote(STAMP_TABLE) +
+        object? value = await ScalarAsync("SELECT " + Quote("imported") + " FROM " + Quote(StampTable) +
                                           " WHERE " + Quote("file") + " = @file", cancellation, ("@file", file));
         return value is null or DBNull
                    ? null
@@ -435,7 +442,7 @@ public abstract class SqlDbcStore : IDbcStore
 
     protected Task CreateStampTableAsync(DbTransaction? transaction, CancellationToken cancellation)
     {
-        return ExecuteAsync("CREATE TABLE IF NOT EXISTS " + Quote(STAMP_TABLE) + " (" + Quote("file") +
+        return ExecuteAsync("CREATE TABLE IF NOT EXISTS " + Quote(StampTable) + " (" + Quote("file") +
                             " VARCHAR(128) NOT NULL PRIMARY KEY, " + Quote("imported") + " VARCHAR(64) NULL, " +
                             Quote("current") + " VARCHAR(64) NULL)", transaction, cancellation);
     }
@@ -447,7 +454,7 @@ public abstract class SqlDbcStore : IDbcStore
         await CreateStampTableAsync(transaction, cancellation);
         await using DbCommand command = Connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "REPLACE INTO " + Quote(STAMP_TABLE) + " (" + Quote("file") + ", " +
+        command.CommandText = "REPLACE INTO " + Quote(StampTable) + " (" + Quote("file") + ", " +
                               Quote("imported") + ", " + Quote("current") + ") VALUES (@file, @imported, @current)";
         AddParameter(command, "@file", file);
         AddParameter(command, "@imported", (object?)imported ?? DBNull.Value);
@@ -690,11 +697,11 @@ public abstract class SqlDbcStore : IDbcStore
     protected async Task<List<DbcDefinition>> StoredDefinitionsAsync(CancellationToken cancellation)
     {
         List<DbcDefinition> definitions = new List<DbcDefinition>();
-        if (Naming != TableNaming.DbcName || !await TableExistsAsync(META_TABLE, cancellation))
+        if (Naming != TableNaming.DbcName || !await TableExistsAsync(MetaTable, cancellation))
             return definitions;
 
         await using DbCommand command = Connection.CreateCommand();
-        command.CommandText = "SELECT " + Quote("definition") + " FROM " + Quote(META_TABLE);
+        command.CommandText = "SELECT " + Quote("definition") + " FROM " + Quote(MetaTable);
         await using DbDataReader reader = await command.ExecuteReaderAsync(cancellation);
         while (await reader.ReadAsync(cancellation))
         {
@@ -717,12 +724,12 @@ public abstract class SqlDbcStore : IDbcStore
     private async Task SaveDefinitionAsync(DbcDefinition definition, string name, DbTransaction transaction,
                                            CancellationToken cancellation)
     {
-        await ExecuteAsync("CREATE TABLE IF NOT EXISTS " + Quote(META_TABLE) + " (" + Quote("file") +
+        await ExecuteAsync("CREATE TABLE IF NOT EXISTS " + Quote(MetaTable) + " (" + Quote("file") +
                            " VARCHAR(128) NOT NULL PRIMARY KEY, " + Quote("table_name") + " VARCHAR(128) NOT NULL, " +
                            Quote("definition") + " " + TextType + " NOT NULL)", transaction, cancellation);
         await using DbCommand command = Connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "REPLACE INTO " + Quote(META_TABLE) + " (" + Quote("file") + ", " +
+        command.CommandText = "REPLACE INTO " + Quote(MetaTable) + " (" + Quote("file") + ", " +
                               Quote("table_name") + ", " + Quote("definition") + ") VALUES (@file, @table, @json)";
         AddParameter(command, "@file", definition.File);
         AddParameter(command, "@table", name);

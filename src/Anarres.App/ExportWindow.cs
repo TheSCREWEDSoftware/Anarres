@@ -32,6 +32,7 @@ public sealed class ExportWindow : Window
     {
         ItemsSource = new[] { "Only rows changed from the clean files", "Every row" }
     };
+    private readonly TextBox _prefix = new TextBox { Width = 240 };
     private readonly CheckBox _emptyFirst = new CheckBox
     {
         Content = "Empty those tables first (also clears rows left by earlier runs)"
@@ -117,10 +118,18 @@ public sealed class ExportWindow : Window
         _naming.SelectedIndex = settings.ExportDatabaseNaming == TableNaming.AzerothCore ? 0 : 1;
         _rows.SelectedIndex = settings.ExportDatabaseChangedOnly ? 0 : 1;
         _emptyFirst.IsChecked = settings.ExportDatabaseEmptyFirst;
+        _prefix.Text = settings.ExportDatabasePrefix;
+        ToolTip.SetTip(_prefix, "Put before each table's name, so a copy can sit in acore_world beside the " +
+                                "server's tables: dbc_extracted_anarres_ gives dbc_extracted_anarres_Spell. Leave " +
+                                "it empty for plain Spell, SpellIcon...");
 
         StackPanel details = new StackPanel { Spacing = 6, Margin = new Thickness(28, 0, 0, 0) };
         details.Children.Add(Ui.Row("Database", _database));
         details.Children.Add(Ui.Row("Tables", _naming));
+        Control prefixRow = Ui.Row("Table prefix", _prefix);
+        prefixRow.IsVisible = _naming.SelectedIndex == 1;
+        _naming.SelectionChanged += (_, _) => prefixRow.IsVisible = _naming.SelectedIndex == 1;
+        details.Children.Add(prefixRow);
         details.Children.Add(Ui.Row("Rows", _rows));
         details.Children.Add(_emptyFirst);
         details.Children.Add(Ui.Hint("On the world database's server, as " + settings.WorldUser + " (Project " +
@@ -143,6 +152,7 @@ public sealed class ExportWindow : Window
         settings.ExportDatabaseNaming = _naming.SelectedIndex == 1 ? TableNaming.DbcName : TableNaming.AzerothCore;
         settings.ExportDatabaseChangedOnly = _rows.SelectedIndex != 1;
         settings.ExportDatabaseEmptyFirst = _emptyFirst.IsChecked == true;
+        settings.ExportDatabasePrefix = (_prefix.Text ?? string.Empty).Trim();
     }
 
     private async Task ListAsync()
@@ -254,7 +264,8 @@ public sealed class ExportWindow : Window
                 Anarres.Core.Settings.ProjectSettings settings = _session.Settings;
                 DatabaseExport target = new DatabaseExport(settings.ExportTarget(), settings.ExportDatabaseNaming,
                                                            settings.ExportDatabaseChangedOnly,
-                                                           settings.ExportDatabaseEmptyFirst);
+                                                           settings.ExportDatabaseEmptyFirst,
+                                                           settings.ExportDatabasePrefix);
                 // acore can't make a new database on its own; an admin account can, and give it to acore
                 if (!await DatabaseRights.EnsureAsync(this, target.Target, target.Naming, text => _status.Text = text))
                 {

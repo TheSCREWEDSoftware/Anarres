@@ -46,9 +46,9 @@ public sealed class SqliteDbcStore : SqlDbcStore
     protected override async Task<string?> CurrentStampAsync(string file, string table,
                                                              CancellationToken cancellation)
     {
-        if (!await TableExistsAsync(STAMP_TABLE, cancellation))
+        if (!await TableExistsAsync(StampTable, cancellation))
             return null;
-        object? value = await ScalarAsync("SELECT " + Quote("current") + " FROM " + Quote(STAMP_TABLE) + " WHERE " +
+        object? value = await ScalarAsync("SELECT " + Quote("current") + " FROM " + Quote(StampTable) + " WHERE " +
                                           Quote("file") + " = @file", cancellation, ("@file", file));
         return value as string;
     }
@@ -63,7 +63,7 @@ public sealed class SqliteDbcStore : SqlDbcStore
     // Triggers give the table a new token on every change, including edits made with other SQLite tools
     private async Task TrackAsync(string file, string table, CancellationToken cancellation)
     {
-        string update = "UPDATE " + Quote(STAMP_TABLE) + " SET " + Quote("current") + " = lower(hex(randomblob(8))) " +
+        string update = "UPDATE " + Quote(StampTable) + " SET " + Quote("current") + " = lower(hex(randomblob(8))) " +
                         "WHERE " + Quote("file") + " = '" + file.Replace("'", "''") + "';";
         foreach (string action in new[] { "INSERT", "UPDATE", "DELETE" })
         {
@@ -76,12 +76,12 @@ public sealed class SqliteDbcStore : SqlDbcStore
     // Projects made before tables were tracked: their tables start being tracked, but count as edited
     private async Task TrackOlderTablesAsync(CancellationToken cancellation)
     {
-        if (!await TableExistsAsync(META_TABLE, cancellation))
+        if (!await TableExistsAsync(MetaTable, cancellation))
             return;
         await CreateStampTableAsync(null, cancellation);
         foreach (DbcDefinition definition in await StoredDefinitionsAsync(cancellation))
         {
-            object? tracked = await ScalarAsync("SELECT COUNT(*) FROM " + Quote(STAMP_TABLE) + " WHERE " +
+            object? tracked = await ScalarAsync("SELECT COUNT(*) FROM " + Quote(StampTable) + " WHERE " +
                                                 Quote("file") + " = @file", cancellation, ("@file", definition.File));
             string table = TableName(definition);
             if (Convert.ToInt64(tracked) > 0 || !await TableExistsAsync(table, cancellation))

@@ -114,6 +114,10 @@ public sealed class ProjectSettings
     public bool ExportDatabaseChangedOnly { get; set; } = true;
     public bool ExportDatabaseEmptyFirst { get; set; }
 
+    // Before each table named after its file, so a copy can sit in acore_world beside the server's own tables
+    public string ExportDatabasePrefix { get; set; } = DEFAULT_EXPORT_PREFIX;
+    public const string DEFAULT_EXPORT_PREFIX = "dbc_extracted_anarres_";
+
     // The database Export writes to, with the world database's host, port, user and password
     public MySqlSettings ExportTarget()
     {

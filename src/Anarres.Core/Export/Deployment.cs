@@ -16,7 +16,8 @@ public sealed record ExportResult(List<string> DbcFiles, string? ServerFolder, s
 public sealed record ApplyResult(List<string> Done, List<string> Problems);
 
 // Where tables go in a database: naming, only rows changed from the clean files or all, and whether emptied first
-public sealed record DatabaseExport(MySqlSettings Target, TableNaming Naming, bool ChangedOnly, bool EmptyFirst);
+public sealed record DatabaseExport(MySqlSettings Target, TableNaming Naming, bool ChangedOnly, bool EmptyFirst,
+                                    string Prefix = "");
 
 // Moves data between .dbc files, MPQs and the store: the import, export and deploy steps of the workflow
 public static class Deployment
@@ -349,6 +350,9 @@ public static class Deployment
         try
         {
             using MySqlDbcStore database = await OpenTargetAsync(target, cancellation);
+            // AzerothCore's own table names stay as they are; tables named after files take the prefix
+            if (target.Naming == TableNaming.DbcName)
+                database.TablePrefix = target.Prefix;
             for (int index = 0; index < list.Count; index++)
             {
                 progress?.Report((list[index], (double)index / list.Count));
