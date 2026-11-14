@@ -25,11 +25,13 @@ Commands:
   sql <file> --changed         ... or for every row that differs from the clean file (the Clean DBC folder)
                                --null-empty writes empty number columns of spell_dbc as NULL (keep the .dbc value)
   todb <database>              Write tables into a database on the world database's server (--only some, --edited;
-                               --dbc-names --prefix dbc_extracted_anarres_ names them dbc_extracted_anarres_Spell...;
-                               --sql file.sql saves the DELETEs and INSERTs too, --sql-only saves just that)
                                only the rows changed from the clean files into AzerothCore's tables (spell_dbc...);
                                --all-rows for every row, --dbc-names for tables named after the files (Spell...),
-                               --empty to empty those tables first
+                               --prefix dbc_extracted_anarres_ names them dbc_extracted_anarres_Spell...,
+                               --empty to empty those tables first; --sql file.sql saves the DELETEs and INSERTs
+                               too, --sql-only saves just that)
+  fromdb <database>            Put the rows of a world database's _dbc tables (spell_dbc...) over the project's rows
+                               with the same IDs (--only some, --add-new also adds IDs the project doesn't have)
 
 Paths (otherwise from the settings): --export, --server-dbc, --client-data, --patch-name, --source
 
@@ -45,7 +47,7 @@ List<string> positional = new List<string>();
 HashSet<string> switches = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 {
     "--server", "--patch", "--changed", "--edited", "--check", "--no-cache", "--null-empty", "--all-rows",
-    "--dbc-names", "--empty", "--sql-only"
+    "--dbc-names", "--empty", "--sql-only", "--add-new"
 };
 for (int i = 0; i < args.Length; ++i)
 {
@@ -221,6 +223,35 @@ try
             if (result.Done.Count == 0 && result.Problems.Count == 0)
                 Console.WriteLine("Nothing differs from the clean files, so " + positional[1] + " was left as it was.");
             return result.Problems.Count == 0 ? 0 : 1;
+        }
+        case "fromdb":
+        {
+            if (positional.Count < 2)
+                return Fail("Name the world database to read, such as: fromdb acore_world");
+            using IDbcStore store = await OpenAsync();
+            MySqlSettings source = settings.World() with { Database = positional[1] };
+            using MySqlDbcStore world = await MySqlDbcStore.OpenAsync(source, TableNaming.AzerothCore);
+            List<string> files = only ?? (await RowMerge.ListAsync(world)).Select(table => table.File).ToList();
+            List<MergeResult> results = await RowMerge.MergeAsync(store, world, definitions, files,
+                                                                  options.ContainsKey("--add-new"), progress);
+            Console.WriteLine();
+            foreach (MergeResult result in results)
+            {
+                if (result.Problem != null)
+                    Console.Error.WriteLine("  " + result.File.PadRight(40) + "not brought in: " + result.Problem);
+                else
+                    Console.WriteLine("  " + result.File.PadRight(40) + result.Changed.ToString("N0",
+                                          CultureInfo.InvariantCulture).PadLeft(8) + " changed" +
+                                      result.Added.ToString("N0", CultureInfo.InvariantCulture).PadLeft(8) + " added" +
+                                      (result.LeftOut > 0
+                                           ? "  (" + result.LeftOut.ToString("N0", CultureInfo.InvariantCulture) +
+                                             " new IDs left out; --add-new brings them in)"
+                                           : string.Empty));
+            }
+
+            if (files.Count == 0)
+                Console.WriteLine("No _dbc table in " + positional[1] + " has rows.");
+            return results.Any(result => result.Problem != null) ? 1 : 0;
         }
         case "apply":
         {

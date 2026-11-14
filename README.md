@@ -442,6 +442,10 @@ In the spirit of [WDBX Editor](https://github.com/WowDevTools/WDBXEditor).
   table is saved as it's imported, and a stopped import carries on where it left off. The window says what
   language the files are in, and the locale is picked from the client's own folders. A second bar follows the
   table being imported, so a big one such as Spell.dbc visibly moves; closing the window stops the import.
+- **Changed rows from the world database** brings `acore_world`'s `spell_dbc` and other `_dbc` tables into the
+  project: each row replaces the project's row with the same ID, nothing else is touched, and the tables count as
+  edited, so Apply then builds the client patch from them. Rows the project doesn't have, such as server-side
+  spells, come in only when ticked. From the command line: `anarres-cli fromdb <database>`.
 - Locale **All available** reads every locale folder the client has and puts each language in its own column, so
   one Spell.dbc carries every language. It takes longer, and says so.
 - The **Localisation** tab shows, in red, the client's own text for every empty language box; **Import from the
@@ -596,6 +600,7 @@ anarres-cli sql Spell --changed --out changed_spells.sql
 anarres-cli sql Spell --changed --null-empty --out changed_spells.sql
 anarres-cli todb acore_world --only Spell,SpellRange
 anarres-cli todb dbc_browse --all-rows --dbc-names
+anarres-cli fromdb acore_world
 anarres-cli patch patch-A.MPQ Spell.dbc SpellIcon.dbc
 anarres-cli diff old\Spell.dbc new\Spell.dbc --out spell-changes.md
 ```

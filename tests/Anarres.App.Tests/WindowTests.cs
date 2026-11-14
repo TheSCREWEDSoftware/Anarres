@@ -1,6 +1,7 @@
 using Anarres.Core.Dbc;
 using Anarres.Core.Settings;
 using Anarres.Core.Spells;
+using Anarres.Core.Storage;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 
@@ -216,6 +217,43 @@ public static class WindowTests
         Assert.Equal(ThemePresets.PARCHMENT, ThemeBrushes.Current.Name, "theme in use");
         Assert.Equal(16.0, window.TableEditor.Grid.CellFontSize, "grid text size");
         App.UseOptions(new AppOptions());
+        window.Session.Close();
+        window.Close();
+    }
+
+    // Runs against a real server when ANARRES_TEST_MYSQL is host:port/database (user and password acore)
+    public static async Task ImportListsWorldRows()
+    {
+        string? target = Environment.GetEnvironmentVariable("ANARRES_TEST_MYSQL");
+        if (string.IsNullOrEmpty(target))
+            return;
+        string[] parts = target.Split('/', 2);
+        string[] host = parts[0].Split(':');
+        using TestProject project = await TestProject.CreateAsync();
+        project.Settings.WorldHost = host[0];
+        project.Settings.WorldPort = host.Length > 1 ? int.Parse(host[1]) : MySqlSettings.DEFAULT_PORT;
+        project.Settings.WorldUser = "acore";
+        project.Settings.WorldPassword = "acore";
+        project.Settings.WorldDatabase = parts[1] + "_world";
+        DbcTable rows = new DbcTable(DbcDefinitions.Default.Find(SpellRecord.FILE)!);
+        rows.AddRow(133);
+        using (MySqlDbcStore world = await MySqlDbcStore.OpenAsync(project.Settings.World(), TableNaming.AzerothCore,
+                                                                   createDatabase: true))
+            await world.ImportAsync(rows);
+
+        MainWindow window = new MainWindow(project.Settings) { IsTest = true };
+        window.Show();
+        await Pump.WaitForAsync(() => window.SpellEditor.Spells != null, "the spells to load");
+        ImportWindow import = new ImportWindow(window.Session);
+        import.Show(window);
+        RadioButton fromWorld = import.GetLogicalDescendants().OfType<RadioButton>()
+                                      .First(radio => (radio.Content as string ?? string.Empty).StartsWith("Changed"));
+        fromWorld.IsChecked = true;
+        await Pump.WaitForAsync(() => import.GetLogicalDescendants().OfType<CheckBox>()
+                                            .Any(box => box.Tag as string == SpellRecord.FILE && box.IsEnabled &&
+                                                        box.IsChecked == true),
+                                "spell_dbc to be listed and ticked");
+        import.Close();
         window.Session.Close();
         window.Close();
     }

@@ -12,11 +12,11 @@ using Avalonia.Layout;
 
 namespace Anarres.App;
 
-// Brings .dbc files into the project: from a folder of clean files, or straight out of the client's MPQs
+// Brings .dbc files into the project from a folder, the client's MPQs, or rows of the world database's _dbc tables
 public sealed class ImportWindow : Window
 {
     private const double WINDOW_WIDTH = 760;
-    private const double WINDOW_HEIGHT = 680;
+    private const double WINDOW_HEIGHT = 780;
 
     // Spell.dbc and the tables the spell editor shows names and values from
     private static readonly string[] SpellSet =
@@ -34,7 +34,17 @@ public sealed class ImportWindow : Window
     };
     private readonly RadioButton _fromClient = new RadioButton { Content = "The client's MPQs (WoW folder)",
                                                                  GroupName = "from" };
+    private readonly RadioButton _fromWorld = new RadioButton
+    {
+        Content = "Changed rows from the world database (spell_dbc and the other _dbc tables)",
+        GroupName = "from"
+    };
     private readonly TextBox _folder = new TextBox();
+    private readonly TextBox _worldDatabase = new TextBox();
+    private readonly CheckBox _addNew = new CheckBox
+    {
+        Content = "Also add rows with IDs the project doesn't have, such as server-side spells"
+    };
     private readonly TextBox _client = new TextBox();
     private readonly LocalePicker _locale;
     private readonly TextBox _filter = Ui.Clearable(new TextBox { Watermark = "Filter", Width = 220 });
@@ -68,6 +78,7 @@ public sealed class ImportWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         _folder.Text = session.Settings.SourceDbcFolder;
         _client.Text = session.Settings.ClientDataFolder;
+        _worldDatabase.Text = session.Settings.WorldDatabase;
         _locale = new LocalePicker(session.Settings.Locale, session.Settings.AllLocales);
         _locale.Detect(session.Settings.ClientDataFolder);
         _client.TextChanged += (_, _) => _locale.Detect(_client.Text ?? string.Empty);
@@ -81,6 +92,11 @@ public sealed class ImportWindow : Window
             _running.Cancel();
         };
         _fromFolder.IsChecked = true;
+        _fromWorld.IsCheckedChanged += async (_, _) =>
+        {
+            _skipImported.IsEnabled = _fromWorld.IsChecked != true;
+            await ListAsync();
+        };
 
         Button list = Ui.AsyncButton("List files", ListAsync);
         Button spellSet = Ui.Button("Spell editor set", () => Tick(name => SpellSet.Contains(name,
@@ -108,6 +124,11 @@ public sealed class ImportWindow : Window
         top.Children.Add(Ui.Row("Locale", _locale));
         top.Children.Add(_locale.Note);
         top.Children.Add(_language);
+        top.Children.Add(_fromWorld);
+        top.Children.Add(Ui.Row("World database", _worldDatabase));
+        top.Children.Add(Ui.Hint("Uses the world database connection from Settings. Each row replaces the project's " +
+                                 "row with the same ID; nothing is removed, and the changes count as edits."));
+        top.Children.Add(_addNew);
         top.Children.Add(_skipImported);
         top.Children.Add(Ui.Hint("Each table is saved as soon as it's imported, replacing the project's copy. Files " +
                                  "without a known layout get one guessed from their data; rename its columns later " +
@@ -149,6 +170,12 @@ public sealed class ImportWindow : Window
 
     private async Task ListAsync()
     {
+        if (_fromWorld.IsChecked == true)
+        {
+            await ListWorldAsync();
+            return;
+        }
+
         List<string> names = new List<string>();
         try
         {
@@ -266,6 +293,12 @@ public sealed class ImportWindow : Window
 
     private async Task ImportAsync()
     {
+        if (_fromWorld.IsChecked == true)
+        {
+            await MergeWorldAsync();
+            return;
+        }
+
         List<string> chosen = _boxes.Where(box => box.IsChecked == true && box.IsEnabled)
                                     .Select(box => box.Tag as string ?? string.Empty).ToList();
         int already = 0;
@@ -366,5 +399,161 @@ public sealed class ImportWindow : Window
 
         if (_closeWhenStopped)
             Close();
+    }
+
+    private MySqlSettings WorldSource()
+    {
+        string database = (_worldDatabase.Text ?? string.Empty).Trim();
+        return _session.Settings.World() with
+        {
+            Database = database.Length > 0 ? database : _session.Settings.WorldDatabase
+        };
+    }
+
+    // A project kept in AzerothCore's own tables of that same database already is those rows
+    private bool IsProjectItself(MySqlSettings source)
+    {
+        ProjectSettings settings = _session.Settings;
+        return settings.Store == Anarres.Core.Settings.StoreKind.MySql &&
+               settings.MySqlNaming == TableNaming.AzerothCore &&
+               string.Equals(settings.MySqlHost, source.Host, StringComparison.OrdinalIgnoreCase) &&
+               settings.MySqlPort == source.Port &&
+               string.Equals(settings.MySqlDatabase, source.Database, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The world database's _dbc tables that hold rows; only files in the project can take them
+    private async Task ListWorldAsync()
+    {
+        _language.Text = string.Empty;
+        _files.Children.Clear();
+        _boxes = new List<CheckBox>();
+        MySqlSettings source = WorldSource();
+        if (IsProjectItself(source))
+        {
+            _status.Text = "The project is kept in " + source.Database + "'s own tables, so its rows are already " +
+                           "there.";
+            return;
+        }
+
+        _status.Text = "Reading " + source.Database + "...";
+        List<StoredTable> tables;
+        try
+        {
+            using MySqlDbcStore world = await MySqlDbcStore.OpenAsync(source, TableNaming.AzerothCore);
+            tables = await RowMerge.ListAsync(world);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or
+                                              System.Data.Common.DbException)
+        {
+            _status.Text = source.Database + " couldn't be read: " + exception.Message + " Check the world database " +
+                           "in Settings.";
+            return;
+        }
+
+        await MarkImportedAsync();
+        _boxes = tables.Select(table =>
+        {
+            bool inProject = _inProject.Contains(table.File);
+            return new CheckBox
+            {
+                Content = table.File.Replace("_", "__") + "   (" + table.TableName + ", " +
+                          table.Rows.ToString("N0", CultureInfo.InvariantCulture) +
+                          (table.Rows == 1 ? " row" : " rows") + (inProject ? ")" : "; import the file first)"),
+                Tag = table.File,
+                IsChecked = inProject,
+                IsEnabled = inProject
+            };
+        }).ToList();
+        foreach (CheckBox box in _boxes)
+            _files.Children.Add(box);
+        _status.Text = tables.Count == 0
+                           ? "No _dbc table in " + source.Database + " has rows."
+                           : tables.Count + (tables.Count == 1 ? " table" : " tables") + " in " + source.Database +
+                             " have rows.";
+    }
+
+    private async Task MergeWorldAsync()
+    {
+        List<string> chosen = _boxes.Where(box => box.IsChecked == true && box.IsEnabled)
+                                    .Select(box => box.Tag as string ?? string.Empty).ToList();
+        if (chosen.Count == 0)
+        {
+            _status.Text = "Tick the tables to bring in first.";
+            return;
+        }
+
+        MySqlSettings source = WorldSource();
+        if (!await Dialogs.ConfirmAsync(this, "Bring in rows from " + source.Database,
+                                        "The rows of " + string.Join(", ", chosen.Take(5)) +
+                                        (chosen.Count > 5 ? " and more" : string.Empty) + " in " + source.Database +
+                                        " replace the project's rows with the same IDs. The project's other rows " +
+                                        "stay as they are.", "Bring them in"))
+            return;
+
+        IDbcStore store = await _session.StoreAsync(createDatabase: true);
+        Progress<(string File, double Done)> progress = Ui.Steps("Bringing in", chosen.Count, _status, _progress,
+                                                                        _tableProgress, _tableStatus);
+        bool addNew = _addNew.IsChecked == true;
+        DbcDefinitions definitions = _session.Definitions;
+        using CancellationTokenSource stop = new CancellationTokenSource();
+        _running = stop;
+        try
+        {
+            List<MergeResult> results = await Task.Run(async () =>
+            {
+                using MySqlDbcStore world = await MySqlDbcStore.OpenAsync(source, TableNaming.AzerothCore,
+                                                                          cancellation: stop.Token);
+                return await RowMerge.MergeAsync(store, world, definitions, chosen, addNew, progress, stop.Token);
+            });
+            Imported = true;
+            _session.Settings.WorldDatabase = source.Database;
+            _progress.Value = 1;
+            _tableProgress.IsVisible = _tableStatus.IsVisible = false;
+            _status.Text = MergeSummary(results);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or
+                                              System.Data.Common.DbException)
+        {
+            Imported = true;
+            _tableProgress.IsVisible = _tableStatus.IsVisible = false;
+            _status.Text = "Bringing in the rows stopped: " + exception.Message + " Tables before it are saved.";
+        }
+        catch (OperationCanceledException)
+        {
+            Imported = true;
+            _tableProgress.IsVisible = _tableStatus.IsVisible = false;
+            _status.Text = "Stopped. Tables before it are saved.";
+        }
+        finally
+        {
+            _running = null;
+        }
+
+        if (_closeWhenStopped)
+            Close();
+    }
+
+    // "Spell.dbc: 2,976 changed, 0 added." a line per table, then what went wrong
+    private static string MergeSummary(List<MergeResult> results)
+    {
+        List<string> lines = new List<string>();
+        foreach (MergeResult result in results.Where(result => result.Problem == null))
+        {
+            string line = result.File + ": " + Count(result.Changed, "changed") + ", " + Count(result.Added, "added");
+            if (result.Same > 0)
+                line += ", " + Count(result.Same, "already the same");
+            if (result.LeftOut > 0)
+                line += ", " + Count(result.LeftOut, "new IDs left out");
+            lines.Add(line + ".");
+        }
+
+        foreach (MergeResult result in results.Where(result => result.Problem != null))
+            lines.Add(result.File + " wasn't brought in: " + result.Problem + ".");
+        return string.Join(" ", lines);
+    }
+
+    private static string Count(int value, string what)
+    {
+        return value.ToString("N0", CultureInfo.InvariantCulture) + " " + what;
     }
 }
