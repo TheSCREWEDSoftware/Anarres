@@ -84,6 +84,34 @@ public static class PatchCheck
         }
     }
 
+    // The last-loading patch name that nothing hides and that holds nothing else yet, or null when none is free
+    public static (string Name, bool InLocaleFolder)? SuggestName(string dataFolder, string locale,
+                                                                  IReadOnlyCollection<string> dbcFiles)
+    {
+        if (!Directory.Exists(dataFolder))
+            return null;
+        // Locale patches load last, so their names come first; then Data's, latest letter first
+        IEnumerable<(string Name, bool InLocale)> candidates =
+            SuffixesLastFirst().Select(suffix => ("patch-" + locale + "-" + suffix + ".MPQ", true))
+                               .Concat(SuffixesLastFirst().Select(suffix => ("patch-" + suffix + ".MPQ", false)));
+        foreach ((string name, bool inLocale) in candidates)
+        {
+            string path = Path.Combine(inLocale ? Path.Combine(dataFolder, locale) : dataFolder, name);
+            if (LostFiles(path, dbcFiles).Count == 0 && LaterCopies(dataFolder, locale, path, dbcFiles).Count == 0)
+                return (name, inLocale);
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<string> SuffixesLastFirst()
+    {
+        for (char letter = 'Z'; letter >= 'A'; --letter)
+            yield return letter.ToString();
+        for (char digit = '9'; digit >= '4'; --digit)
+            yield return digit.ToString();
+    }
+
     private static int PriorityOf(string path, string localeFolder, string locale)
     {
         string? folder = Path.GetDirectoryName(Path.GetFullPath(path));

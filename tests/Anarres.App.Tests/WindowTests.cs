@@ -283,15 +283,21 @@ public static class WindowTests
         {
             note = export.GetLogicalDescendants().OfType<TextBlock>()
                          .FirstOrDefault(block => block.IsVisible &&
-                                                  (block.Text ?? string.Empty).Contains("patch-Z.MPQ loads after " +
-                                                                                        "patch-A.MPQ"));
+                                                  (block.Text ?? string.Empty).Contains("Hidden: patch-Z.MPQ " +
+                                                                                        "loads after it"));
             return note != null;
         }, "the warning that patch-Z hides Spell.dbc");
         name.Text = "patch-custom.MPQ";
         await Pump.WaitForAsync(() => (note!.Text ?? string.Empty).Contains("never loads"),
                                 "the warning about the name");
-        name.Text = "patch-Z.MPQ";
-        await Pump.WaitForAsync(() => !note!.IsVisible, "no warning for a name that loads last");
+        Button use = export.GetLogicalDescendants().OfType<Button>()
+                           .First(button => (button.Content as string ?? string.Empty).StartsWith("Use "));
+        await Pump.WaitForAsync(() => use.IsVisible &&
+                                      (string)use.Content! == "Use patch-enUS-Z.MPQ in the enUS folder",
+                                "the suggested name");
+        use.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        await Pump.WaitForAsync(() => !note!.IsVisible, "no warning once the suggestion is taken");
+        Assert.Equal("patch-enUS-Z.MPQ", name.Text, "the suggested name is used");
         export.Close();
         window.Session.Close();
         window.Close();

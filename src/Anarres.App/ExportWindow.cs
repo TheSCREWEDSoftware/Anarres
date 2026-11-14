@@ -18,6 +18,10 @@ public sealed class ExportWindow : Window
     private readonly CheckBox _server = new CheckBox();
     private readonly CheckBox _patch = new CheckBox();
     private readonly TextBox _patchName = new TextBox { Width = 200 };
+    private readonly CheckBox _patchInLocale = new CheckBox();
+    // Takes the suggested name when the chosen one is hidden or taken
+    private readonly Button _useSuggested = new Button { IsVisible = false };
+    private (string Name, bool InLocaleFolder)? _suggested;
     // Why the client wouldn't load the patch, or wouldn't see some of its files
     private readonly TextBlock _patchNote = new TextBlock
     {
@@ -77,10 +81,25 @@ public sealed class ExportWindow : Window
                                                   : "Copy to the server (set its dbc folder in Project settings)";
         _server.IsEnabled = serverFolder.Length > 0;
         _server.IsChecked = serverFolder.Length > 0;
-        _patch.Content = dataFolder.Length > 0 ? "Build the client patch in " + PatchFolder()
-                                               : "Build the client patch (set the WoW Data folder in Project settings)";
+        _patch.Content = "Build the client patch (set the WoW Data folder in Project settings)";
         _patchName.Text = session.Settings.PatchName;
         _patchName.IsEnabled = dataFolder.Length > 0;
+        _patchInLocale.Content = "In the " + session.Settings.Locale + " folder";
+        _patchInLocale.IsChecked = session.Settings.PatchInLocaleFolder;
+        _patchInLocale.IsEnabled = dataFolder.Length > 0;
+        _patchInLocale.IsCheckedChanged += (_, _) =>
+        {
+            ShowPatchFolder();
+            CheckPatchSoon();
+        };
+        _useSuggested.Click += (_, _) =>
+        {
+            if (_suggested is not { } suggested)
+                return;
+            _patchInLocale.IsChecked = suggested.InLocaleFolder;
+            _patchName.Text = suggested.Name;
+        };
+        ShowPatchFolder();
         _patchName.TextChanged += (_, _) => CheckPatchSoon();
         _patch.IsCheckedChanged += (_, _) => CheckPatchSoon();
         _patch.IsEnabled = dataFolder.Length > 0;
@@ -112,8 +131,9 @@ public sealed class ExportWindow : Window
                                      "over its clean file from the Clean DBC folder or the client's MPQs."));
         top.Children.Add(_server);
         top.Children.Add(_patch);
-        top.Children.Add(Ui.Row("Patch name", _patchName));
+        top.Children.Add(Ui.Row("Patch name", _patchName, _patchInLocale));
         top.Children.Add(_patchNote);
+        top.Children.Add(_useSuggested);
         top.Children.Add(_editedOnly);
         top.Children.Add(DatabaseOptions(session.Settings));
         top.Children.Add(Ui.Horizontal(all, none, check));
@@ -375,8 +395,14 @@ public sealed class ExportWindow : Window
     private string PatchFolder()
     {
         Anarres.Core.Settings.ProjectSettings settings = _session.Settings;
-        return settings.PatchInLocaleFolder ? Path.Combine(settings.ClientData(), settings.Locale)
-                                            : settings.ClientData();
+        return _patchInLocale.IsChecked == true ? Path.Combine(settings.ClientData(), settings.Locale)
+                                                : settings.ClientData();
+    }
+
+    private void ShowPatchFolder()
+    {
+        if (_session.Settings.ClientData().Length > 0)
+            _patch.Content = "Build the client patch in " + PatchFolder();
     }
 
     private string PatchName()
@@ -398,12 +424,18 @@ public sealed class ExportWindow : Window
         try
         {
             await Task.Delay(PATCH_CHECK_DELAY_MS, check.Token);
-            List<string> notes = await PatchNotesAsync(TickedFiles());
+            (List<string> notes, (string Name, bool InLocaleFolder)? suggested) = await PatchNotesAsync(TickedFiles());
             if (check.IsCancellationRequested)
                 return;
             _patchNote.Text = string.Join(Environment.NewLine, notes);
             _patchNote.IsVisible = notes.Count > 0;
             _patchNote.Foreground = notes.Count > 0 ? ThemeBrushes.Warning : null;
+            _suggested = suggested;
+            _useSuggested.IsVisible = suggested != null;
+            if (suggested is { } use)
+                _useSuggested.Content = "Use " + use.Name + (use.InLocaleFolder ? " in the " +
+                                                                                  _session.Settings.Locale +
+                                                                                  " folder" : string.Empty);
         }
         catch (OperationCanceledException)
         {
@@ -411,44 +443,55 @@ public sealed class ExportWindow : Window
         }
     }
 
-    // What's wrong with the patch: a name the client skips, later patches hiding files, files an old patch loses
-    private async Task<List<string>> PatchNotesAsync(List<string> files)
+    // A short line per problem, and a name that has none when the chosen one is hidden or taken
+    private async Task<(List<string> Notes, (string Name, bool InLocaleFolder)? Suggested)> PatchNotesAsync(
+        List<string> files)
     {
         List<string> notes = new List<string>();
         Anarres.Core.Settings.ProjectSettings settings = _session.Settings;
         if (_patch.IsChecked != true || settings.ClientData().Length == 0)
-            return notes;
+            return (notes, null);
         string name = PatchName();
-        string? problem = PatchCheck.NameProblem(name, settings.Locale, settings.PatchInLocaleFolder);
-        if (problem != null)
-        {
-            notes.Add(problem);
-            return notes;
-        }
-
-        string path = Path.Combine(PatchFolder(), name);
+        bool inLocale = _patchInLocale.IsChecked == true;
         string data = settings.ClientData();
         string locale = settings.Locale;
+        string? problem = PatchCheck.NameProblem(name, locale, inLocale);
+        string path = Path.Combine(PatchFolder(), name);
         try
         {
-            (List<LaterCopy> later, List<string> lost) = await Task.Run(() =>
-                (PatchCheck.LaterCopies(data, locale, path, files), PatchCheck.LostFiles(path, files)));
-            foreach (LaterCopy copy in later)
-                notes.Add(Path.GetFileName(copy.Archive) + " loads after " + name + " and also has " +
-                          Listed(copy.Files) + ", so the client uses its copy instead. Use a later name, such " +
-                          "as patch-Z.MPQ, or remove those files from " + Path.GetFileName(copy.Archive) + ".");
-            if (lost.Count > 0)
-                notes.Add(name + " already exists and holds " + lost.Count + (lost.Count == 1 ? " file" : " files") +
-                          " this export won't put back (" + Listed(lost) + "); building replaces it.");
+            return await Task.Run(() =>
+            {
+                if (problem != null)
+                    notes.Add(problem);
+                else
+                {
+                    List<LaterCopy> later = PatchCheck.LaterCopies(data, locale, path, files);
+                    if (later.Count > 0)
+                    {
+                        List<string> hidden = later.SelectMany(copy => copy.Files)
+                                                   .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                        notes.Add("Hidden: " + Listed(later.Select(copy => Path.GetFileName(copy.Archive))
+                                                           .ToList()) +
+                                  (later.Count == 1 ? " loads" : " load") + " after it and " +
+                                  (later.Count == 1 ? "has " : "have ") + Listed(hidden) + ".");
+                    }
+
+                    List<string> lost = PatchCheck.LostFiles(path, files);
+                    if (lost.Count > 0)
+                        notes.Add("Taken: " + name + " already holds " + lost.Count + " other " +
+                                  (lost.Count == 1 ? "file" : "files") + "; building would delete them.");
+                }
+
+                (string, bool)? suggested = notes.Count > 0 ? PatchCheck.SuggestName(data, locale, files) : null;
+                return (notes, suggested);
+            });
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or
                                               UnauthorizedAccessException)
         {
-            notes.Add("The client's patches couldn't be read to check for ones that load later: " +
-                      exception.Message);
+            notes.Add("The client's patches couldn't be read: " + exception.Message);
+            return (notes, null);
         }
-
-        return notes;
     }
 
     private static string Listed(List<string> names)
@@ -462,19 +505,21 @@ public sealed class ExportWindow : Window
     {
         Anarres.Core.Settings.ProjectSettings settings = _session.Settings;
         string name = PatchName();
-        string? problem = PatchCheck.NameProblem(name, settings.Locale, settings.PatchInLocaleFolder);
+        bool inLocale = _patchInLocale.IsChecked == true;
+        string? problem = PatchCheck.NameProblem(name, settings.Locale, inLocale);
         if (problem != null)
         {
             _status.Text = problem;
             return false;
         }
 
-        List<string> notes = await PatchNotesAsync(files);
+        (List<string> notes, _) = await PatchNotesAsync(files);
         if (notes.Count > 0 &&
             !await Dialogs.ConfirmAsync(this, "Client patch", string.Join("\n\n", notes) + "\n\nBuild it anyway?",
                                         "Build anyway"))
             return false;
         settings.PatchName = name;
+        settings.PatchInLocaleFolder = inLocale;
         return true;
     }
 }
