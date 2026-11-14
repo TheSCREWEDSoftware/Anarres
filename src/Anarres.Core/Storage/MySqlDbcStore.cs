@@ -135,6 +135,12 @@ public sealed class MySqlDbcStore : SqlDbcStore
 
     protected override string SqlType(DbcColumnType type)
     {
+        return MySqlType(type);
+    }
+
+    // The column type each DBC column gets in MySQL, also for the CREATE TABLE in a .sql file
+    public static string MySqlType(DbcColumnType type)
+    {
         switch (type)
         {
             case DbcColumnType.Int32:

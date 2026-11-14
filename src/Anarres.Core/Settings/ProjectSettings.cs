@@ -118,6 +118,15 @@ public sealed class ProjectSettings
     public string ExportDatabasePrefix { get; set; } = DEFAULT_EXPORT_PREFIX;
     public const string DEFAULT_EXPORT_PREFIX = "dbc_extracted_anarres_";
 
+    // The same rows saved as a .sql file of DELETEs and INSERTs in the export folder, and whether to write only that
+    public bool ExportDatabaseSqlFile { get; set; }
+    public bool ExportDatabaseSqlOnly { get; set; }
+
+    public string ExportSqlPath()
+    {
+        return Path.Combine(ExportFolder, ExportDatabase + ".sql");
+    }
+
     // The database Export writes to, with the world database's host, port, user and password
     public MySqlSettings ExportTarget()
     {

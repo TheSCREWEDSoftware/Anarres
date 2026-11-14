@@ -25,7 +25,8 @@ Commands:
   sql <file> --changed         ... or for every row that differs from the clean file (the Clean DBC folder)
                                --null-empty writes empty number columns of spell_dbc as NULL (keep the .dbc value)
   todb <database>              Write tables into a database on the world database's server (--only some, --edited;
-                               --dbc-names --prefix dbc_extracted_anarres_ names them dbc_extracted_anarres_Spell...)
+                               --dbc-names --prefix dbc_extracted_anarres_ names them dbc_extracted_anarres_Spell...;
+                               --sql file.sql saves the DELETEs and INSERTs too, --sql-only saves just that)
                                only the rows changed from the clean files into AzerothCore's tables (spell_dbc...);
                                --all-rows for every row, --dbc-names for tables named after the files (Spell...),
                                --empty to empty those tables first
@@ -44,7 +45,7 @@ List<string> positional = new List<string>();
 HashSet<string> switches = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 {
     "--server", "--patch", "--changed", "--edited", "--check", "--no-cache", "--null-empty", "--all-rows",
-    "--dbc-names", "--empty"
+    "--dbc-names", "--empty", "--sql-only"
 };
 for (int i = 0; i < args.Length; ++i)
 {
@@ -206,7 +207,10 @@ try
                                                        !options.ContainsKey("--all-rows"),
                                                        options.ContainsKey("--empty"),
                                                        options.GetValueOrDefault("--prefix",
-                                                                                 settings.ExportDatabasePrefix));
+                                                                                 settings.ExportDatabasePrefix),
+                                                       options.GetValueOrDefault("--sql"),
+                                                       options.ContainsKey("--sql") &&
+                                                       options.ContainsKey("--sql-only"));
             ApplyResult result = await Deployment.ExportToDatabaseAsync(store, settings, files, definitions, target,
                                                                         progress);
             Console.WriteLine();

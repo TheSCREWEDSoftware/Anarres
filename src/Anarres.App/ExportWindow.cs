@@ -37,6 +37,14 @@ public sealed class ExportWindow : Window
     {
         Content = "Empty those tables first (also clears rows left by earlier runs)"
     };
+    private readonly CheckBox _sqlFile = new CheckBox
+    {
+        Content = "Save the DELETEs and INSERTs as a .sql file too"
+    };
+    private readonly CheckBox _sqlOnly = new CheckBox
+    {
+        Content = "Only the .sql file: leave the database as it is"
+    };
     private readonly ProgressBar _progress = new ProgressBar { Minimum = 0, Maximum = 1, Height = 6 };
     private readonly TextBlock _status = new TextBlock { Classes = { "hint" } };
     private List<CheckBox> _boxes = new List<CheckBox>();
@@ -119,6 +127,21 @@ public sealed class ExportWindow : Window
         _rows.SelectedIndex = settings.ExportDatabaseChangedOnly ? 0 : 1;
         _emptyFirst.IsChecked = settings.ExportDatabaseEmptyFirst;
         _prefix.Text = settings.ExportDatabasePrefix;
+        _sqlFile.IsChecked = settings.ExportDatabaseSqlFile;
+        _sqlOnly.IsChecked = settings.ExportDatabaseSqlOnly;
+        TextBlock sqlPath = Ui.Hint(string.Empty);
+        void ShowSqlPath()
+        {
+            string database = (_database.Text ?? string.Empty).Trim();
+            sqlPath.Text = "Saved as " + Path.Combine(settings.ExportFolder, database + ".sql") + ", to run in " +
+                           "HeidiSQL or another client. It begins with USE " + database + ".";
+            sqlPath.IsVisible = _sqlFile.IsChecked == true;
+            _sqlOnly.IsVisible = _sqlFile.IsChecked == true;
+        }
+
+        _database.TextChanged += (_, _) => ShowSqlPath();
+        _sqlFile.IsCheckedChanged += (_, _) => ShowSqlPath();
+        ShowSqlPath();
         ToolTip.SetTip(_prefix, "Put before each table's name, so a copy can sit in acore_world beside the " +
                                 "server's tables: dbc_extracted_anarres_ gives dbc_extracted_anarres_Spell. Leave " +
                                 "it empty for plain Spell, SpellIcon...");
@@ -132,6 +155,11 @@ public sealed class ExportWindow : Window
         details.Children.Add(prefixRow);
         details.Children.Add(Ui.Row("Rows", _rows));
         details.Children.Add(_emptyFirst);
+        details.Children.Add(_sqlFile);
+        _sqlOnly.Margin = new Thickness(28, 0, 0, 0);
+        sqlPath.Margin = new Thickness(28, 0, 0, 0);
+        details.Children.Add(_sqlOnly);
+        details.Children.Add(sqlPath);
         details.Children.Add(Ui.Hint("On the world database's server, as " + settings.WorldUser + " (Project " +
                                      "settings). The database is made if it's missing. AzerothCore's tables want " +
                                      "only the changed rows: the worldserver lays them over its .dbc files."));
@@ -152,6 +180,8 @@ public sealed class ExportWindow : Window
         settings.ExportDatabaseNaming = _naming.SelectedIndex == 1 ? TableNaming.DbcName : TableNaming.AzerothCore;
         settings.ExportDatabaseChangedOnly = _rows.SelectedIndex != 1;
         settings.ExportDatabaseEmptyFirst = _emptyFirst.IsChecked == true;
+        settings.ExportDatabaseSqlFile = _sqlFile.IsChecked == true;
+        settings.ExportDatabaseSqlOnly = settings.ExportDatabaseSqlFile && _sqlOnly.IsChecked == true;
         settings.ExportDatabasePrefix = (_prefix.Text ?? string.Empty).Trim();
     }
 
@@ -265,9 +295,13 @@ public sealed class ExportWindow : Window
                 DatabaseExport target = new DatabaseExport(settings.ExportTarget(), settings.ExportDatabaseNaming,
                                                            settings.ExportDatabaseChangedOnly,
                                                            settings.ExportDatabaseEmptyFirst,
-                                                           settings.ExportDatabasePrefix);
+                                                           settings.ExportDatabasePrefix,
+                                                           settings.ExportDatabaseSqlFile ? settings.ExportSqlPath()
+                                                                                          : null,
+                                                           settings.ExportDatabaseSqlOnly);
                 // acore can't make a new database on its own; an admin account can, and give it to acore
-                if (!await DatabaseRights.EnsureAsync(this, target.Target, target.Naming, text => _status.Text = text))
+                if (!target.SqlOnly &&
+                    !await DatabaseRights.EnsureAsync(this, target.Target, target.Naming, text => _status.Text = text))
                 {
                     done.Add(target.Target.Database + " wasn't written: " + settings.WorldUser + " may not use it.");
                     _status.Text = string.Join(" ", done);

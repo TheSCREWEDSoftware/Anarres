@@ -66,6 +66,20 @@ public static class SqlExport
         return sql.ToString();
     }
 
+    // A MySQL table for a file's rows, made only when missing, as Export makes it in a database
+    public static string CreateTable(DbcDefinition definition, string name)
+    {
+        List<(string Name, DbcColumnType Type, int Cell)> columns = SqlDbcStore.SqlColumns(definition);
+        List<string> parts = columns.Select(column => Quote(column.Name) + " " + MySqlDbcStore.MySqlType(column.Type) +
+                                                      (column.Type == DbcColumnType.String ? string.Empty
+                                                                                           : " NOT NULL DEFAULT 0"))
+                                    .ToList();
+        if (definition.HasKey || definition.IndexIsRowNumber)
+            parts.Add("PRIMARY KEY (" + Quote(columns[0].Name) + ")");
+        return "CREATE TABLE IF NOT EXISTS " + Quote(name) + " (\n  " + string.Join(",\n  ", parts) +
+               "\n) DEFAULT CHARSET=utf8mb4;\n";
+    }
+
     // What the project asks for: NULLs, with the clean file when there is one, or plain values
     public static SqlNulls? NullsFor(ProjectSettings settings, string file, DbcDefinitions definitions)
     {

@@ -1,3 +1,4 @@
+using System.Text;
 using Anarres.Core.Dbc;
 using Anarres.Core.Mpq;
 using Anarres.Core.Settings;
@@ -15,9 +16,9 @@ public sealed record ExportResult(List<string> DbcFiles, string? ServerFolder, s
 // What Apply did, one line a step, and what it couldn't do
 public sealed record ApplyResult(List<string> Done, List<string> Problems);
 
-// Where tables go in a database: naming, only rows changed from the clean files or all, and whether emptied first
+// Where tables go in a database (naming, rows, emptied first); SqlFile also, SqlOnly only, saves them as SQL
 public sealed record DatabaseExport(MySqlSettings Target, TableNaming Naming, bool ChangedOnly, bool EmptyFirst,
-                                    string Prefix = "");
+                                    string Prefix = "", string? SqlFile = null, bool SqlOnly = false);
 
 // Moves data between .dbc files, MPQs and the store: the import, export and deploy steps of the workflow
 public static class Deployment
@@ -347,11 +348,13 @@ public static class Deployment
         List<string> done = new List<string>();
         List<string> problems = new List<string>();
         List<string> list = files.ToList();
+        StringBuilder? sql = target.SqlFile == null ? null : SqlHeader(target);
         try
         {
-            using MySqlDbcStore database = await OpenTargetAsync(target, cancellation);
+            using MySqlDbcStore? database = target.SqlOnly && sql != null ? null
+                                                                          : await OpenTargetAsync(target, cancellation);
             // AzerothCore's own table names stay as they are; tables named after files take the prefix
-            if (target.Naming == TableNaming.DbcName)
+            if (database != null && target.Naming == TableNaming.DbcName)
                 database.TablePrefix = target.Prefix;
             for (int index = 0; index < list.Count; index++)
             {
@@ -359,7 +362,7 @@ public static class Deployment
                 // One table that fails is reported and the rest still go in
                 try
                 {
-                    await ExportTableAsync(store, settings, list[index], definitions, target, database, done,
+                    await ExportTableAsync(store, settings, list[index], definitions, target, database, sql, done,
                                            problems, cancellation);
                 }
                 catch (Exception exception) when (exception is System.Data.Common.DbException or
@@ -374,8 +377,18 @@ public static class Deployment
             problems.Add(target.Target.Database + " couldn't be updated: " + exception.Message);
         }
 
+        List<string> summary = Summarised(done, target.SqlOnly ? "the .sql file" : target.Target.Database);
+        if (sql != null && target.SqlFile != null)
+        {
+            string? folder = Path.GetDirectoryName(target.SqlFile);
+            if (!string.IsNullOrEmpty(folder))
+                Directory.CreateDirectory(folder);
+            await File.WriteAllTextAsync(target.SqlFile, sql.ToString(), cancellation);
+            summary.Add("Saved the DELETEs and INSERTs as " + target.SqlFile + ".");
+        }
+
         progress?.Report((string.Empty, 1));
-        return new ApplyResult(Summarised(done, target.Target.Database), problems);
+        return new ApplyResult(summary, problems);
     }
 
     // A few tables are named one by one; many are counted, so the window isn't filled with them
@@ -385,7 +398,7 @@ public static class Deployment
     {
         if (done.Count <= TABLES_NAMED)
             return done;
-        return new List<string> { "Put rows in " + done.Count + " tables in " + database + "." };
+        return new List<string> { "Put rows of " + done.Count + " tables in " + database + "." };
     }
 
     // The database is made when missing, if the account may; an account that may not still writes to one that exists
@@ -401,15 +414,29 @@ public static class Deployment
         }
     }
 
+    // The top of the .sql file: which database it's for, and the session setting the text escapes need
+    private static StringBuilder SqlHeader(DatabaseExport target)
+    {
+        StringBuilder sql = new StringBuilder();
+        sql.Append("-- Written by Anarres for ").Append(target.Target.Database).Append('\n');
+        sql.Append("USE `").Append(target.Target.Database.Replace("`", "``")).Append("`;\n\n");
+        return sql;
+    }
+
+    private static string TableNameFor(DatabaseExport target, DbcDefinition definition)
+    {
+        return target.Naming == TableNaming.AzerothCore ? definition.Table : target.Prefix + definition.Name;
+    }
+
     private static async Task ExportTableAsync(IDbcStore store, ProjectSettings settings, string file,
                                                DbcDefinitions definitions, DatabaseExport target,
-                                               MySqlDbcStore database, List<string> done, List<string> problems,
-                                               CancellationToken cancellation)
+                                               MySqlDbcStore? database, StringBuilder? sql, List<string> done,
+                                               List<string> problems, CancellationToken cancellation)
     {
         DbcTable table = await store.LoadAsync(file, definitions, null, cancellation);
         if (target.Naming == TableNaming.AzerothCore && table.Definition.Table.Length == 0)
             return;
-        string name = database.TableName(table.Definition);
+        string name = database?.TableName(table.Definition) ?? TableNameFor(target, table.Definition);
         string where = target.Target.Database + "." + name;
 
         List<int> rows = Enumerable.Range(0, table.Rows.Count).ToList();
@@ -424,6 +451,15 @@ public static class Deployment
             }
 
             rows = DbcMerge.Changed(clean, table);
+        }
+
+        if (sql != null)
+            AppendSql(sql, settings, file, definitions, target, table, rows, name);
+        if (database == null)
+        {
+            if (rows.Count > 0)
+                done.Add("Wrote " + rows.Count + (rows.Count == 1 ? " row" : " rows") + " for " + name + ".");
+            return;
         }
 
         if (target.EmptyFirst)
@@ -442,6 +478,21 @@ public static class Deployment
             await database.UpsertRowsAsync(table, rows, cancellation);
         string kind = target.ChangedOnly ? " changed" : string.Empty;
         done.Add("Put " + rows.Count + kind + (rows.Count == 1 ? " row" : " rows") + " in " + where + ".");
+    }
+
+    // The same rows as DELETEs and INSERTs: the table made first for a full copy, emptied first when asked
+    private static void AppendSql(StringBuilder sql, ProjectSettings settings, string file, DbcDefinitions definitions,
+                                  DatabaseExport target, DbcTable table, List<int> rows, string name)
+    {
+        if (rows.Count == 0 && !target.EmptyFirst)
+            return;
+        if (target.Naming == TableNaming.DbcName)
+            sql.Append(SqlExport.CreateTable(table.Definition, name));
+        if (target.EmptyFirst)
+            sql.Append("DELETE FROM `").Append(name.Replace("`", "``")).Append("`;\n");
+        SqlNulls? nulls = target.Naming == TableNaming.AzerothCore ? SqlExport.NullsFor(settings, file, definitions)
+                                                                    : null;
+        sql.Append(SqlExport.Build(table, rows, name, nulls)).Append('\n');
     }
 
     // A patch MPQ from .dbc files already on disk, such as the export folder's

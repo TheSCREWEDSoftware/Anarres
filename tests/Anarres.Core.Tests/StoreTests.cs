@@ -107,6 +107,29 @@ public static class StoreTests
         Assert.Equal(table.Rows.Count, (await store.LoadAsync("Sample.dbc", definitions)).Rows.Count, "rows back");
     }
 
+    // Only the .sql file: no database is reached, and the file makes, clears and fills the prefixed table
+    public static async Task ExportsTablesAsSql()
+    {
+        using TempFolder temp = new TempFolder();
+        DbcTable table = DbcTests.SampleTable();
+        DbcDefinitions definitions = new DbcDefinitions();
+        definitions.Add(table.Definition);
+        using SqliteDbcStore store = await SqliteDbcStore.OpenAsync(temp.File("p.anarres"));
+        await store.ImportAsync(table);
+        string path = temp.File("acore_world.sql");
+        DatabaseExport target = new DatabaseExport(new MySqlSettings("localhost", 3306, "acore", "", "acore_world"),
+                                                   TableNaming.DbcName, ChangedOnly: false, EmptyFirst: true,
+                                                   "dbc_extracted_anarres_", path, SqlOnly: true);
+        ApplyResult result = await Deployment.ExportToDatabaseAsync(store, new ProjectSettings(),
+                                                                    new[] { "Sample.dbc" }, definitions, target);
+        string sql = await File.ReadAllTextAsync(path);
+        Assert.Equal(0, result.Problems.Count, "no problems: " + string.Join(" ", result.Problems));
+        Assert.True(sql.Contains("USE `acore_world`;"), "for the chosen database");
+        Assert.True(sql.Contains("CREATE TABLE IF NOT EXISTS `dbc_extracted_anarres_Sample`"), "made when missing");
+        Assert.True(sql.Contains("DELETE FROM `dbc_extracted_anarres_Sample`;"), "emptied first");
+        Assert.True(sql.Contains("INSERT INTO `dbc_extracted_anarres_Sample`"), "rows put in");
+    }
+
     public static async Task ExportsAndBuildsPatch()
     {
         using TempFolder temp = new TempFolder();
