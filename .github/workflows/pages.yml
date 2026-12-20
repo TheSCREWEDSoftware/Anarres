@@ -1,15 +1,8 @@
 name: Website
 
 # Publishes the site folder, with the icon and screenshots, to https://thescrewedsoftware.github.io/Anarres/
-# (Settings > Pages > Source: GitHub Actions). Runs when the site or screenshots change on main, or by hand.
+# (Settings > Pages > Source: GitHub Actions). Run by hand after the site or screenshots change.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "site/**"
-      - "docs/screenshots/**"
-      - "src/Anarres.App/Assets/anarres.png"
-      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:

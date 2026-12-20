@@ -1,10 +1,16 @@
 name: Release
 
-# Run by hand (Actions > Release > Run workflow): builds and tests first, then publishes ready-to-run Windows, Linux
-# and macOS downloads as v<Version> from Directory.Build.props, with notes made from the changes since the last one
+# Run by hand (Actions > Release > Run workflow): builds and tests first, then publishes ready-to-run downloads as
+# v<Version> from Directory.Build.props, with notes made from the changes since the last one. Windows only, or
+# Windows, Linux and macOS when all platforms are asked for
 on:
   workflow_dispatch:
     inputs:
+      platforms:
+        description: Where to build, windows or all
+        type: choice
+        options: [windows, all]
+        default: windows
       prerelease:
         description: Mark it as a pre-release (a test build for testers, not a finished version)
         type: boolean
@@ -16,6 +22,8 @@ permissions:
 jobs:
   build:
     uses: ./.github/workflows/build.yml
+    with:
+      platforms: ${{ inputs.platforms }}
 
   version:
     runs-on: ubuntu-latest
@@ -42,16 +50,12 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        include:
-          - os: windows-latest
-            runtime: win-x64
-            platform: windows
-          - os: ubuntu-latest
-            runtime: linux-x64
-            platform: linux
-          - os: macos-latest
-            runtime: osx-arm64
-            platform: macos
+        include: >-
+          ${{ fromJSON(inputs.platforms == 'all'
+          && '[{"os":"windows-latest","runtime":"win-x64","platform":"windows"},
+          {"os":"ubuntu-latest","runtime":"linux-x64","platform":"linux"},
+          {"os":"macos-latest","runtime":"osx-arm64","platform":"macos"}]'
+          || '[{"os":"windows-latest","runtime":"win-x64","platform":"windows"}]') }}
     runs-on: ${{ matrix.os }}
     env:
       PACKAGE: Anarres-${{ needs.version.outputs.version }}-${{ matrix.platform }}

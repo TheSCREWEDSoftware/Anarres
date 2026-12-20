@@ -1,18 +1,29 @@
 name: Build and test
 
-# Runs on pushes and pull requests, and as the first step of the Release workflow
+# Run by hand, and as the first step of the Release workflow
 on:
-  push:
-    branches: [main]
-  pull_request:
+  # Run by hand only, and on Windows unless all platforms are asked for: the repository is private, so every
+  # run uses paid minutes
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: Where to build, windows or all
+        type: choice
+        options: [windows, all]
+        default: windows
   workflow_call:
+    inputs:
+      platforms:
+        description: Where to build, windows or all
+        type: string
+        default: windows
 
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: ${{ fromJSON(inputs.platforms == 'all' && '["windows-latest","ubuntu-latest"]' || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
