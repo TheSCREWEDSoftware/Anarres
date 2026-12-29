@@ -15,7 +15,7 @@ Pull requests that don't follow these standards will be asked to change before t
 | Trailing whitespace | Not allowed |
 | Indentation | 4 spaces; tabs are forbidden |
 | Indentation for JSON, YAML, shell scripts, XML, `.csproj` and `.axaml` | 2 spaces |
-| Maximum line length | 120 columns |
+| Maximum line length | 120 columns for code; JSON files have none |
 
 Exceptions: `.bat` and `.cmd` files use CRLF, because Windows requires it. `.sln` files are written by Visual Studio
 with a BOM, CRLF and tabs; leave them that way.

@@ -62,6 +62,10 @@ dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel.required_prefix = _
 dotnet_naming_style.underscore_camel.capitalization = camel_case
 
+# The line limit is for code; JSON can't wrap a string
+[*.json]
+max_line_length = off
+
 # The license text is kept exactly as published
 [LICENSE]
 max_line_length = off

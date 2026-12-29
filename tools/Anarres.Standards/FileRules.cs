@@ -97,7 +97,9 @@ public static partial class FileRules
             violations.Add(new Violation(path, number, "tabs", "Indent with spaces, not tabs."));
         if (line.Length > 0 && char.IsWhiteSpace(line[^1]))
             violations.Add(new Violation(path, number, "trailing-whitespace", "Remove the spaces at the end."));
-        if (line.Length > MAX_LINE_LENGTH && !line.Contains("://"))
+        // The limit is for code; JSON can't wrap a string, so a long text stays on its line
+        bool data = path.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
+        if (line.Length > MAX_LINE_LENGTH && !line.Contains("://") && !data)
             violations.Add(new Violation(path, number, "line-length",
                                          $"{line.Length} columns; wrap at {MAX_LINE_LENGTH}."));
         if (EmojiRegex().IsMatch(line))
