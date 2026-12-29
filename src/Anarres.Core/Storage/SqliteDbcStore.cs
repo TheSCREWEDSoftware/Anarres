@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 using Microsoft.Data.Sqlite;
 
 namespace Anarres.Core.Storage;
@@ -16,7 +17,7 @@ public sealed class SqliteDbcStore : SqlDbcStore
         _path = path;
     }
 
-    public override string Description => "SQLite: " + _path;
+    public override string Description => Tr.T("STORE.SQLITE", ("path", _path));
 
     protected override string TextType => "TEXT";
 

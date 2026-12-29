@@ -1,5 +1,6 @@
 using System.Text;
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 using Anarres.Core.Mpq;
 using Anarres.Core.Settings;
 using Anarres.Core.Spells;
@@ -246,9 +247,7 @@ public static class Deployment
         string table = definitions.Find(file)?.Table ?? file;
         return DbcMerge.LoadSource(settings, file, definitions) ??
                throw new InvalidOperationException(
-                   "AzerothCore's " + table + " table holds only the rows that differ from the client's file, so " +
-                   "exporting needs the clean file to lay them over. Set the Clean DBC folder or the WoW Data " +
-                   "folder in Project settings.");
+                   Tr.T("DEPLOY.NEEDS_CLEAN", ("table", table)));
     }
 
     public const string BACKUP_FOLDER = "server-backup";
@@ -267,21 +266,20 @@ public static class Deployment
         bool toServer = settings.ApplyToServer && serverDbc.Length > 0;
         bool patch = settings.ApplyPatch && settings.ClientData().Length > 0;
         if (settings.ApplyToServer && serverDbc.Length == 0)
-            problems.Add("No server data folder is set, so the server's files weren't replaced.");
+            problems.Add(Tr.T("DEPLOY.NO_SERVER_FOLDER"));
         if (settings.ApplyPatch && settings.ClientData().Length == 0)
-            problems.Add("No client folder is set, so no patch was built.");
+            problems.Add(Tr.T("DEPLOY.NO_CLIENT_FOLDER"));
 
         ExportResult result = await ExportAsync(store, settings, files, definitions, toServer, patch, progress,
                                                 cancellation);
         if (result.BackedUp > 0)
-            done.Add("Kept the server's own copy of " + result.BackedUp + (result.BackedUp == 1 ? " file" : " files") +
-                     " in " + Path.Combine(settings.ExportFolder, BACKUP_FOLDER) + ".");
-        done.Add("Wrote " + result.DbcFiles.Count + " .dbc " + (result.DbcFiles.Count == 1 ? "file" : "files") +
-                 " to " + result.DbcFolder + ".");
+            done.Add(Tr.Count("EXPORT.KEPT_SERVER_COPY", result.BackedUp,
+                              ("folder", Path.Combine(settings.ExportFolder, BACKUP_FOLDER))));
+        done.Add(Tr.Count("EXPORT.WROTE_DBC_FILES", result.DbcFiles.Count, ("folder", result.DbcFolder)));
         if (result.ServerFolder != null)
-            done.Add("Copied them to the server's " + result.ServerFolder + ". Restart the worldserver.");
+            done.Add(Tr.T("DEPLOY.COPIED_TO_SERVER", ("folder", result.ServerFolder)));
         if (result.PatchPath != null)
-            done.Add("Built " + result.PatchPath + ". Restart the client.");
+            done.Add(Tr.T("EXPORT.BUILT_RESTART_CLIENT", ("result", result.PatchPath)));
 
         if (settings.ApplyWorldDatabase)
             await ApplyWorldAsync(store, settings, files, definitions, done, problems, cancellation);
@@ -294,11 +292,11 @@ public static class Deployment
                 try
                 {
                     Directory.Delete(cache, recursive: true);
-                    done.Add("Emptied the client's cache (" + cache + ").");
+                    done.Add(Tr.T("DEPLOY.EMPTIED_CACHE", ("folder", cache)));
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                 {
-                    problems.Add("The client's cache couldn't be emptied; is WoW still open? " + exception.Message);
+                    problems.Add(Tr.T("DEPLOY.CACHE_NOT_EMPTIED", ("reason", exception.Message)));
                 }
             }
         }
@@ -369,23 +367,26 @@ public static class Deployment
                 catch (Exception exception) when (exception is System.Data.Common.DbException or
                                                       InvalidOperationException or InvalidDataException)
                 {
-                    problems.Add(list[index] + " wasn't put in " + target.Target.Database + ": " + exception.Message);
+                    problems.Add(Tr.T("DEPLOY.TABLE_NOT_PUT", ("file", list[index]),
+                                      ("database", target.Target.Database),
+                                      ("reason", exception.Message)));
                 }
             }
         }
         catch (Exception exception) when (exception is System.Data.Common.DbException or InvalidOperationException)
         {
-            problems.Add(target.Target.Database + " couldn't be updated: " + exception.Message);
+            problems.Add(Tr.T("DEPLOY.NOT_UPDATED", ("database", target.Target.Database),
+                              ("reason", exception.Message)));
         }
 
-        List<string> summary = Summarised(done, target.SqlOnly ? "the .sql file" : target.Target.Database);
+        List<string> summary = Summarised(done, target.SqlOnly ? Tr.T("DEPLOY.SQL_FILE") : target.Target.Database);
         if (sql != null && target.SqlFile != null)
         {
             string? folder = Path.GetDirectoryName(target.SqlFile);
             if (!string.IsNullOrEmpty(folder))
                 Directory.CreateDirectory(folder);
             await File.WriteAllTextAsync(target.SqlFile, sql.ToString(), cancellation);
-            summary.Add("Saved the DELETEs and INSERTs as " + target.SqlFile + ".");
+            summary.Add(Tr.T("DEPLOY.SAVED_SQL", ("path", target.SqlFile)));
         }
 
         progress?.Report((string.Empty, 1));
@@ -399,7 +400,7 @@ public static class Deployment
     {
         if (done.Count <= TABLES_NAMED)
             return done;
-        return new List<string> { "Put rows of " + done.Count + " tables in " + database + "." };
+        return new List<string> { Tr.Count("DEPLOY.PUT_ROWS_OF_TABLES", done.Count, ("database", database)) };
     }
 
     // The database is made when missing, if the account may; an account that may not still writes to one that exists
@@ -446,8 +447,7 @@ public static class Deployment
             DbcTable? clean = DbcMerge.LoadSource(settings, file, definitions);
             if (clean == null)
             {
-                problems.Add("There's no clean " + table.Definition.File + " to compare with, so its rows " +
-                             "weren't put in " + where + ".");
+                problems.Add(Tr.T("DEPLOY.NO_CLEAN_TABLE", ("file", table.Definition.File), ("where", where)));
                 return;
             }
 
@@ -459,7 +459,7 @@ public static class Deployment
         if (database == null)
         {
             if (rows.Count > 0)
-                done.Add("Wrote " + rows.Count + (rows.Count == 1 ? " row" : " rows") + " for " + name + ".");
+                done.Add(Tr.Count("DEPLOY.WROTE_ROWS", rows.Count, ("table", name)));
             return;
         }
 
@@ -468,7 +468,7 @@ public static class Deployment
         if (rows.Count == 0)
         {
             if (target.EmptyFirst)
-                done.Add("Emptied " + where + "; nothing in it differs from the clean file.");
+                done.Add(Tr.T("DEPLOY.EMPTIED_TABLE", ("where", where)));
             return;
         }
 
@@ -477,8 +477,8 @@ public static class Deployment
             await database.ImportAsync(table, null, cancellation);
         else
             await database.UpsertRowsAsync(table, rows, cancellation);
-        string kind = target.ChangedOnly ? " changed" : string.Empty;
-        done.Add("Put " + rows.Count + kind + (rows.Count == 1 ? " row" : " rows") + " in " + where + ".");
+        done.Add(Tr.Count(target.ChangedOnly ? "DEPLOY.PUT_CHANGED_ROWS" : "DEPLOY.PUT_ROWS", rows.Count,
+                          ("where", where)));
     }
 
     // The same rows as DELETEs and INSERTs: the table made first for a full copy, emptied first when asked

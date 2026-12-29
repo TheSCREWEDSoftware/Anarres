@@ -1259,5 +1259,182 @@
   },
   "SESSION": {
     "NO_PROJECT_OPEN": "No project open"
+  },
+  "THEME_COLOURS": {
+    "BACKGROUND": "Window and title bar",
+    "SURFACE": "The panels with lists and editors",
+    "RAISED": "Buttons, boxes, menus and tooltips",
+    "HOVER": "Under the pointer",
+    "PRESSED": "Pressed buttons",
+    "BORDER": "Edges of buttons, boxes and panels",
+    "ACCENT_TEXT": "Text on accent-coloured buttons",
+    "TEXT": "Text",
+    "MUTED_TEXT": "Dimmed text: hints, IDs, details",
+    "ERROR": "Errors and values that don't fit",
+    "ATTENTION": "Links and information",
+    "WARNING": "Warnings and unsaved changes",
+    "ADDED": "Saved and finished",
+    "ACCENT": "Accent: selection, main buttons, checkboxes",
+    "DIVIDER": "Lines between areas",
+    "GRID_LINE": "Lines between cells in the table",
+    "GRID_HEADER": "Column headers in the table",
+    "GRID_ALTERNATE": "Every other row in the table",
+    "CHANGED": "Rows changed but not saved",
+    "EDITED": "Rows changed since import, saved"
+  },
+  "MODEL_SOURCES": {
+    "KIT_PRECAST": "Precast",
+    "KIT_CAST": "Cast",
+    "KIT_CHANNEL": "Channel",
+    "KIT_STATE": "State",
+    "KIT_STATE_DONE": "State done",
+    "KIT_IMPACT": "Impact",
+    "KIT_CASTER_IMPACT": "Caster impact",
+    "KIT_TARGET_IMPACT": "Target impact",
+    "KIT_INSTANT_AREA": "Instant area",
+    "KIT_IMPACT_AREA": "Impact area",
+    "KIT_PERSISTENT_AREA": "Persistent area",
+    "KIT_MISSILE_TARGETING": "Missile targeting",
+    "AT_HEAD": "head",
+    "AT_CHEST": "chest",
+    "AT_BASE": "base",
+    "AT_LEFT_HAND": "left hand",
+    "AT_RIGHT_HAND": "right hand",
+    "AT_BREATH": "breath",
+    "AT_LEFT_WEAPON": "left weapon",
+    "AT_RIGHT_WEAPON": "right weapon",
+    "AT_SPECIAL_1": "special 1",
+    "AT_SPECIAL_2": "special 2",
+    "AT_SPECIAL_3": "special 3",
+    "MISSILE": "Missile",
+    "KIT_PLACE": "{{kit}} kit, {{place}}",
+    "CREATURE_DISPLAY": "Creature display",
+    "GAME_OBJECT_DISPLAY": "Game object display {{display}}",
+    "ITEM_DISPLAY": "Item display {{display}}",
+    "FORM_DISPLAY": "Form {{form}}, display"
+  },
+  "DEPLOY": {
+    "NEEDS_CLEAN": "AzerothCore's {{table}} table holds only the rows that differ from the client's file, so exporting needs the clean file to lay them over. Set the Clean DBC folder or the WoW Data folder in Project settings.",
+    "NO_SERVER_FOLDER": "No server data folder is set, so the server's files weren't replaced.",
+    "NO_CLIENT_FOLDER": "No client folder is set, so no patch was built.",
+    "COPIED_TO_SERVER": "Copied them to the server's {{folder}}. Restart the worldserver.",
+    "EMPTIED_CACHE": "Emptied the client's cache ({{folder}}).",
+    "CACHE_NOT_EMPTIED": "The client's cache couldn't be emptied; is WoW still open? {{reason}}",
+    "TABLE_NOT_PUT": "{{file}} wasn't put in {{database}}: {{reason}}",
+    "NOT_UPDATED": "{{database}} couldn't be updated: {{reason}}",
+    "SQL_FILE": "the .sql file",
+    "SAVED_SQL": "Saved the DELETEs and INSERTs as {{path}}.",
+    "PUT_ROWS_OF_TABLES": {
+      "one": "Put rows of {{count}} table in {{database}}.",
+      "other": "Put rows of {{count}} tables in {{database}}."
+    },
+    "NO_CLEAN_TABLE": "There's no clean {{file}} to compare with, so its rows weren't put in {{where}}.",
+    "WROTE_ROWS": {
+      "one": "Wrote {{count}} row for {{table}}.",
+      "other": "Wrote {{count}} rows for {{table}}."
+    },
+    "EMPTIED_TABLE": "Emptied {{where}}; nothing in it differs from the clean file.",
+    "PUT_ROWS": {
+      "one": "Put {{count}} row in {{where}}.",
+      "other": "Put {{count}} rows in {{where}}."
+    },
+    "PUT_CHANGED_ROWS": {
+      "one": "Put {{count}} changed row in {{where}}.",
+      "other": "Put {{count}} changed rows in {{where}}."
+    }
+  },
+  "STORE": {
+    "NO_AZEROTHCORE_TABLE": "{{file}} has no AzerothCore table; use DBC names for this database to keep it there.",
+    "NAME_TOO_LONG": "{{name}} is longer than the {{length}} characters a table name may have; use a shorter prefix.",
+    "SAME_IDS": "{{file}} has rows with the same ID, which {{table}} can't hold.",
+    "NO_DEFINITION": "There's no definition for {{file}}.",
+    "NO_TABLE_YET": "The database has no table {{table}} yet. Import {{file}} first.",
+    "COLUMNS_MISSING": "The table {{table}} doesn't match {{file}}: it has no column {{columns}}. Import the file again to rebuild the table.",
+    "COLUMNS_MISSING_MORE": "The table {{table}} doesn't match {{file}}: it has no column {{columns}} and {{more}} more. Import the file again to rebuild the table.",
+    "MYSQL": "MySQL: {{database}} on {{host}}:{{port}}",
+    "MYSQL_AZEROTHCORE": "MySQL: {{database}} on {{host}}:{{port}} (AzerothCore tables)",
+    "SQLITE": "SQLite: {{path}}"
+  },
+  "CHECK": {
+    "NO_NAME": "has no name in enUS, so the client shows it blank.",
+    "NOT_IN_FILE": "{{column}} is {{value}}, which {{file}} doesn't have.",
+    "EFFECT": "Effect {{effect}}",
+    "NO_AURA": "{{effect}} applies an aura but its Aura is 0.",
+    "AURA_IGNORED": "{{effect}} has Aura {{aura}} but its Effect ({{type}}) doesn't apply auras, so it's ignored.",
+    "NO_PERIOD": "{{effect}} has a periodic aura with no Aura period, so it never ticks.",
+    "NO_TRIGGER": "{{effect}} is a proc trigger with no Trigger spell.",
+    "TRIGGER_MISSING": "{{effect}}'s Trigger spell {{spell}} isn't in Spell.dbc; that's fine only if it's a server-side spell in spell_dbc.",
+    "NO_EFFECT": "{{effect}} has no Effect but other fields set; the client ignores them."
+  },
+  "PATCH_NAME": {
+    "EXAMPLES": "{{first}} to {{second}} or {{third}} to {{fourth}}",
+    "EMPTY": "Give the patch a name, such as {{examples}}.",
+    "NOT_A_FILE_NAME": "{{name}} can't be a file name.",
+    "NOT_MPQ": "The name has to end in .MPQ, such as {{examples}}.",
+    "NEVER_LOADED": "The client never loads {{name}}: it reads only {{examples}}, one digit or letter after the dash.",
+    "NEVER_LOADED_LOCALE": "The client never loads {{name}} in the {{locale}} folder: it reads only {{examples}}, one digit or letter after the dash.",
+    "CLIENT_ARCHIVE": "{{name}} is one of the client's own archives; writing over it would break the client."
+  },
+  "SPELL_MODELS": {
+    "SUMMONS_CREATURE": "summons creature {{id}}",
+    "SUMMONS_OBJECT": "summons game object {{id}}",
+    "CREATES_ITEM": "creates item {{id}}",
+    "SHAPESHIFT": "shapeshift form {{id}}",
+    "MOUNT": "mount creature {{id}}",
+    "TRANSFORMS": "transforms into creature {{id}}",
+    "NEEDS_ITEM": "Needs item {{id}}",
+    "VISUAL": "Visual {{id}}"
+  },
+  "MPQ": {
+    "NOT": "{{name}} is not in {{archive}}.",
+    "STORED_BINARY_PATCH_WHICH": "{{name}} is stored as a binary patch, which Anarres can't apply.",
+    "SAYS_BIGGER_THAN_ARCHIVE": "{{name}} says it's bigger than an archive can hold; the archive is damaged.",
+    "HAS_SECTOR_DOESN_DECOMPRESS": "{{name}} has a sector that doesn't decompress to its full size.",
+    "MPQ_FILE_USES_COMPRESSION": "This MPQ file uses a compression Anarres doesn't read (0x{{mask}}); only zlib and PKWARE are supported.",
+    "NOT_MPQ_ARCHIVE": "{{file}} is not an MPQ archive.",
+    "DAMAGED_POINTS_PAST_END": "{{file}} is damaged: it points past its end."
+  },
+  "DBC_FILE": {
+    "FILE_TOO_SHORT": "The file is shorter than its header says; it may be cut off or damaged.",
+    "TOO_SHORT_DAMAGED": "{{file}} is shorter than its header says; it may be cut off or damaged.",
+    "SHORTER_THAN_HEADER_SAYS": "{{file}} is shorter than its header says; it may be cut off.",
+    "DOESN_MATCH_LAYOUT": "{{file}} doesn't match its layout.",
+    "FILE_EMPTY_CLIENT_SHIPS": "The file is empty; the client ships a few .dbc files like that.",
+    "NOT_WDBC_FILE_WOW": "This is not a WDBC file (WoW 3.3.5a .dbc)."
+  },
+  "CSV": {
+    "CSV_FILE_EMPTY": "The CSV file is empty.",
+    "NONE_CSV_FILE_COLUMNS": "None of the CSV file's columns match {{file}}.",
+    "CSV_FILE_HAS_NO": "The CSV file has no {{column}} column.",
+    "LINE": "Line {{line}}, {{column}}: {{reason}}",
+    "CSV_FILE_HAS_ROWS": "The CSV file has rows with the same {{column}}."
+  },
+  "ARCHIVES": {
+    "FOLDER_DOESN_EXIST": "The folder {{folder}} doesn't exist."
+  },
+  "GROUPS": {
+    "TALENTS": "Talents",
+    "CLASS": "Class: {{name}}",
+    "RACE": "Race: {{name}}",
+    "PROFESSION": "Profession: {{name}}"
+  },
+  "REPORT": {
+    "TITLE": "Changes from the clean files",
+    "NO_CLEAN_COPY": {
+      "one": "No clean copy to compare with; every row ({{count}}) counts as new.",
+      "other": "No clean copy to compare with; every row ({{count}}) counts as new."
+    },
+    "NO_CHANGES": "No changes.",
+    "SUMMARY": "{{changed}} changed, {{added}} added, {{removed}} removed."
+  },
+  "REFERENCES": {
+    "TRIGGERED_BY": "Triggered or taught by",
+    "MODIFIED_BY": "Changed by (family masks)",
+    "TRIGGERS": "Triggers",
+    "SAME_VISUAL": "Same visual",
+    "SAME_ICON": "Same icon",
+    "NOT_IN_SPELL_DBC": "(not in Spell.dbc)",
+    "EFFECT": "effect {{effect}}",
+    "EFFECT_AURA": "effect {{effect}}, aura {{aura}}"
   }
 }

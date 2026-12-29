@@ -1,4 +1,5 @@
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 
 namespace Anarres.Core.Spells;
 
@@ -8,11 +9,11 @@ public sealed record SpellReference(string Group, uint SpellId, string SpellName
 // What links to a spell: triggers, family-mask talents, spells it triggers, and shared visuals or icons
 public static class SpellReferences
 {
-    public const string TRIGGERED_BY = "Triggered or taught by";
-    public const string MODIFIED_BY = "Changed by (family masks)";
-    public const string TRIGGERS = "Triggers";
-    public const string SAME_VISUAL = "Same visual";
-    public const string SAME_ICON = "Same icon";
+    public static readonly string TriggeredBy = Tr.T("REFERENCES.TRIGGERED_BY");
+    public static readonly string ChangedByMasks = Tr.T("REFERENCES.MODIFIED_BY");
+    public static readonly string Triggers = Tr.T("REFERENCES.TRIGGERS");
+    public static readonly string SameVisual = Tr.T("REFERENCES.SAME_VISUAL");
+    public static readonly string SameIcon = Tr.T("REFERENCES.SAME_ICON");
 
     public static List<SpellReference> Find(DbcTable spells, int row, int mostShared = 200)
     {
@@ -32,9 +33,10 @@ public static class SpellReferences
             uint trigger = spell.U("EffectTriggerSpell_" + effect);
             int target = trigger == 0 ? -1 : spells.FindRow(trigger);
             if (trigger != 0)
-                found.Add(new SpellReference(TRIGGERS, trigger,
-                                             target >= 0 ? new SpellRecord(spells, target).Name : "(not in Spell.dbc)",
-                                             "effect " + effect));
+                found.Add(new SpellReference(Triggers, trigger,
+                                             target >= 0 ? new SpellRecord(spells, target).Name
+                                                         : Tr.T("REFERENCES.NOT_IN_SPELL_DBC"),
+                                             Tr.T("REFERENCES.EFFECT", ("effect", effect))));
         }
 
         // Columns looked up once; the loop runs over every spell
@@ -55,20 +57,21 @@ public static class SpellReferences
             for (int effect = 0; effect < SpellRecord.EFFECT_COUNT; ++effect)
             {
                 if (triggers[effect] >= 0 && spells.GetRaw(other, triggers[effect]) == id)
-                    found.Add(Reference(spells, other, TRIGGERED_BY, "effect " + (effect + 1)));
+                    found.Add(Reference(spells, other, TriggeredBy, Tr.T("REFERENCES.EFFECT", ("effect", effect + 1))));
                 uint aura = auras[effect] >= 0 ? spells.GetRaw(other, auras[effect]) : 0;
                 if (sameFamily && aura != 0 &&
                     ((Raw(spells, other, masksA[effect]) & mask[0]) != 0 ||
                      (Raw(spells, other, masksB[effect]) & mask[1]) != 0 ||
                      (Raw(spells, other, masksC[effect]) & mask[2]) != 0))
-                    found.Add(Reference(spells, other, MODIFIED_BY, "effect " + (effect + 1) + ", aura " + aura));
+                    found.Add(Reference(spells, other, ChangedByMasks,
+                                        Tr.T("REFERENCES.EFFECT_AURA", ("effect", effect + 1), ("aura", aura))));
             }
 
             if (visual != 0 && visualColumn >= 0 && spells.GetRaw(other, visualColumn) == visual &&
                 visuals++ < mostShared)
-                found.Add(Reference(spells, other, SAME_VISUAL, "SpellVisual " + visual));
+                found.Add(Reference(spells, other, SameVisual, "SpellVisual " + visual));
             if (icon != 0 && iconColumn >= 0 && spells.GetRaw(other, iconColumn) == icon && icons++ < mostShared)
-                found.Add(Reference(spells, other, SAME_ICON, "SpellIcon " + icon));
+                found.Add(Reference(spells, other, SameIcon, "SpellIcon " + icon));
         }
 
         return found;

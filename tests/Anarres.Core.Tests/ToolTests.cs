@@ -106,10 +106,10 @@ public static class ToolTests
         Set(spells, trigger, "EffectTriggerSpell_1", "133");
 
         List<SpellReference> found = SpellReferences.Find(spells, fireball);
-        Assert.True(found.Any(reference => reference.Group == SpellReferences.MODIFIED_BY &&
+        Assert.True(found.Any(reference => reference.Group == SpellReferences.ChangedByMasks &&
                                            reference.SpellId == 11069),
                     "the talent changes it");
-        Assert.True(found.Any(reference => reference.Group == SpellReferences.TRIGGERED_BY && reference.SpellId == 200),
+        Assert.True(found.Any(reference => reference.Group == SpellReferences.TriggeredBy && reference.SpellId == 200),
                     "triggered by");
     }
 

@@ -21,8 +21,8 @@ public sealed class UsedByWindow : Window
         List<Control> items = new List<Control>();
         string[] order =
         {
-            SpellReferences.TRIGGERED_BY, SpellReferences.MODIFIED_BY, SpellReferences.TRIGGERS,
-            SpellReferences.SAME_VISUAL, SpellReferences.SAME_ICON
+            SpellReferences.TriggeredBy, SpellReferences.ChangedByMasks, SpellReferences.Triggers,
+            SpellReferences.SameVisual, SpellReferences.SameIcon
         };
         foreach (string group in order)
         {

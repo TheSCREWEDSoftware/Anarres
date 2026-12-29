@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
+using Anarres.Core.Localization;
 
 namespace Anarres.Core.Mpq;
 
@@ -120,8 +121,8 @@ public sealed class MpqArchive : IDisposable
 
     public byte[] Read(string name)
     {
-        return TryRead(name) ?? throw new FileNotFoundException(name + " is not in " +
-                                                                System.IO.Path.GetFileName(Path) + ".");
+        return TryRead(name) ?? throw new FileNotFoundException(Tr.T("MPQ.NOT", ("name", name),
+                                                                     ("archive", System.IO.Path.GetFileName(Path))));
     }
 
     public byte[]? TryRead(string name)
@@ -129,7 +130,7 @@ public sealed class MpqArchive : IDisposable
         if (FindBlock(name) is not { } block || (block.Flags & FLAG_DELETE_MARKER) != 0)
             return null;
         if ((block.Flags & FLAG_PATCH_FILE) != 0)
-            throw new NotSupportedException(name + " is stored as a binary patch, which Anarres can't apply.");
+            throw new NotSupportedException(Tr.T("MPQ.STORED_BINARY_PATCH_WHICH", ("name", name)));
 
         long start = _archiveStart + block.Position;
         bool encrypted = (block.Flags & FLAG_ENCRYPTED) != 0;
@@ -159,8 +160,7 @@ public sealed class MpqArchive : IDisposable
             MpqCrypto.Decrypt(offsets, key - 1);
 
         if (block.FileSize > int.MaxValue)
-            throw new InvalidDataException(name + " says it's bigger than an archive can hold; the archive is " +
-                                           "damaged.");
+            throw new InvalidDataException(Tr.T("MPQ.SAYS_BIGGER_THAN_ARCHIVE", ("name", name)));
         byte[] output = new byte[block.FileSize];
         for (int sector = 0; sector < sectors; ++sector)
         {
@@ -171,7 +171,7 @@ public sealed class MpqArchive : IDisposable
                 DecryptBytes(data, key + (uint)sector);
             byte[] plain = size < expected ? Decompress(data, expected, block.Flags) : data;
             if (plain.Length != expected)
-                throw new InvalidDataException(name + " has a sector that doesn't decompress to its full size.");
+                throw new InvalidDataException(Tr.T("MPQ.HAS_SECTOR_DOESN_DECOMPRESS", ("name", name)));
             plain.CopyTo(output, sector * _sectorSize);
         }
 
@@ -208,8 +208,7 @@ public sealed class MpqArchive : IDisposable
         byte mask = data[0];
         byte[] payload = data.AsSpan(1).ToArray();
         if ((mask & COMPRESSION_BZIP2) != 0 || (mask & COMPRESSION_HUFFMAN) != 0 || (mask & ~0x0A) != 0)
-            throw new NotSupportedException("This MPQ file uses a compression Anarres doesn't read (" +
-                                            "0x" + mask.ToString("X2") + "); only zlib and PKWARE are supported.");
+            throw new NotSupportedException(Tr.T("MPQ.MPQ_FILE_USES_COMPRESSION", ("mask", mask.ToString("X2"))));
         if ((mask & COMPRESSION_PKWARE) != 0)
             payload = PkwareExplode.Decompress(payload, expected);
         if ((mask & COMPRESSION_ZLIB) != 0)
@@ -278,7 +277,7 @@ public sealed class MpqArchive : IDisposable
             }
         }
 
-        throw new InvalidDataException(System.IO.Path.GetFileName(Path) + " is not an MPQ archive.");
+        throw new InvalidDataException(Tr.T("MPQ.NOT_MPQ_ARCHIVE", ("file", System.IO.Path.GetFileName(Path))));
     }
 
     private uint[] ReadTable(long position, int entries, uint key)
@@ -297,7 +296,8 @@ public sealed class MpqArchive : IDisposable
         if (allowShort)
             count = (int)Math.Min(count, _stream.Length - position);
         if (count < 0 || position < 0 || position + count > _stream.Length)
-            throw new InvalidDataException(System.IO.Path.GetFileName(Path) + " is damaged: it points past its end.");
+            throw new InvalidDataException(Tr.T("MPQ.DAMAGED_POINTS_PAST_END",
+                                                ("file", System.IO.Path.GetFileName(Path))));
         byte[] buffer = new byte[count];
         _stream.Position = position;
         _stream.ReadExactly(buffer);

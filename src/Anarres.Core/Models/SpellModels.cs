@@ -1,4 +1,5 @@
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 
 namespace Anarres.Core.Models;
 
@@ -38,7 +39,7 @@ public static class SpellModels
         {
             uint id = Raw(spells, row, "SpellVisualID_" + visual);
             if (id != 0)
-                found.Add(new SpellModelRequest(SpellModelKind.Visual, id, "Visual " + id));
+                found.Add(new SpellModelRequest(SpellModelKind.Visual, id, Tr.T("SPELL_MODELS.VISUAL", ("id", id))));
         }
 
         for (int effect = 1; effect <= EFFECTS; ++effect)
@@ -46,30 +47,35 @@ public static class SpellModels
             uint type = Raw(spells, row, "Effect_" + effect);
             uint aura = Raw(spells, row, "EffectAura_" + effect);
             uint misc = Raw(spells, row, "EffectMiscValue_" + effect);
-            string where = "Effect " + effect + ": ";
+            string where = Tr.T("CHECK.EFFECT", ("effect", effect)) + ": ";
             bool appliesAura = type == EFFECT_APPLY_AURA || type == EFFECT_APPLY_AREA_AURA_PARTY || aura != 0;
             if (type is EFFECT_SUMMON or EFFECT_SUMMON_PET && misc != 0)
-                found.Add(new SpellModelRequest(SpellModelKind.Creature, misc, where + "summons creature " + misc));
+                found.Add(new SpellModelRequest(SpellModelKind.Creature, misc,
+                                                where + Tr.T("SPELL_MODELS.SUMMONS_CREATURE", ("id", misc))));
             else if ((type is EFFECT_TRANS_DOOR or EFFECT_SUMMON_OBJECT_WILD ||
                       type is >= EFFECT_SUMMON_OBJECT_SLOT1 and <= EFFECT_SUMMON_OBJECT_SLOT4) && misc != 0)
                 found.Add(new SpellModelRequest(SpellModelKind.GameObject, misc,
-                                                where + "summons game object " + misc));
+                                                where + Tr.T("SPELL_MODELS.SUMMONS_OBJECT", ("id", misc))));
             else if (type == EFFECT_CREATE_ITEM && Raw(spells, row, "EffectItemType_" + effect) is var item &&
                      item != 0)
-                found.Add(new SpellModelRequest(SpellModelKind.Item, item, where + "creates item " + item));
+                found.Add(new SpellModelRequest(SpellModelKind.Item, item,
+                                                where + Tr.T("SPELL_MODELS.CREATES_ITEM", ("id", item))));
             else if (appliesAura && aura == AURA_SHAPESHIFT && misc != 0)
-                found.Add(new SpellModelRequest(SpellModelKind.Shapeshift, misc, where + "shapeshift form " + misc));
+                found.Add(new SpellModelRequest(SpellModelKind.Shapeshift, misc,
+                                                where + Tr.T("SPELL_MODELS.SHAPESHIFT", ("id", misc))));
             else if (appliesAura && aura is AURA_TRANSFORM or AURA_MOUNTED && misc != 0)
                 found.Add(new SpellModelRequest(SpellModelKind.Creature, misc,
-                                                where + (aura == AURA_MOUNTED ? "mount" : "transforms into") +
-                                                " creature " + misc));
+                                                where + Tr.T(aura == AURA_MOUNTED ? "SPELL_MODELS.MOUNT"
+                                                                                  : "SPELL_MODELS.TRANSFORMS",
+                                                             ("id", misc))));
         }
 
         for (int totem = 1; totem <= 2; ++totem)
         {
             uint item = Raw(spells, row, "Totem_" + totem);
             if (item != 0)
-                found.Add(new SpellModelRequest(SpellModelKind.Item, item, "Needs item " + item));
+                found.Add(new SpellModelRequest(SpellModelKind.Item, item,
+                                                Tr.T("SPELL_MODELS.NEEDS_ITEM", ("id", item))));
         }
 
         return found;

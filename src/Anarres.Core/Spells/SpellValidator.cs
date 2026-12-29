@@ -1,5 +1,6 @@
 using System.Globalization;
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 
 namespace Anarres.Core.Spells;
 
@@ -45,7 +46,7 @@ public static class SpellValidator
             void Add(string text) => problems.Add(new SpellProblem(spell.Id, spell.Name, text));
 
             if (spell.Name.Length == 0)
-                Add("has no name in enUS, so the client shows it blank.");
+                Add(Tr.T("CHECK.NO_NAME"));
             foreach ((string column, string file, bool zeroOk) in references)
             {
                 int index = spells.Definition.IndexOf(column);
@@ -54,8 +55,9 @@ public static class SpellValidator
                 uint value = spells.GetRaw(row, index);
                 if ((value == 0 && zeroOk) || table.FindRow(value) >= 0)
                     continue;
-                Add(column + " is " + value.ToString(CultureInfo.InvariantCulture) + ", which " + file +
-                    " doesn't have.");
+                Add(Tr.T("CHECK.NOT_IN_FILE", ("column", column),
+                         ("value", value.ToString(CultureInfo.InvariantCulture)),
+                         ("file", file)));
             }
 
             for (int effect = 1; effect <= SpellRecord.EFFECT_COUNT; ++effect)
@@ -71,20 +73,19 @@ public static class SpellValidator
         uint aura = Raw(spells, row, "EffectAura_" + effect);
         uint trigger = Raw(spells, row, "EffectTriggerSpell_" + effect);
         uint period = Raw(spells, row, "EffectAuraPeriod_" + effect);
-        string name = "Effect " + effect;
+        string name = Tr.T("CHECK.EFFECT", ("effect", effect));
         if (type == APPLY_AURA && aura == 0)
-            add(name + " applies an aura but its Aura is 0.");
+            add(Tr.T("CHECK.NO_AURA", ("effect", name)));
         if (aura != 0 && !AuraEffects.Contains(type))
-            add(name + " has Aura " + aura + " but its Effect (" + type + ") doesn't apply auras, so it's ignored.");
+            add(Tr.T("CHECK.AURA_IGNORED", ("effect", name), ("aura", aura), ("type", type)));
         if (AuraEffects.Contains(type) && PeriodicAuras.Contains(aura) && period == 0)
-            add(name + " has a periodic aura with no Aura period, so it never ticks.");
+            add(Tr.T("CHECK.NO_PERIOD", ("effect", name)));
         if (AuraEffects.Contains(type) && aura == PROC_TRIGGER_SPELL && trigger == 0)
-            add(name + " is a proc trigger with no Trigger spell.");
+            add(Tr.T("CHECK.NO_TRIGGER", ("effect", name)));
         if (trigger != 0 && spells.FindRow(trigger) < 0)
-            add(name + "'s Trigger spell " + trigger + " isn't in Spell.dbc; that's fine only if it's a server-side " +
-                "spell in spell_dbc.");
+            add(Tr.T("CHECK.TRIGGER_MISSING", ("effect", name), ("spell", trigger)));
         if (type == 0 && (aura != 0 || trigger != 0))
-            add(name + " has no Effect but other fields set; the client ignores them.");
+            add(Tr.T("CHECK.NO_EFFECT", ("effect", name)));
     }
 
     private static uint Raw(DbcTable spells, int row, string column)

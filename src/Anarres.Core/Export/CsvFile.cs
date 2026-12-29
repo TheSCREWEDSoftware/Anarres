@@ -1,5 +1,6 @@
 using System.Text;
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 
 namespace Anarres.Core.Export;
 
@@ -20,15 +21,15 @@ public static class CsvFile
     {
         List<List<string>> lines = Parse(File.ReadAllText(path, Encoding.UTF8));
         if (lines.Count == 0)
-            throw new InvalidDataException("The CSV file is empty.");
+            throw new InvalidDataException(Tr.T("CSV.CSV_FILE_EMPTY"));
 
         List<string> header = lines[0];
         int[] map = definition.Columns.Select(column => header.FindIndex(name =>
             string.Equals(name.Trim(), column.Name, StringComparison.OrdinalIgnoreCase))).ToArray();
         if (map.All(index => index < 0))
-            throw new InvalidDataException("None of the CSV file's columns match " + definition.File + ".");
+            throw new InvalidDataException(Tr.T("CSV.NONE_CSV_FILE_COLUMNS", ("file", definition.File)));
         if (definition.HasKey && map[0] < 0)
-            throw new InvalidDataException("The CSV file has no " + definition.Columns[0].Name + " column.");
+            throw new InvalidDataException(Tr.T("CSV.CSV_FILE_HAS_NO", ("column", definition.Columns[0].Name)));
 
         DbcTable table = new DbcTable(definition);
         for (int line = 1; line < lines.Count; ++line)
@@ -44,8 +45,9 @@ public static class CsvFile
                 string text = values[map[column]];
                 DbcColumnType type = definition.Columns[column].Type;
                 if (!DbcTable.TryParse(type, text, out uint raw, out string error))
-                    throw new InvalidDataException("Line " + (line + 1) + ", " + definition.Columns[column].Name +
-                                                   ": " + error);
+                    throw new InvalidDataException(Tr.T("CSV.LINE", ("line", (line + 1)),
+                                                        ("column", definition.Columns[column].Name),
+                                                        ("reason", error)));
                 cells[column] = type == DbcColumnType.String ? table.Intern(text) : raw;
             }
 
@@ -53,7 +55,7 @@ public static class CsvFile
         }
 
         if (definition.HasKey && table.Rows.Select(row => row[0]).Distinct().Count() != table.Rows.Count)
-            throw new InvalidDataException("The CSV file has rows with the same " + definition.Columns[0].Name + ".");
+            throw new InvalidDataException(Tr.T("CSV.CSV_FILE_HAS_ROWS", ("column", definition.Columns[0].Name)));
         return table;
     }
 

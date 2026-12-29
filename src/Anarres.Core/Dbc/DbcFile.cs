@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using Anarres.Core.Localization;
 
 namespace Anarres.Core.Dbc;
 
@@ -25,7 +26,7 @@ public static class DbcFile
         int recordsStart = HEADER_SIZE;
         int stringsStart = recordsStart + header.RecordCount * header.RecordSize;
         if (stringsStart + header.StringBlockSize > data.Length)
-            throw new InvalidDataException(fileName + " is shorter than its header says; it may be cut off.");
+            throw new InvalidDataException(Tr.T("DBC_FILE.SHORTER_THAN_HEADER_SAYS", ("file", fileName)));
 
         ReadOnlySpan<byte> records = data.AsSpan(recordsStart, header.RecordCount * header.RecordSize);
         ReadOnlySpan<byte> strings = data.AsSpan(stringsStart, header.StringBlockSize);
@@ -42,7 +43,7 @@ public static class DbcFile
         Header header = ReadHeader(data, definition.File);
         int stringsStart = HEADER_SIZE + header.RecordCount * header.RecordSize;
         if (stringsStart + header.StringBlockSize > data.Length || !Fits(definition, header))
-            throw new InvalidDataException(definition.File + " doesn't match its layout.");
+            throw new InvalidDataException(Tr.T("DBC_FILE.DOESN_MATCH_LAYOUT", ("file", definition.File)));
         return ReadRecords(definition, header, data.AsSpan(HEADER_SIZE, header.RecordCount * header.RecordSize),
                            data.AsSpan(stringsStart, header.StringBlockSize));
     }
@@ -77,9 +78,9 @@ public static class DbcFile
     public static Header ReadHeader(ReadOnlySpan<byte> data, string? name = null)
     {
         if (data.Length == 0)
-            throw new InvalidDataException("The file is empty; the client ships a few .dbc files like that.");
+            throw new InvalidDataException(Tr.T("DBC_FILE.FILE_EMPTY_CLIENT_SHIPS"));
         if (data.Length < HEADER_SIZE || BinaryPrimitives.ReadUInt32LittleEndian(data) != SIGNATURE)
-            throw new InvalidDataException("This is not a WDBC file (WoW 3.3.5a .dbc).");
+            throw new InvalidDataException(Tr.T("DBC_FILE.NOT_WDBC_FILE_WOW"));
 
         Header header = new Header(BinaryPrimitives.ReadInt32LittleEndian(data[4..]),
                                    BinaryPrimitives.ReadInt32LittleEndian(data[8..]),
@@ -88,8 +89,8 @@ public static class DbcFile
         // Summed in 64 bits, so a damaged header's negative or huge counts are refused instead of overflowing
         if (header.RecordCount < 0 || header.FieldCount < 0 || header.RecordSize < 0 || header.StringBlockSize < 0 ||
             HEADER_SIZE + (long)header.RecordCount * header.RecordSize + header.StringBlockSize > data.Length)
-            throw new InvalidDataException((name ?? "The file") + " is shorter than its header says; it may be cut " +
-                                           "off or damaged.");
+            throw new InvalidDataException(name == null ? Tr.T("DBC_FILE.FILE_TOO_SHORT")
+                                                        : Tr.T("DBC_FILE.TOO_SHORT_DAMAGED", ("file", name)));
         return header;
     }
 

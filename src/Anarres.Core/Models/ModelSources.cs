@@ -1,4 +1,5 @@
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 
 namespace Anarres.Core.Models;
 
@@ -26,21 +27,36 @@ public sealed class ModelSources
     private const int SHAPESHIFT_DISPLAYS = 4;
 
     // The kits of a visual, in the order a cast plays them
-    private static readonly (string Column, string Label)[] Kits =
+    private static readonly (string Column, string TextKey)[] Kits =
     {
-        ("PrecastKit", "Precast"), ("CastKit", "Cast"), ("ChannelKit", "Channel"), ("StateKit", "State"),
-        ("StateDoneKit", "State done"), ("ImpactKit", "Impact"), ("CasterImpactKit", "Caster impact"),
-        ("TargetImpactKit", "Target impact"), ("InstantAreaKit", "Instant area"), ("ImpactAreaKit", "Impact area"),
-        ("PersistentAreaKit", "Persistent area"), ("MissileTargetingKit", "Missile targeting")
+        ("PrecastKit", "MODEL_SOURCES.KIT_PRECAST"),
+        ("CastKit", "MODEL_SOURCES.KIT_CAST"),
+        ("ChannelKit", "MODEL_SOURCES.KIT_CHANNEL"),
+        ("StateKit", "MODEL_SOURCES.KIT_STATE"),
+        ("StateDoneKit", "MODEL_SOURCES.KIT_STATE_DONE"),
+        ("ImpactKit", "MODEL_SOURCES.KIT_IMPACT"),
+        ("CasterImpactKit", "MODEL_SOURCES.KIT_CASTER_IMPACT"),
+        ("TargetImpactKit", "MODEL_SOURCES.KIT_TARGET_IMPACT"),
+        ("InstantAreaKit", "MODEL_SOURCES.KIT_INSTANT_AREA"),
+        ("ImpactAreaKit", "MODEL_SOURCES.KIT_IMPACT_AREA"),
+        ("PersistentAreaKit", "MODEL_SOURCES.KIT_PERSISTENT_AREA"),
+        ("MissileTargetingKit", "MODEL_SOURCES.KIT_MISSILE_TARGETING")
     };
 
     // Where on the caster or target a kit puts each of its effects
-    private static readonly (string Column, string Label)[] KitEffects =
+    private static readonly (string Column, string TextKey)[] KitEffects =
     {
-        ("HeadEffect", "head"), ("ChestEffect", "chest"), ("BaseEffect", "base"), ("LeftHandEffect", "left hand"),
-        ("RightHandEffect", "right hand"), ("BreathEffect", "breath"), ("LeftWeaponEffect", "left weapon"),
-        ("RightWeaponEffect", "right weapon"), ("SpecialEffect_1", "special 1"), ("SpecialEffect_2", "special 2"),
-        ("SpecialEffect_3", "special 3")
+        ("HeadEffect", "MODEL_SOURCES.AT_HEAD"),
+        ("ChestEffect", "MODEL_SOURCES.AT_CHEST"),
+        ("BaseEffect", "MODEL_SOURCES.AT_BASE"),
+        ("LeftHandEffect", "MODEL_SOURCES.AT_LEFT_HAND"),
+        ("RightHandEffect", "MODEL_SOURCES.AT_RIGHT_HAND"),
+        ("BreathEffect", "MODEL_SOURCES.AT_BREATH"),
+        ("LeftWeaponEffect", "MODEL_SOURCES.AT_LEFT_WEAPON"),
+        ("RightWeaponEffect", "MODEL_SOURCES.AT_RIGHT_WEAPON"),
+        ("SpecialEffect_1", "MODEL_SOURCES.AT_SPECIAL_1"),
+        ("SpecialEffect_2", "MODEL_SOURCES.AT_SPECIAL_2"),
+        ("SpecialEffect_3", "MODEL_SOURCES.AT_SPECIAL_3")
     };
 
     // An item's slot decides the folder its model is in; the rest are tried in turn
@@ -70,7 +86,7 @@ public sealed class ModelSources
 
         uint missile = Raw(visuals, row, "MissileModel");
         if (missile != 0 && EffectFile(missile) is { } missilePath)
-            Add(found, "Missile", missilePath);
+            Add(found, Tr.T("MODEL_SOURCES.MISSILE"), missilePath);
         DbcTable? kits = _tables(VISUAL_KIT);
         if (kits == null)
             return found;
@@ -83,7 +99,7 @@ public sealed class ModelSources
             {
                 uint effect = Raw(kits, kit, effectColumn);
                 if (effect != 0 && EffectFile(effect) is { } path)
-                    Add(found, label + " kit, " + place, path);
+                    Add(found, Tr.T("MODEL_SOURCES.KIT_PLACE", ("kit", Tr.T(label)), ("place", Tr.T(place))), path);
             }
         }
 
@@ -91,7 +107,7 @@ public sealed class ModelSources
     }
 
     // A creature display: its model, and its skins from TextureVariation in the model's folder
-    public ModelChoice? ForCreatureDisplay(uint display, string label = "Creature display")
+    public ModelChoice? ForCreatureDisplay(uint display, string? label = null)
     {
         DbcTable? displays = _tables(CREATURE_DISPLAY);
         DbcTable? models = _tables(CREATURE_MODEL);
@@ -115,7 +131,8 @@ public sealed class ModelSources
         }
 
         float scale = Float(displays, row, "CreatureModelScale");
-        return new ModelChoice(label + " " + display, path, textures, scale > 0 ? scale : 1f);
+        return new ModelChoice((label ?? Tr.T("MODEL_SOURCES.CREATURE_DISPLAY")) + " " + display, path, textures,
+                               scale > 0 ? scale : 1f);
     }
 
     public ModelChoice? ForGameObjectDisplay(uint display)
@@ -126,7 +143,8 @@ public sealed class ModelSources
             return null;
         string path = M2Model.ModelFile(Text(displays, row, "ModelName"));
         return path.EndsWith(".m2", StringComparison.OrdinalIgnoreCase)
-                   ? new ModelChoice("Game object display " + display, path, ModelChoice.NoTextures)
+                   ? new ModelChoice(Tr.T("MODEL_SOURCES.GAME_OBJECT_DISPLAY", ("display", display)), path,
+                                     ModelChoice.NoTextures)
                    : null;
     }
 
@@ -149,7 +167,7 @@ public sealed class ModelSources
             Dictionary<uint, string> textures = new Dictionary<uint, string>();
             if (texture.Length > 0)
                 textures[M2Texture.ITEM_SKIN] = ITEM_FOLDER + folder + "\\" + texture + TEXTURE_EXTENSION;
-            return new ModelChoice("Item display " + display, path, textures);
+            return new ModelChoice(Tr.T("MODEL_SOURCES.ITEM_DISPLAY", ("display", display)), path, textures);
         }
 
         return null;
@@ -166,7 +184,8 @@ public sealed class ModelSources
         for (int i = 1; i <= SHAPESHIFT_DISPLAYS; ++i)
         {
             uint display = Raw(forms, row, "CreatureDisplayID_" + i);
-            if (display != 0 && ForCreatureDisplay(display, "Form " + form + ", display") is { } choice)
+            if (display != 0 && ForCreatureDisplay(display,
+                                                   Tr.T("MODEL_SOURCES.FORM_DISPLAY", ("form", form))) is { } choice)
                 found.Add(choice);
         }
 

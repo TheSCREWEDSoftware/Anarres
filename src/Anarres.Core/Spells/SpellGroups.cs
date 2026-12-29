@@ -1,5 +1,6 @@
 using System.Numerics;
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 
 namespace Anarres.Core.Spells;
 
@@ -21,7 +22,7 @@ public static class SpellGroups
     {
         List<SpellGroup> groups = new List<SpellGroup>();
         if (talents != null)
-            groups.Add(new SpellGroup("Talents", SpellReferences.TalentSpells(talents)));
+            groups.Add(new SpellGroup(Tr.T("GROUPS.TALENTS"), SpellReferences.TalentSpells(talents)));
         if (classes != null)
             groups.AddRange(Classes(spells, classes, abilities));
         if (races != null)
@@ -53,7 +54,7 @@ public static class SpellGroups
 
             if (abilities != null && id is > 0 and <= 32)
                 AddMasked(abilities, "ClassMask", 1u << (int)(id - 1), classCount, found);
-            yield return new SpellGroup("Class: " + Name(classes, row, "Name"), found);
+            yield return new SpellGroup(Tr.T("GROUPS.CLASS", ("name", Name(classes, row, "Name"))), found);
         }
     }
 
@@ -90,7 +91,7 @@ public static class SpellGroups
                     found.Add(abilities.GetRaw(ability, spell));
             }
 
-            yield return new SpellGroup("Race: " + Name(races, row, "Name"), found);
+            yield return new SpellGroup(Tr.T("GROUPS.RACE", ("name", Name(races, row, "Name"))), found);
         }
     }
 
@@ -117,7 +118,8 @@ public static class SpellGroups
             uint kind = skillLines.GetRaw(row, category);
             bool profession = kind == PROFESSIONS || (kind == SECONDARY_SKILLS && SecondaryProfessions.Contains(id));
             if (profession && bySkill.TryGetValue(id, out HashSet<uint>? found))
-                yield return new SpellGroup("Profession: " + Name(skillLines, row, "DisplayName"), found);
+                yield return new SpellGroup(Tr.T("GROUPS.PROFESSION", ("name", Name(skillLines, row, "DisplayName"))),
+                                            found);
         }
     }
 

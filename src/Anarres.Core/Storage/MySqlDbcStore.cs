@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 using MySqlConnector;
 
 namespace Anarres.Core.Storage;
@@ -39,9 +40,10 @@ public sealed class MySqlDbcStore : SqlDbcStore
         _settings = settings;
     }
 
-    public override string Description => "MySQL: " + _settings.Database + " on " + _settings.Host + ":" +
-                                          _settings.Port + (Naming == TableNaming.AzerothCore ? " (AzerothCore tables)"
-                                                                                                : string.Empty);
+    public override string Description => Tr.T(Naming == TableNaming.AzerothCore ? "STORE.MYSQL_AZEROTHCORE"
+                                                                                 : "STORE.MYSQL",
+                                               ("database", _settings.Database), ("host", _settings.Host),
+                                               ("port", _settings.Port));
 
     protected override string TextType => "MEDIUMTEXT";
 

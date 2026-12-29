@@ -1,3 +1,5 @@
+using Anarres.Core.Localization;
+
 namespace Anarres.Core.Mpq;
 
 // A WoW 3.3.5a client's Data folder: its MPQ archives in the order the client reads them, last one winning
@@ -46,7 +48,7 @@ public sealed class ClientArchives : IDisposable
     public static ClientArchives Open(string dataFolder, string? locale = null, string? skip = null)
     {
         if (!Directory.Exists(dataFolder))
-            throw new DirectoryNotFoundException("The folder " + dataFolder + " doesn't exist.");
+            throw new DirectoryNotFoundException(Tr.T("ARCHIVES.FOLDER_DOESN_EXIST", ("folder", dataFolder)));
 
         if (string.IsNullOrWhiteSpace(locale))
             locale = FindLocales(dataFolder).FirstOrDefault();

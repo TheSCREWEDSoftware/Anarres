@@ -1,3 +1,5 @@
+using Anarres.Core.Localization;
+
 namespace Anarres.Core.Mpq;
 
 // A later archive that also has some of the .dbc files a patch carries, so the client reads its copies instead
@@ -14,26 +16,27 @@ public static class PatchCheck
     public static string? NameProblem(string name, string locale, bool inLocaleFolder)
     {
         string trimmed = name.Trim();
-        string examples = inLocaleFolder
-                              ? "patch-" + locale + "-2.MPQ to patch-" + locale + "-9.MPQ or patch-" + locale +
-                                "-A.MPQ to patch-" + locale + "-Z.MPQ"
-                              : "patch-2.MPQ to patch-9.MPQ or patch-A.MPQ to patch-Z.MPQ";
+        string prefix = inLocaleFolder ? "patch-" + locale + "-" : "patch-";
+        string examples = Tr.T("PATCH_NAME.EXAMPLES", ("first", prefix + "2.MPQ"), ("second", prefix + "9.MPQ"),
+                               ("third", prefix + "A.MPQ"), ("fourth", prefix + "Z.MPQ"));
         if (trimmed.Length == 0)
-            return "Give the patch a name, such as " + examples + ".";
+            return Tr.T("PATCH_NAME.EMPTY", ("examples", examples));
         if (trimmed.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || trimmed.Contains('/') ||
             trimmed.Contains('\\'))
-            return trimmed + " can't be a file name.";
+            return Tr.T("PATCH_NAME.NOT_A_FILE_NAME", ("name", trimmed));
         if (!trimmed.EndsWith(EXTENSION, StringComparison.OrdinalIgnoreCase))
-            return "The name has to end in .MPQ, such as " + examples + ".";
+            return Tr.T("PATCH_NAME.NOT_MPQ", ("examples", examples));
         string stem = trimmed[..^EXTENSION.Length];
         string? archiveLocale = inLocaleFolder ? locale : null;
         int priority = ClientArchives.Priority(stem, archiveLocale);
         int firstPatch = ClientArchives.Priority(inLocaleFolder ? "patch-" + locale : "patch", archiveLocale);
         if (priority < 0)
-            return "The client never loads " + trimmed + (inLocaleFolder ? " in the " + locale + " folder" : "") +
-                   ": it reads only " + examples + ", one digit or letter after the dash.";
+            return inLocaleFolder
+                       ? Tr.T("PATCH_NAME.NEVER_LOADED_LOCALE", ("name", trimmed), ("locale", locale),
+                              ("examples", examples))
+                       : Tr.T("PATCH_NAME.NEVER_LOADED", ("name", trimmed), ("examples", examples));
         if (priority < firstPatch)
-            return trimmed + " is one of the client's own archives; writing over it would break the client.";
+            return Tr.T("PATCH_NAME.CLIENT_ARCHIVE", ("name", trimmed));
         return null;
     }
 

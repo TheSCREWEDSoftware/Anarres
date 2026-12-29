@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Text;
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 
 namespace Anarres.Core.Storage;
 
@@ -87,15 +88,14 @@ public abstract class SqlDbcStore : IDbcStore
         if (Naming == TableNaming.AzerothCore)
         {
             if (definition.Table.Length == 0)
-                throw new InvalidOperationException(definition.File + " has no AzerothCore table; use DBC names " +
-                                                    "for this database to keep it there.");
+                throw new InvalidOperationException(Tr.T("STORE.NO_AZEROTHCORE_TABLE", ("file", definition.File)));
             return definition.Table;
         }
 
         string name = TablePrefix + definition.Name;
         if (name.Length > MAX_NAME_LENGTH)
-            throw new InvalidOperationException(name + " is longer than the " + MAX_NAME_LENGTH + " characters a " +
-                                                "table name may have; use a shorter prefix.");
+            throw new InvalidOperationException(Tr.T("STORE.NAME_TOO_LONG", ("name", name),
+                                                     ("length", MAX_NAME_LENGTH)));
         return name;
     }
 
@@ -230,8 +230,8 @@ public abstract class SqlDbcStore : IDbcStore
         bool uniqueKeys = !definition.HasKey || keys.Distinct().Count() == keys.Count;
         bool sorted = keys.Zip(keys.Skip(1)).All(pair => pair.First < pair.Second);
         if (!uniqueKeys && Naming == TableNaming.AzerothCore)
-            throw new InvalidOperationException(definition.File + " has rows with the same ID, which " +
-                                                definition.Table + " can't hold.");
+            throw new InvalidOperationException(Tr.T("STORE.SAME_IDS", ("file", definition.File),
+                                                     ("table", definition.Table)));
         // Rows keep the file's order: by ID when it's already in that order, otherwise by a row number column
         bool rowColumn = definition.HasKey && (!uniqueKeys || !sorted) && Naming == TableNaming.DbcName;
         List<int> rows = Enumerable.Range(0, table.Rows.Count).ToList();
@@ -290,11 +290,11 @@ public abstract class SqlDbcStore : IDbcStore
                                                CancellationToken cancellation)
     {
         DbcDefinition definition = await StoredDefinitionAsync(file, cancellation) ?? definitions.Find(file) ??
-                                   throw new InvalidOperationException("There's no definition for " + file + ".");
+                                   throw new InvalidOperationException(Tr.T("STORE.NO_DEFINITION", ("file", file)));
         string name = TableName(definition);
         if (!await TableExistsAsync(name, cancellation))
-            throw new InvalidOperationException("The database has no table " + name + " yet. Import " +
-                                                definition.File + " first.");
+            throw new InvalidOperationException(Tr.T("STORE.NO_TABLE_YET", ("table", name),
+                                                     ("file", definition.File)));
 
         List<string> existing = await ColumnsAsync(name, cancellation);
         bool rowColumn = existing.Contains(ROW_COLUMN, StringComparer.OrdinalIgnoreCase);
@@ -560,10 +560,11 @@ public abstract class SqlDbcStore : IDbcStore
         List<string> expected = SqlColumns(definition).Select(column => column.Name).ToList();
         List<string> missing = expected.Except(existing, StringComparer.OrdinalIgnoreCase).ToList();
         if (missing.Count > 0)
-            throw new InvalidOperationException("The table " + name + " doesn't match " + definition.File +
-                                                ": it has no column " + string.Join(", ", missing.Take(5)) +
-                                                (missing.Count > 5 ? " and " + (missing.Count - 5) + " more" : "") +
-                                                ". Import the file again to rebuild the table.");
+            throw new InvalidOperationException(Tr.T(missing.Count > 5 ? "STORE.COLUMNS_MISSING_MORE"
+                                                                       : "STORE.COLUMNS_MISSING",
+                                                     ("table", name), ("file", definition.File),
+                                                     ("columns", Words.List(missing.Take(5))),
+                                                     ("more", missing.Count - 5)));
     }
 
     private async Task InsertRowsAsync(DbcTable table, IReadOnlyList<int> rows, string name, bool rowColumn,

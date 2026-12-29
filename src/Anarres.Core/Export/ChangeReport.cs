@@ -1,5 +1,6 @@
 using System.Text;
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 using Anarres.Core.Spells;
 using Anarres.Core.Storage;
@@ -16,7 +17,7 @@ public static class ChangeReport
                                                 CancellationToken cancellation = default)
     {
         StringBuilder text = new StringBuilder();
-        text.Append("# Changes from the clean files\n\n");
+        text.Append("# ").Append(Tr.T("REPORT.TITLE")).Append("\n\n");
         int index = 0;
         foreach (string file in files)
         {
@@ -26,8 +27,7 @@ public static class ChangeReport
             text.Append("## ").Append(table.Definition.File).Append("\n\n");
             if (clean == null)
             {
-                text.Append("No clean copy to compare with; every row (").Append(table.Rows.Count)
-                    .Append(") counts as new.\n\n");
+                text.Append(Tr.Count("REPORT.NO_CLEAN_COPY", table.Rows.Count)).Append("\n\n");
                 continue;
             }
 
@@ -58,8 +58,9 @@ public static class ChangeReport
         int added = changes.Count(change => change.Added);
         int removed = changes.Count(change => change.Removed);
         int changed = changes.Count - added - removed;
-        return changes.Count == 0 ? "No changes."
-                                  : changed + " changed, " + added + " added, " + removed + " removed.";
+        return changes.Count == 0 ? Tr.T("REPORT.NO_CHANGES")
+                                  : Tr.T("REPORT.SUMMARY", ("changed", changed), ("added", added),
+                                         ("removed", removed));
     }
 
     private static void Row(StringBuilder text, RowChange change, DbcTable table)
@@ -69,13 +70,13 @@ public static class ChangeReport
         string title = change.Key + (name.Length > 0 ? " " + name : string.Empty);
         if (change.Added)
         {
-            text.Append("- **Added** ").Append(title).Append('\n');
+            text.Append("- **").Append(Tr.T("DIFF.ADDED")).Append("** ").Append(title).Append('\n');
             return;
         }
 
         if (change.Removed)
         {
-            text.Append("- **Removed** ").Append(change.Key).Append('\n');
+            text.Append("- **").Append(Tr.T("DIFF.REMOVED")).Append("** ").Append(change.Key).Append('\n');
             return;
         }
 

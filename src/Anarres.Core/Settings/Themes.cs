@@ -1,11 +1,15 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Anarres.Core.Localization;
 
 namespace Anarres.Core.Settings;
 
-// One colour of the interface: its key, what it colours, and its Dark and Light values (the scheme Urras uses)
-public sealed record ThemeColour(string Key, string Description, string Dark, string Light);
+// One colour of the interface: its key, what it colours (a text key), and its Dark and Light values, as Urras has
+public sealed record ThemeColour(string Key, string TextKey, string Dark, string Light)
+{
+    public string Description => Tr.T(TextKey);
+}
 
 public enum ThemeBase
 {
@@ -38,26 +42,26 @@ public static class ThemeColours
 
     public static readonly IReadOnlyList<ThemeColour> All = new List<ThemeColour>
     {
-        new ThemeColour(BACKGROUND, "Window and title bar", "#14161B", "#F2F3F5"),
-        new ThemeColour(SURFACE, "The panels with lists and editors", "#1B1E24", "#FFFFFF"),
-        new ThemeColour(RAISED, "Buttons, boxes, menus and tooltips", "#252930", "#FFFFFF"),
-        new ThemeColour(HOVER, "Under the pointer", "#2E333B", "#ECEEF1"),
-        new ThemeColour(PRESSED, "Pressed buttons", "#383E47", "#E1E4E8"),
-        new ThemeColour(BORDER, "Edges of buttons, boxes and panels", "#30353D", "#D6DAE0"),
-        new ThemeColour(ACCENT_TEXT, "Text on accent-coloured buttons", "#FFFFFF", "#FFFFFF"),
-        new ThemeColour(TEXT, "Text", "#E6EDF3", "#1F2328"),
-        new ThemeColour(MUTED_TEXT, "Dimmed text: hints, IDs, details", "#8B949E", "#59636E"),
-        new ThemeColour(ERROR, "Errors and values that don't fit", "#FF7B72", "#CF222E"),
-        new ThemeColour(ATTENTION, "Links and information", "#79C0FF", "#0969DA"),
-        new ThemeColour(WARNING, "Warnings and unsaved changes", "#F2C14E", "#9A6700"),
-        new ThemeColour(ADDED, "Saved and finished", "#57AB5A", "#1A7F37"),
-        new ThemeColour(ACCENT, "Accent: selection, main buttons, checkboxes", "#A27BFF", "#7A3DF0"),
-        new ThemeColour(DIVIDER, "Lines between areas", "#33FFFFFF", "#33000000"),
-        new ThemeColour(GRID_LINE, "Lines between cells in the table", "#22FFFFFF", "#1A000000"),
-        new ThemeColour(GRID_HEADER, "Column headers in the table", "#20242B", "#F6F8FA"),
-        new ThemeColour(GRID_ALTERNATE, "Every other row in the table", "#08FFFFFF", "#05000000"),
-        new ThemeColour(CHANGED, "Rows changed but not saved", "#F0883E", "#BC4C00"),
-        new ThemeColour(EDITED, "Rows changed since import, saved", "#DB61A2", "#BF3989")
+        new ThemeColour(BACKGROUND, "THEME_COLOURS.BACKGROUND", "#14161B", "#F2F3F5"),
+        new ThemeColour(SURFACE, "THEME_COLOURS.SURFACE", "#1B1E24", "#FFFFFF"),
+        new ThemeColour(RAISED, "THEME_COLOURS.RAISED", "#252930", "#FFFFFF"),
+        new ThemeColour(HOVER, "THEME_COLOURS.HOVER", "#2E333B", "#ECEEF1"),
+        new ThemeColour(PRESSED, "THEME_COLOURS.PRESSED", "#383E47", "#E1E4E8"),
+        new ThemeColour(BORDER, "THEME_COLOURS.BORDER", "#30353D", "#D6DAE0"),
+        new ThemeColour(ACCENT_TEXT, "THEME_COLOURS.ACCENT_TEXT", "#FFFFFF", "#FFFFFF"),
+        new ThemeColour(TEXT, "THEME_COLOURS.TEXT", "#E6EDF3", "#1F2328"),
+        new ThemeColour(MUTED_TEXT, "THEME_COLOURS.MUTED_TEXT", "#8B949E", "#59636E"),
+        new ThemeColour(ERROR, "THEME_COLOURS.ERROR", "#FF7B72", "#CF222E"),
+        new ThemeColour(ATTENTION, "THEME_COLOURS.ATTENTION", "#79C0FF", "#0969DA"),
+        new ThemeColour(WARNING, "THEME_COLOURS.WARNING", "#F2C14E", "#9A6700"),
+        new ThemeColour(ADDED, "THEME_COLOURS.ADDED", "#57AB5A", "#1A7F37"),
+        new ThemeColour(ACCENT, "THEME_COLOURS.ACCENT", "#A27BFF", "#7A3DF0"),
+        new ThemeColour(DIVIDER, "THEME_COLOURS.DIVIDER", "#33FFFFFF", "#33000000"),
+        new ThemeColour(GRID_LINE, "THEME_COLOURS.GRID_LINE", "#22FFFFFF", "#1A000000"),
+        new ThemeColour(GRID_HEADER, "THEME_COLOURS.GRID_HEADER", "#20242B", "#F6F8FA"),
+        new ThemeColour(GRID_ALTERNATE, "THEME_COLOURS.GRID_ALTERNATE", "#08FFFFFF", "#05000000"),
+        new ThemeColour(CHANGED, "THEME_COLOURS.CHANGED", "#F0883E", "#BC4C00"),
+        new ThemeColour(EDITED, "THEME_COLOURS.EDITED", "#DB61A2", "#BF3989")
     };
 
     public static string Colour(ThemeBase themeBase, string key)

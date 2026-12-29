@@ -1000,7 +1000,7 @@ public sealed class SpellEditorView : Grid
             HashSet<uint> talentSpells = SpellReferences.TalentSpells(_session.NamingTable("Talent.dbc"));
             AuraNames auraNames = new AuraNames();
             List<(uint Id, string Note)> modifiers = SpellReferences.Find(_binding.Table!, _binding.Row)
-                .Where(reference => reference.Group == SpellReferences.MODIFIED_BY)
+                .Where(reference => reference.Group == SpellReferences.ChangedByMasks)
                 .Select(reference => (reference.SpellId, auraNames.Describe(reference.How)))
                 .ToList();
             List<(uint Id, string Note)> fromTalents = modifiers.Where(entry => talentSpells.Contains(entry.Id))
