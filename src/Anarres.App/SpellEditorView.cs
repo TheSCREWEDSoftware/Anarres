@@ -975,8 +975,7 @@ public sealed class SpellEditorView : Grid
         SpellRecord spell = new SpellRecord(_spells!, row);
         string name = spell.Text("Name", _locale);
         string rank = spell.Text("NameSubtext", _locale);
-        return new SpellLook((name.Length == 0 ? Tr.T("SPELL_EDITOR.NO_NAME") : name) +
-                             (rank.Length > 0 ? " (" + rank + ")" : ""),
+        return new SpellLook(WithRank(name.Length == 0 ? Tr.T("SPELL_EDITOR.NO_NAME") : name, rank),
                              ListIcon(id), SpellCard(id));
     }
 
@@ -1307,7 +1306,15 @@ public sealed class SpellEditorView : Grid
         if (row < 0)
             return Tr.T("SPELL_EDITOR.NO_SUCH_SPELL");
         SpellRecord spell = new SpellRecord(_spells!, row);
-        return spell.Rank.Length > 0 ? spell.Name + " (" + spell.Rank + ")" : spell.Name;
+        return WithRank(spell.Name, spell.Rank);
+    }
+
+    // "Bear Form (Shapeshift)"; a name that already ends in its rank, as "Aquatic Form (Passive)" does, keeps one
+    private static string WithRank(string name, string rank)
+    {
+        if (rank.Length == 0 || name.EndsWith("(" + rank + ")", StringComparison.OrdinalIgnoreCase))
+            return name;
+        return name + " (" + rank + ")";
     }
 
     private static int Find(DbcTable? table, uint key)
@@ -2024,8 +2031,8 @@ public sealed class SpellEditorView : Grid
         TooltipContext context = new TooltipContext { Level = (int)_level.Value };
         string description = SpellText.Render(spell, spell.Text("Description", _locale), _lookups, context);
         string aura = SpellText.Render(spell, spell.Text("AuraDescription", _locale), _lookups, context);
-        return (name.Length == 0 ? Tr.T("SPELL_EDITOR.NO_NAME") : name) +
-               (rank.Length > 0 ? " (" + rank + ")" : string.Empty) + "\n" + Tr.T("SPELL_EDITOR.SPELL_ID", ("id", id)) +
+        return WithRank(name.Length == 0 ? Tr.T("SPELL_EDITOR.NO_NAME") : name, rank) + "\n" +
+               Tr.T("SPELL_EDITOR.SPELL_ID", ("id", id)) +
                "  -  " + SpellEnums.Get(SpellEnums.SCHOOL).Describe(spell.U("SchoolMask")) +
                "  -  " + CastTime(spell.U("CastingTimeIndex")) +
                (description.Length > 0 ? "\n\n" + description : string.Empty) +
