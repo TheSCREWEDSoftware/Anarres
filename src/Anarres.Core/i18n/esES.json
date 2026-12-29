@@ -1507,5 +1507,35 @@
       "STORE_OPTIONS": "Opciones del almacén (si no, se usan los ajustes de la aplicación):",
       "NO_CACHE": "Leer las tablas grandes de la base de datos en lugar de las copias guardadas en este ordenador"
     }
+  },
+  "UPDATES": {
+    "RELEASE_NOTES": "Novedades de {{app}}",
+    "UNREACHABLE": "No se pudo conectar con GitHub, así que ahora no se pueden mostrar versiones más recientes.",
+    "REQUIRED_TITLE": "{{app}} {{version}} es obligatoria",
+    "REQUIRED_TEXT": "Hay que instalar esta versión para seguir usando {{app}}. Actualizar ahora abre su página de descarga; Más tarde cierra {{app}} por ahora.",
+    "NEWER_OUT": "Ya está disponible {{app}} {{version}}; tienes la {{yours}}.",
+    "LATEST": "Tienes la última versión, {{yours}}.",
+    "LAST_CHECKED": "Última comprobación {{when}}",
+    "NEVER_CHECKED": "Aún sin comprobar",
+    "UPDATE_NOW": "Actualizar ahora",
+    "LATER": "Más tarde",
+    "DOWNLOAD": "Descargar la {{version}}",
+    "BADGE_REQUIRED": "Obligatoria",
+    "BADGE_NEW": "Nueva",
+    "BADGE_INSTALLED": "Instalada",
+    "KIND_NEW": "Nuevo",
+    "KIND_ADDED": "Añadido",
+    "KIND_IMPROVED": "Mejorado",
+    "KIND_FIXED": "Corregido",
+    "KIND_CHANGED": "Cambiado",
+    "KIND_REMOVED": "Eliminado",
+    "ASK_TITLE": "Nuevas versiones",
+    "ASK_TEXT": "Ya está disponible {{app}} {{version}}. ¿Quieres que {{app}} te avise cada vez que salga una versión nueva? Ayuda › Buscar actualizaciones siempre lo comprueba, y en Opciones puedes cambiarlo más tarde.",
+    "ASK_YES": "Seguir avisándome",
+    "ASK_NO": "Solo cuando lo compruebe",
+    "SEE_WHATS_NEW": "Ver las novedades y descargarla",
+    "OUT": "Ya está disponible {{app}} {{version}}",
+    "CHECK": "Buscar actualizaciones",
+    "OPTION": "Avisarme cuando salga una versión nueva de {{app}} (lo comprueba en cada inicio)"
   }
 }

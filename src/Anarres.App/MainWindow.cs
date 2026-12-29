@@ -17,7 +17,7 @@ using Shape = Avalonia.Controls.Shapes.Path;
 namespace Anarres.App;
 
 // The window: a title bar with the menu and the two editors, the editor itself, and a status line
-public sealed class MainWindow : Window
+public sealed partial class MainWindow : Window
 {
     private const double TITLE_BAR_HEIGHT = 40;
     // The maximise button's square, and two overlapping squares once maximised
@@ -149,6 +149,7 @@ public sealed class MainWindow : Window
                 await ShowSpellsAsync();
         };
         Closing += OnClosing;
+        InitializeUpdates();
         UpdateStatus();
     }
 
@@ -390,6 +391,7 @@ public sealed class MainWindow : Window
             SystemShell.OpenUrl(AboutWindow.REPOSITORY);
             return Task.CompletedTask;
         }));
+        help.Items.Add(Item(Tr.T("UPDATES.CHECK"), () => CheckForUpdatesAsync(true)));
         help.Items.Add(Item(Tr.T("MENU.ABOUT"), () => new AboutWindow().ShowDialog(this)));
         menu.Items.Add(file);
         menu.Items.Add(edit);
@@ -425,7 +427,7 @@ public sealed class MainWindow : Window
         StackPanel switcher = Ui.Horizontal(_spellTab, track, _tableTab);
         switcher.Spacing = 2;
         Border tabs = new Border { VerticalAlignment = VerticalAlignment.Center, Child = switcher };
-        StackPanel actions = Ui.Horizontal(import, export, apply);
+        StackPanel actions = Ui.Horizontal(_updateButton, import, export, apply);
         actions.VerticalAlignment = VerticalAlignment.Center;
 
         Grid bar = new Grid

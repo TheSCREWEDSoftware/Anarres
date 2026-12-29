@@ -85,6 +85,10 @@ public sealed class OptionsWindow : Window
     private readonly ComboBox _onClose = new ComboBox { ItemsSource = CloseNames, Width = 300 };
     private readonly CheckBox _confirmExit = new CheckBox { Content = Tr.T("OPTIONS.ASK_BEFORE_EXITING") };
     private readonly CheckBox _showSetup = new CheckBox { Content = Tr.T("OPTIONS.SHOW_SETUP_QUESTIONS_WHEN") };
+    private readonly CheckBox _checkUpdates = new CheckBox
+    {
+        Content = Tr.T("UPDATES.OPTION", ("app", "Anarres"))
+    };
     private readonly CheckBox _confirmApply = new CheckBox { Content = Tr.T("OPTIONS.SHOW_WHAT_APPLY_WILL") };
     private readonly ComboBox _undo = new ComboBox { Width = 120 };
     private readonly CheckBox _window = new CheckBox { Content = Tr.T("OPTIONS.REMEMBER_WINDOW_SIZE_POSITION") };
@@ -152,6 +156,7 @@ public sealed class OptionsWindow : Window
         _onClose.SelectedIndex = (int)_options.OnClose;
         _confirmExit.IsChecked = _options.ConfirmExit;
         _showSetup.IsChecked = _options.ShowSetup;
+        _checkUpdates.IsChecked = _options.CheckForUpdates;
         _undo.ItemsSource = AppOptions.UndoSteps.Select(steps => steps.ToString("N0", CultureInfo.InvariantCulture))
                                       .ToList();
         _undo.SelectedIndex = Math.Max(0, Array.IndexOf(AppOptions.UndoSteps, _options.MaxUndoSteps));
@@ -188,6 +193,7 @@ public sealed class OptionsWindow : Window
                                Ui.Row(Tr.T("OPTIONS.WHEN_CLICKING_X"), _onClose),
                                _confirmExit,
                                _showSetup,
+                               _checkUpdates,
                                Ui.Title(Tr.T("OPTIONS.LOADING")),
                                _cache,
                                Ui.Hint(Tr.T("OPTIONS.COPY_EACH_BIG_TABLE")),
@@ -553,6 +559,7 @@ public sealed class OptionsWindow : Window
         options.OnClose = (CloseAction)Math.Max(0, _onClose.SelectedIndex);
         options.ConfirmExit = _confirmExit.IsChecked == true;
         options.ShowSetup = _showSetup.IsChecked == true;
+        options.CheckForUpdates = _checkUpdates.IsChecked == true;
         options.MaxUndoSteps = AppOptions.UndoSteps[Math.Max(0, _undo.SelectedIndex)];
         options.RememberWindow = _window.IsChecked == true;
         options.KeepTableCache = _cache.IsChecked == true;

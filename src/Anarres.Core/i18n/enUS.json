@@ -1507,5 +1507,35 @@
       "STORE_OPTIONS": "Store options (otherwise the app's settings are used):",
       "NO_CACHE": "Read big tables from the database instead of the copies kept on this PC"
     }
+  },
+  "UPDATES": {
+    "RELEASE_NOTES": "What's new in {{app}}",
+    "UNREACHABLE": "GitHub couldn't be reached, so newer versions can't be shown right now.",
+    "REQUIRED_TITLE": "{{app}} {{version}} is required",
+    "REQUIRED_TEXT": "This version has to be installed to keep using {{app}}. Update now opens its download page; Later closes {{app}} for now.",
+    "NEWER_OUT": "{{app}} {{version}} is out; you have {{yours}}.",
+    "LATEST": "You have the latest version, {{yours}}.",
+    "LAST_CHECKED": "Last checked {{when}}",
+    "NEVER_CHECKED": "Not checked yet",
+    "UPDATE_NOW": "Update now",
+    "LATER": "Later",
+    "DOWNLOAD": "Download {{version}}",
+    "BADGE_REQUIRED": "Required",
+    "BADGE_NEW": "New",
+    "BADGE_INSTALLED": "Installed",
+    "KIND_NEW": "New",
+    "KIND_ADDED": "Added",
+    "KIND_IMPROVED": "Improved",
+    "KIND_FIXED": "Fixed",
+    "KIND_CHANGED": "Changed",
+    "KIND_REMOVED": "Removed",
+    "ASK_TITLE": "New versions",
+    "ASK_TEXT": "{{app}} {{version}} is out. Should {{app}} tell you each time a new version comes out? Help › Check for updates always looks, and Options can change this later.",
+    "ASK_YES": "Keep telling me",
+    "ASK_NO": "Only when I check",
+    "SEE_WHATS_NEW": "See what's new and download it",
+    "OUT": "{{app}} {{version}} is out",
+    "CHECK": "Check for updates",
+    "OPTION": "Tell me when a new version of {{app}} is out (it looks at each start)"
   }
 }

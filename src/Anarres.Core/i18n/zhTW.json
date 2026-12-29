@@ -1436,5 +1436,35 @@
       "STORE_OPTIONS": "存放區選項（否則使用應用程式的設定）：",
       "NO_CACHE": "從資料庫讀取大型資料表，而不是使用這台電腦上保留的副本"
     }
+  },
+  "UPDATES": {
+    "RELEASE_NOTES": "{{app}} 的新內容",
+    "UNREACHABLE": "無法連線 GitHub，暫時無法顯示更新的版本。",
+    "REQUIRED_TITLE": "需要安裝 {{app}} {{version}}",
+    "REQUIRED_TEXT": "必須安裝此版本才能繼續使用 {{app}}。“立即更新”會開啟下載頁面；“稍後”會暫時關閉 {{app}}。",
+    "NEWER_OUT": "{{app}} {{version}} 已釋出；你的版本是 {{yours}}。",
+    "LATEST": "你使用的是最新版本 {{yours}}。",
+    "LAST_CHECKED": "上次檢查：{{when}}",
+    "NEVER_CHECKED": "尚未檢查",
+    "UPDATE_NOW": "立即更新",
+    "LATER": "稍後",
+    "DOWNLOAD": "下載 {{version}}",
+    "BADGE_REQUIRED": "必需",
+    "BADGE_NEW": "新版",
+    "BADGE_INSTALLED": "已安裝",
+    "KIND_NEW": "新增",
+    "KIND_ADDED": "新增",
+    "KIND_IMPROVED": "改進",
+    "KIND_FIXED": "修復",
+    "KIND_CHANGED": "更改",
+    "KIND_REMOVED": "移除",
+    "ASK_TITLE": "新版本",
+    "ASK_TEXT": "{{app}} {{version}} 已釋出。每次有新版本時都要讓 {{app}} 告訴你嗎？“幫助 › 檢查更新”總會檢查，之後也可以在選項中更改。",
+    "ASK_YES": "繼續告訴我",
+    "ASK_NO": "僅在我檢查時",
+    "SEE_WHATS_NEW": "檢視新內容並下載",
+    "OUT": "{{app}} {{version}} 已釋出",
+    "CHECK": "檢查更新",
+    "OPTION": "{{app}} 有新版本時告訴我（每次啟動時檢查）"
   }
 }

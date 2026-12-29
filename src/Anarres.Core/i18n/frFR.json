@@ -1507,5 +1507,35 @@
       "STORE_OPTIONS": "Options de stockage (sinon les paramètres de l'application sont utilisés) :",
       "NO_CACHE": "Lire les grandes tables depuis la base plutôt que depuis les copies gardées sur ce PC"
     }
+  },
+  "UPDATES": {
+    "RELEASE_NOTES": "Nouveautés de {{app}}",
+    "UNREACHABLE": "Impossible de joindre GitHub, les versions plus récentes ne peuvent pas être affichées pour l'instant.",
+    "REQUIRED_TITLE": "{{app}} {{version}} est requis",
+    "REQUIRED_TEXT": "Cette version doit être installée pour continuer à utiliser {{app}}. Mettre à jour ouvre sa page de téléchargement ; Plus tard ferme {{app}} pour le moment.",
+    "NEWER_OUT": "{{app}} {{version}} est disponible ; vous avez la {{yours}}.",
+    "LATEST": "Vous avez la dernière version, {{yours}}.",
+    "LAST_CHECKED": "Dernière vérification {{when}}",
+    "NEVER_CHECKED": "Pas encore vérifié",
+    "UPDATE_NOW": "Mettre à jour",
+    "LATER": "Plus tard",
+    "DOWNLOAD": "Télécharger la {{version}}",
+    "BADGE_REQUIRED": "Requise",
+    "BADGE_NEW": "Nouvelle",
+    "BADGE_INSTALLED": "Installée",
+    "KIND_NEW": "Nouveau",
+    "KIND_ADDED": "Ajouté",
+    "KIND_IMPROVED": "Amélioré",
+    "KIND_FIXED": "Corrigé",
+    "KIND_CHANGED": "Modifié",
+    "KIND_REMOVED": "Retiré",
+    "ASK_TITLE": "Nouvelles versions",
+    "ASK_TEXT": "{{app}} {{version}} est disponible. {{app}} doit-il vous prévenir à chaque nouvelle version ? Aide › Rechercher des mises à jour vérifie toujours, et les options permettent de changer cela plus tard.",
+    "ASK_YES": "Continuer à me prévenir",
+    "ASK_NO": "Seulement quand je vérifie",
+    "SEE_WHATS_NEW": "Voir les nouveautés et télécharger",
+    "OUT": "{{app}} {{version}} est disponible",
+    "CHECK": "Rechercher des mises à jour",
+    "OPTION": "Me prévenir quand une nouvelle version de {{app}} sort (vérifie à chaque démarrage)"
   }
 }

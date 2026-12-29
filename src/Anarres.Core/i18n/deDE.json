@@ -1507,5 +1507,35 @@
       "STORE_OPTIONS": "Speicheroptionen (sonst werden die Einstellungen der App genutzt):",
       "NO_CACHE": "Große Tabellen aus der Datenbank lesen statt aus den Kopien auf diesem PC"
     }
+  },
+  "UPDATES": {
+    "RELEASE_NOTES": "Neu in {{app}}",
+    "UNREACHABLE": "GitHub war nicht erreichbar, daher können neuere Versionen gerade nicht gezeigt werden.",
+    "REQUIRED_TITLE": "{{app}} {{version}} ist erforderlich",
+    "REQUIRED_TEXT": "Diese Version muss installiert werden, um {{app}} weiter zu nutzen. Jetzt aktualisieren öffnet die Download-Seite; Später schließt {{app}} vorerst.",
+    "NEWER_OUT": "{{app}} {{version}} ist erschienen; Sie haben {{yours}}.",
+    "LATEST": "Sie haben die neueste Version, {{yours}}.",
+    "LAST_CHECKED": "Zuletzt geprüft {{when}}",
+    "NEVER_CHECKED": "Noch nicht geprüft",
+    "UPDATE_NOW": "Jetzt aktualisieren",
+    "LATER": "Später",
+    "DOWNLOAD": "{{version}} herunterladen",
+    "BADGE_REQUIRED": "Erforderlich",
+    "BADGE_NEW": "Neu",
+    "BADGE_INSTALLED": "Installiert",
+    "KIND_NEW": "Neu",
+    "KIND_ADDED": "Hinzugefügt",
+    "KIND_IMPROVED": "Verbessert",
+    "KIND_FIXED": "Behoben",
+    "KIND_CHANGED": "Geändert",
+    "KIND_REMOVED": "Entfernt",
+    "ASK_TITLE": "Neue Versionen",
+    "ASK_TEXT": "{{app}} {{version}} ist erschienen. Soll {{app}} Ihnen jedes Mal Bescheid geben, wenn eine neue Version erscheint? Hilfe › Nach Updates suchen schaut immer nach, und in den Optionen lässt sich das später ändern.",
+    "ASK_YES": "Weiter Bescheid geben",
+    "ASK_NO": "Nur wenn ich nachsehe",
+    "SEE_WHATS_NEW": "Neuigkeiten ansehen und herunterladen",
+    "OUT": "{{app}} {{version}} ist erschienen",
+    "CHECK": "Nach Updates suchen",
+    "OPTION": "Mir sagen, wenn eine neue Version von {{app}} erscheint (prüft bei jedem Start)"
   }
 }

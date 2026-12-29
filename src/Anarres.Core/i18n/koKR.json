@@ -1436,5 +1436,35 @@
       "STORE_OPTIONS": "저장소 옵션 (아니면 앱의 설정 사용):",
       "NO_CACHE": "이 PC에 보관한 사본 대신 데이터베이스에서 큰 테이블 읽기"
     }
+  },
+  "UPDATES": {
+    "RELEASE_NOTES": "{{app}}의 새 기능",
+    "UNREACHABLE": "GitHub에 연결하지 못해 지금은 새 버전을 보여 줄 수 없습니다.",
+    "REQUIRED_TITLE": "{{app}} {{version}}이(가) 필요합니다",
+    "REQUIRED_TEXT": "{{app}}을(를) 계속 사용하려면 이 버전을 설치해야 합니다. 지금 업데이트는 다운로드 페이지를 열고, 나중에는 {{app}}을(를) 일단 닫습니다.",
+    "NEWER_OUT": "{{app}} {{version}}이(가) 나왔습니다. 현재 버전은 {{yours}}입니다.",
+    "LATEST": "최신 버전 {{yours}}을(를) 사용 중입니다.",
+    "LAST_CHECKED": "마지막 확인 {{when}}",
+    "NEVER_CHECKED": "아직 확인 안 함",
+    "UPDATE_NOW": "지금 업데이트",
+    "LATER": "나중에",
+    "DOWNLOAD": "{{version}} 내려받기",
+    "BADGE_REQUIRED": "필수",
+    "BADGE_NEW": "새 버전",
+    "BADGE_INSTALLED": "설치됨",
+    "KIND_NEW": "새 기능",
+    "KIND_ADDED": "추가",
+    "KIND_IMPROVED": "개선",
+    "KIND_FIXED": "수정",
+    "KIND_CHANGED": "변경",
+    "KIND_REMOVED": "제거",
+    "ASK_TITLE": "새 버전",
+    "ASK_TEXT": "{{app}} {{version}}이(가) 나왔습니다. 새 버전이 나올 때마다 {{app}}이(가) 알려 드릴까요? 도움말 › 업데이트 확인은 언제나 확인하며, 나중에 옵션에서 바꿀 수 있습니다.",
+    "ASK_YES": "계속 알려 주기",
+    "ASK_NO": "내가 확인할 때만",
+    "SEE_WHATS_NEW": "새 기능 보고 내려받기",
+    "OUT": "{{app}} {{version}}이(가) 나왔습니다",
+    "CHECK": "업데이트 확인",
+    "OPTION": "{{app}}의 새 버전이 나오면 알려 주기(시작할 때마다 확인)"
   }
 }
