@@ -18,12 +18,13 @@ public sealed class OptionsWindow : Window
     public static readonly string Spells = Tr.T("OPTIONS.SPELL_EDITOR");
     public static readonly string Tables = Tr.T("OPTIONS.DBC_EDITOR");
     public static readonly string General = Tr.T("OPTIONS.GENERAL");
+    public static readonly string Localisation = Tr.T("OPTIONS.SECTION_LANGUAGE");
 
     private const double WINDOW_WIDTH = 860;
     private const double WINDOW_HEIGHT = 640;
     private const double SIDEBAR_WIDTH = 170;
 
-    private static readonly string[] Sections = { Appearance, Integrations, Spells, Tables, General };
+    private static readonly string[] Sections = { Appearance, Localisation, Integrations, Spells, Tables, General };
     private static readonly string[] LookNames = { Tr.T("OPTIONS.SYSTEM"), Tr.T("OPTIONS.DARK"),
                                                   Tr.T("OPTIONS.LIGHT") };
     private static readonly string[] StartNames = { Tr.T("OPTIONS.EDITOR_USED_LAST"), Tr.T("OPTIONS.SPELL_EDITOR"),
@@ -102,6 +103,12 @@ public sealed class OptionsWindow : Window
         Classes = { "hint" },
         VerticalAlignment = VerticalAlignment.Center
     };
+    private readonly ComboBox _language = new ComboBox { Width = 300 };
+    private readonly TextBlock _translatedBy = new TextBlock
+    {
+        Classes = { "hint" },
+        TextWrapping = Avalonia.Media.TextWrapping.Wrap
+    };
     private Dictionary<string, Theme> _listedThemes = new Dictionary<string, Theme>(StringComparer.OrdinalIgnoreCase);
 
     public OptionsWindow(AppOptions options, string? section = null)
@@ -153,6 +160,7 @@ public sealed class OptionsWindow : Window
         ShowCacheSize();
 
         _pages[Appearance] = AppearancePage();
+        _pages[Localisation] = LanguagePage();
         _pages[Spells] = Page(Ui.Title(Tr.T("OPTIONS.SPELL_EDITOR")),
                               Ui.Row(Tr.T("OPTIONS.LANGUAGE"), _locale),
                               Ui.Hint(Tr.T("OPTIONS.NAMES_RANKS_HEADING_TOOLTIP")),
@@ -331,6 +339,37 @@ public sealed class OptionsWindow : Window
         _themeText.Clear();
         _textTheme = null;
         ShowThemeText();
+    }
+
+    // The system's language first, then every language by its own name; who translated it shows below
+    private Control LanguagePage()
+    {
+        Language system = Languages.FromCulture(CultureInfo.CurrentUICulture);
+        List<string> labels = new List<string> { Tr.T("OPTIONS.LANGUAGE_SYSTEM", ("language", system.Label)) };
+        labels.AddRange(Languages.All.Select(language => language.Label));
+        _language.ItemsSource = labels;
+        int index = Languages.All.ToList().FindIndex(language => language.Code == _options.Language);
+        _language.SelectedIndex = index + 1;
+        _language.SelectionChanged += (_, _) => ShowTranslator();
+        ShowTranslator();
+        return Page(Ui.Title(Tr.T("OPTIONS.INTERFACE_LANGUAGE")),
+                    _language,
+                    _translatedBy,
+                    Ui.Hint(Tr.T("OPTIONS.LANGUAGE_HINT")));
+    }
+
+    private Language ChosenLanguage()
+    {
+        return _language.SelectedIndex > 0 ? Languages.All[_language.SelectedIndex - 1]
+                                           : Languages.FromCulture(CultureInfo.CurrentUICulture);
+    }
+
+    // A translation's own credit line, in its own language
+    private void ShowTranslator()
+    {
+        string credit = Tr.Table(ChosenLanguage().Code).Get("LANGUAGE.TRANSLATED_BY") ?? string.Empty;
+        _translatedBy.Text = credit;
+        _translatedBy.IsVisible = credit.Length > 0;
     }
 
     private static StackPanel Page(params Control[] controls)
@@ -517,6 +556,8 @@ public sealed class OptionsWindow : Window
         options.MaxUndoSteps = AppOptions.UndoSteps[Math.Max(0, _undo.SelectedIndex)];
         options.RememberWindow = _window.IsChecked == true;
         options.KeepTableCache = _cache.IsChecked == true;
+        options.Language = _language.SelectedIndex > 0 ? Languages.All[_language.SelectedIndex - 1].Code
+                                                       : string.Empty;
         return options;
     }
 }

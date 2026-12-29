@@ -65,6 +65,9 @@ public sealed class MainWindow : Window
         Interval = TimeSpan.FromSeconds(STATUS_SECONDS)
     };
     private bool _closingConfirmed;
+    // Set while closing to start again in a new language; a cancelled close clears it
+    private bool _restarting;
+    private bool _restartHooked;
     private AppOptions _options;
 
     public MainWindow(ProjectSettings settings, AppOptions? options = null)
@@ -336,58 +339,58 @@ public sealed class MainWindow : Window
         };
 
         Menu menu = new Menu { VerticalAlignment = VerticalAlignment.Center };
-        MenuItem file = new MenuItem { Header = "_File" };
-        file.Items.Add(Item(Tr.T("MAIN.PROJECT_SETTINGS"), OpenSettingsAsync));
-        file.Items.Add(Item("_Import...", OpenImportAsync));
-        file.Items.Add(Item(Tr.T("MAIN.EXPORT_DEPLOY"), OpenExportAsync));
-        file.Items.Add(Item(Tr.T("MAIN.APPLY_SERVER_CLIENT"), ApplyAsync, "F6"));
+        MenuItem file = new MenuItem { Header = Tr.T("MENU.FILE") };
+        file.Items.Add(Item(Tr.T("MENU.PROJECT_SETTINGS"), OpenSettingsAsync));
+        file.Items.Add(Item(Tr.T("MENU.IMPORT"), OpenImportAsync));
+        file.Items.Add(Item(Tr.T("MENU.EXPORT_DEPLOY"), OpenExportAsync));
+        file.Items.Add(Item(Tr.T("MENU.APPLY"), ApplyAsync, "F6"));
         file.Items.Add(new Separator());
-        file.Items.Add(Item("_Save", SaveCurrentAsync, "Ctrl+S"));
-        file.Items.Add(Item(Tr.T("MAIN.SAVE_ALL"), SaveAllAsync));
+        file.Items.Add(Item(Tr.T("MENU.SAVE"), SaveCurrentAsync, "Ctrl+S"));
+        file.Items.Add(Item(Tr.T("MENU.SAVE_ALL"), SaveAllAsync));
         file.Items.Add(new Separator());
-        file.Items.Add(Item("E_xit", () =>
+        file.Items.Add(Item(Tr.T("MENU.EXIT"), () =>
         {
             _exiting = true;
             Close();
             return Task.CompletedTask;
         }));
-        MenuItem edit = new MenuItem { Header = "_Edit" };
-        edit.Items.Add(Item("_Undo", () => UndoAsync(redo: false), "Ctrl+Z"));
-        edit.Items.Add(Item("_Redo", () => UndoAsync(redo: true), "Ctrl+Y"));
-        MenuItem tools = new MenuItem { Header = "_Tools" };
-        tools.Items.Add(Item("_Setup...", () => RunSetupAsync(reload: true)));
+        MenuItem edit = new MenuItem { Header = Tr.T("MENU.EDIT") };
+        edit.Items.Add(Item(Tr.T("MENU.UNDO"), () => UndoAsync(redo: false), "Ctrl+Z"));
+        edit.Items.Add(Item(Tr.T("MENU.REDO"), () => UndoAsync(redo: true), "Ctrl+Y"));
+        MenuItem tools = new MenuItem { Header = Tr.T("MENU.TOOLS") };
+        tools.Items.Add(Item(Tr.T("MENU.SETUP"), () => RunSetupAsync(reload: true)));
         tools.Items.Add(new Separator());
-        tools.Items.Add(Item(Tr.T("MAIN.OPEN_PROJECT_SQL_TOOL"), OpenInSqlToolAsync));
-        tools.Items.Add(Item(Tr.T("MAIN.BUILD_PATCH_MPQ_DBC"), BuildPatchFromFilesAsync));
-        tools.Items.Add(Item(Tr.T("MAIN.MODEL_VIEWER"), () => new ModelWindow(_session).ShowDialog(this)));
-        tools.Items.Add(Item(Tr.T("MAIN.TABLE_LINKS"),
+        tools.Items.Add(Item(Tr.T("MENU.OPEN_IN_SQL_TOOL"), OpenInSqlToolAsync));
+        tools.Items.Add(Item(Tr.T("MENU.BUILD_PATCH"), BuildPatchFromFilesAsync));
+        tools.Items.Add(Item(Tr.T("MENU.MODEL_VIEWER"), () => new ModelWindow(_session).ShowDialog(this)));
+        tools.Items.Add(Item(Tr.T("MENU.TABLE_LINKS"),
                              () => new TableLinksWindow(this, _session.Definitions, _options).ShowDialog(this)));
-        tools.Items.Add(Item(Tr.T("MAIN.COMPARE_TWO_DBC_FILES"), CompareFilesAsync));
-        tools.Items.Add(Item(Tr.T("MAIN.WRITE_CHANGES_REPORT"), ChangesReportAsync));
-        tools.Items.Add(Item(Tr.T("MAIN.CLIENT_PATCHES"), ShowPatchesAsync));
-        tools.Items.Add(Item(Tr.T("MAIN.OPEN_EXPORT_FOLDER"), () =>
+        tools.Items.Add(Item(Tr.T("MENU.COMPARE_FILES"), CompareFilesAsync));
+        tools.Items.Add(Item(Tr.T("MENU.CHANGES_REPORT"), ChangesReportAsync));
+        tools.Items.Add(Item(Tr.T("MENU.CLIENT_PATCHES"), ShowPatchesAsync));
+        tools.Items.Add(Item(Tr.T("MENU.OPEN_EXPORT_FOLDER"), () =>
         {
             SystemShell.Open(_session.Settings.ExportFolder);
             return Task.CompletedTask;
         }));
-        MenuItem view = new MenuItem { Header = "_View" };
-        view.Items.Add(Item("_Options...", () => OpenOptionsAsync(OptionsWindow.Appearance), "Ctrl+OemComma"));
+        MenuItem view = new MenuItem { Header = Tr.T("MENU.VIEW") };
+        view.Items.Add(Item(Tr.T("MENU.OPTIONS"), () => OpenOptionsAsync(OptionsWindow.Appearance), "Ctrl+OemComma"));
         view.Items.Add(new Separator());
-        view.Items.Add(Item("_Dark", () => SetLookAsync(ThemeLook.Dark)));
-        view.Items.Add(Item("_Light", () => SetLookAsync(ThemeLook.Light)));
-        view.Items.Add(Item("_System", () => SetLookAsync(ThemeLook.System)));
+        view.Items.Add(Item(Tr.T("MENU.DARK"), () => SetLookAsync(ThemeLook.Dark)));
+        view.Items.Add(Item(Tr.T("MENU.LIGHT"), () => SetLookAsync(ThemeLook.Light)));
+        view.Items.Add(Item(Tr.T("MENU.SYSTEM"), () => SetLookAsync(ThemeLook.System)));
         view.Items.Add(new Separator());
-        MenuItem perf = new MenuItem { Header = Tr.T("MAIN.WRITE_PERFORMANCE_LOG"),
+        MenuItem perf = new MenuItem { Header = Tr.T("MENU.PERFORMANCE_LOG"),
                                       ToggleType = MenuItemToggleType.CheckBox };
         perf.Click += (_, _) => TogglePerfLog(perf);
         view.Items.Add(perf);
-        MenuItem help = new MenuItem { Header = "_Help" };
-        help.Items.Add(Item(Tr.T("MAIN.ANARRES_GITHUB"), () =>
+        MenuItem help = new MenuItem { Header = Tr.T("MENU.HELP") };
+        help.Items.Add(Item(Tr.T("MENU.GITHUB"), () =>
         {
             SystemShell.OpenUrl(AboutWindow.REPOSITORY);
             return Task.CompletedTask;
         }));
-        help.Items.Add(Item(Tr.T("MAIN.ABOUT_ANARRES"), () => new AboutWindow().ShowDialog(this)));
+        help.Items.Add(Item(Tr.T("MENU.ABOUT"), () => new AboutWindow().ShowDialog(this)));
         menu.Items.Add(file);
         menu.Items.Add(edit);
         menu.Items.Add(view);
@@ -859,9 +862,39 @@ public sealed class MainWindow : Window
         AppOptions? options = await new OptionsWindow(_options, section).ShowDialog<AppOptions?>(this);
         if (options == null)
             return;
+        string language = _options.Language;
         UseOptions(options);
         options.Save();
         SetStatus(Tr.T("MAIN.OPTIONS_SAVED"));
+        if (options.Language != language)
+            await OfferRestartAsync(options.Language);
+    }
+
+    // Windows are built in one language, so a new one shows after a restart; closing still asks about unsaved work
+    private async Task OfferRestartAsync(string code)
+    {
+        Tr.Use(code);
+        string title = Tr.T("MAIN.LANGUAGE_TITLE");
+        // Run through dotnet while developing, there's no program of its own to start again
+        if (IsTest || Environment.ProcessPath is not { } program ||
+            !Path.GetFileNameWithoutExtension(program).Equals("Anarres", StringComparison.OrdinalIgnoreCase))
+        {
+            await Dialogs.MessageAsync(this, title, Tr.T("MAIN.LANGUAGE_LATER"));
+            return;
+        }
+
+        if (!await Dialogs.ConfirmAsync(this, title, Tr.T("MAIN.LANGUAGE_RESTART"), Tr.T("MAIN.RESTART_NOW")))
+            return;
+        if (!_restartHooked)
+            Closed += (_, _) =>
+            {
+                if (_restarting)
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(program))?.Dispose();
+            };
+        _restartHooked = true;
+        _restarting = true;
+        _exiting = true;
+        Close();
     }
 
     // The look alone, from the View menu; the colours go back to the built-in ones of that look
@@ -992,7 +1025,7 @@ public sealed class MainWindow : Window
         }
 
         bool unsaved = _session.ModifiedTables.Any() || _tables.UnsavedFile != null;
-        if (!_closingConfirmed && !unsaved && _options.ConfirmExit && !IsTest &&
+        if (!_closingConfirmed && !unsaved && !_restarting && _options.ConfirmExit && !IsTest &&
             e.CloseReason != WindowCloseReason.OSShutdown)
         {
             e.Cancel = true;
@@ -1026,6 +1059,7 @@ public sealed class MainWindow : Window
         else
         {
             _exiting = false;
+            _restarting = false;
         }
     }
 }
