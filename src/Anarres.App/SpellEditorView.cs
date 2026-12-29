@@ -34,6 +34,8 @@ public sealed partial class SpellEditorView : Grid
         Watermark = Tr.T("SPELL_EDITOR.SEARCH_ID_NAME_EFFECT")
     });
     private readonly ListBox _list = new ListBox();
+    // The spell in the editor, which stays there while a search hides it from the list
+    private uint? _shownSpell;
     private readonly FieldFinder _finder;
     private readonly TextBlock _count = new TextBlock { Classes = { "hint" }, Margin = new Thickness(4, 4, 0, 0) };
     // How the list is ordered, and which spells it shows besides the search
@@ -136,6 +138,7 @@ public sealed partial class SpellEditorView : Grid
         };
         _list.SelectionChanged += (_, _) => ShowSelected();
         _show.ItemsSource = new List<string> { ShowAll, ShowChanged };
+        _show.SelectedIndex = 0;
         ToolTip.SetTip(_sort, Tr.T("SPELL_EDITOR.ORDER_SPELL_LIST"));
         ToolTip.SetTip(_show, Tr.T("SPELL_EDITOR.WHICH_SPELLS_LIST_SHOWS"));
         _sort.SelectionChanged += async (_, _) => await ListChoiceChangedAsync();
@@ -160,7 +163,7 @@ public sealed partial class SpellEditorView : Grid
 
     public DbcTable? Spells => _spells;
 
-    public uint? CurrentSpellId => (_list.SelectedItem as SpellItem)?.Id;
+    public uint? CurrentSpellId => (_list.SelectedItem as SpellItem)?.Id ?? (_binding.IsBound ? _shownSpell : null);
 
     public void FocusSearch()
     {
@@ -1461,7 +1464,7 @@ public sealed partial class SpellEditorView : Grid
         List<string> labels = new List<string> { ShowAll, ShowChanged };
         labels.AddRange(_groups.Select(group => group.Label));
         _show.ItemsSource = labels;
-        _show.SelectedItem = labels.Contains(shown ?? ShowAll) ? shown : ShowAll;
+        _show.SelectedItem = shown != null && labels.Contains(shown) ? shown : ShowAll;
     }
 
     private static string Localised(DbcTable table, int row, int column, int english)
@@ -1474,10 +1477,18 @@ public sealed partial class SpellEditorView : Grid
     {
         if (_spells == null || _list.SelectedItem is not SpellItem item)
         {
-            _binding.Bind(_spells, -1);
+            // A search that hides the shown spell leaves it in the editor; a reload or delete clears it
+            if (_spells == null || _binding.Table != _spells || _shownSpell is not { } shown ||
+                _spells.FindRow(shown) != _binding.Row)
+            {
+                _binding.Bind(_spells, -1);
+                _shownSpell = null;
+            }
+
             return;
         }
 
+        _shownSpell = item.Id;
         int row = _spells.FindRow(item.Id);
         // Edits to one spell are a separate undo step from the next spell's
         _spells.BreakUndoStep();
