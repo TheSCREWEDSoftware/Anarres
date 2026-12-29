@@ -177,7 +177,7 @@ public sealed class ReleaseNotesWindow : Window
             _ => ("UPDATES.KIND_CHANGED", ThemeColours.MUTED_TEXT)
         };
         Border badge = Badge(Tr.T(key), colour);
-        badge.Width = BADGE_WIDTH;
+        badge.MinWidth = BADGE_WIDTH;
         badge.VerticalAlignment = VerticalAlignment.Top;
         badge.Margin = new Thickness(0, 1, 8, 0);
         DockPanel row = new DockPanel();
