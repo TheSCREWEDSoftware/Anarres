@@ -567,6 +567,10 @@ In the spirit of [WDBX Editor](https://github.com/WowDevTools/WDBXEditor).
 - The language spell names are shown in, which editor opens first, the spell list layout, preview tabs,
   confirmations, undo depth and more, in **View > Options**.
 - Close to the tray instead of quitting, and confirm before exiting; both off by default.
+- A check for a new Anarres on GitHub at each start, offered in the title bar, with every release's notes: what
+  was added, fixed and improved, with #123 linked. The first time, Anarres asks whether to keep telling you
+  (Options changes it); **Help > Check for updates** always looks and says when it last did. A required release
+  has to be installed: Update now opens its download, Later closes Anarres.
 - **View > Write a performance log** records how long loading, drawing and the 3D view take, for bug reports.
 - Unexpected errors go to `crash.log` instead of closing Anarres.
 
@@ -730,15 +734,18 @@ work (.NET's equivalent of CMake's RelWithDebInfo). Use `-c Debug` for an unopti
 <details>
 <summary><b>Publishing a release</b></summary>
 
-Push a version tag; the Release workflow tests Anarres, builds the Windows and Linux downloads and publishes them
-with notes made from the changes since the last release:
+1. Raise `<Version>` in `Directory.Build.props` (for example to `0.2.0`), commit and push.
+2. On GitHub, open **Actions › Release › Run workflow**, pick the branch and the platforms.
 
-```
-git tag v0.1.0
-git push origin v0.1.0
-```
+The workflow tests Anarres, builds the downloads, tags the commit `v0.2.0` and publishes the release with notes made
+from the changes since the last one. Tick **pre-release** for a test build. Tick **mandatory** for a release everyone
+has to install: its notes start with `Mandatory: yes`, and older versions ask to update and close if not.
 
-A tag with a hyphen, such as `v0.2.0-beta.1`, becomes a pre-release. The website in `site/` is published to GitHub
+Anarres reads the release text at each start and in Help › Check for updates, so it can be edited on GitHub
+afterwards: lines starting `Added:`, `Fixed:`, `Improved:`, `New:`, `Changed:` or `Removed:`, or commit titles such
+as `feat(UI): …`, get a badge, and `#123` links to that issue or pull request.
+
+The website in `site/` is published to GitHub
 Pages by the Website workflow (Settings > Pages > Source: GitHub Actions).
 
 </details>

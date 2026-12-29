@@ -15,6 +15,10 @@ on:
         description: Mark it as a pre-release (a test build for testers, not a finished version)
         type: boolean
         default: false
+      mandatory:
+        description: Required update (older versions ask to update, and close if not)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -108,5 +112,8 @@ jobs:
         run: |
           prerelease=""
           if [ "${{ inputs.prerelease }}" = "true" ]; then prerelease="--prerelease"; fi
+          # A required release says so on its first line; Anarres reads it and hides the line
+          notes=""
+          if [ "${{ inputs.mandatory }}" = "true" ]; then notes="Mandatory: yes"; fi
           gh release create "v$VERSION" packages/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Anarres $VERSION" --generate-notes $prerelease
+            --title "Anarres $VERSION" --notes "$notes" --generate-notes $prerelease
