@@ -17,7 +17,7 @@ using Avalonia.Threading;
 namespace Anarres.App;
 
 // The spell editor: a searchable list of spells on the left, the chosen spell's fields in tabs on the right
-public sealed class SpellEditorView : Grid
+public sealed partial class SpellEditorView : Grid
 {
     private const double LIST_WIDTH = 330;
     private const int SEARCH_DELAY_MS = 250;
@@ -196,6 +196,7 @@ public sealed class SpellEditorView : Grid
             _list.ItemTemplate = ListTemplate();
         }
 
+        LoadLogBook(options);
         _locale = options.DisplayLocale;
         _showRank = options.ShowRankInList;
         _showPreview = options.ShowTooltipPreview;
@@ -363,7 +364,7 @@ public sealed class SpellEditorView : Grid
                 _tabs.SelectedItem = tab;
         };
         StackPanel badges = Ui.Horizontal(_subtitle, _schoolBadge, _talentBadge);
-        StackPanel heading = Ui.Horizontal(_iconFrame, Ui.Vertical(2, _title, badges));
+        StackPanel heading = Ui.Horizontal(BuildNavigation(), _iconFrame, Ui.Vertical(2, _title, badges));
         Button tools = new Button { Content = Tr.T("SPELL_EDITOR.SPELL_MENU") };
         tools.Flyout = new MenuFlyout
         {
@@ -384,7 +385,7 @@ public sealed class SpellEditorView : Grid
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(12, 0, 0, 0)
         };
-        foreach (Control action in new Control[] { _finder.Box, _unsaved, tools, sql, world, revert, save })
+        foreach (Control action in new Control[] { _finder.Box, _unsaved, _logButton, tools, sql, world, revert, save })
         {
             action.Margin = new Thickness(8, 2, 0, 2);
             action.VerticalAlignment = VerticalAlignment.Center;
@@ -1484,6 +1485,7 @@ public sealed class SpellEditorView : Grid
         UpdateHeading();
         UpdatePreview();
         _visual.Show(row);
+        LogVisit(item.Id);
     }
 
     private void UpdateHeading()

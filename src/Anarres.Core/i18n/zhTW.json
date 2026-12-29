@@ -324,7 +324,17 @@
     },
     "SPELLS_IN_WORLD": {
       "other": "{{what}} 已在 {{database}}.spell_dbc 中。請重新啟動 worldserver 以載入。"
-    }
+    },
+    "LOG_BOOK": "日誌簿",
+    "LOG_BOOK_TIP": "最近開啟的法術和已釘選的法術",
+    "BACK": "上一頁 (Alt+←)",
+    "FORWARD": "下一頁 (Alt+→)",
+    "PIN": "釘選 {{name}}",
+    "UNPIN": "取消釘選 {{name}}",
+    "PINNED": "已釘選",
+    "RECENT": "最近開啟",
+    "CLEAR_RECENT": "清除最近清單",
+    "LOG_BOOK_EMPTY": "尚未開啟任何法術"
   },
   "OPTIONS": {
     "SYSTEM": "系統",

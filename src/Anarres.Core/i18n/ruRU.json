@@ -363,7 +363,17 @@
       "few": "{{what}} теперь в {{database}}.spell_dbc. Перезапустите worldserver, чтобы загрузить.",
       "many": "{{what}} теперь в {{database}}.spell_dbc. Перезапустите worldserver, чтобы загрузить.",
       "other": "{{what}} теперь в {{database}}.spell_dbc. Перезапустите worldserver, чтобы загрузить."
-    }
+    },
+    "LOG_BOOK": "Журнал",
+    "LOG_BOOK_TIP": "Недавно открытые и закреплённые заклинания",
+    "BACK": "Назад (Alt+Влево)",
+    "FORWARD": "Вперёд (Alt+Вправо)",
+    "PIN": "Закрепить {{name}}",
+    "UNPIN": "Открепить {{name}}",
+    "PINNED": "Закреплённые",
+    "RECENT": "Недавно открытые",
+    "CLEAR_RECENT": "Очистить список недавних",
+    "LOG_BOOK_EMPTY": "Заклинания ещё не открывались"
   },
   "OPTIONS": {
     "SYSTEM": "Системная",

@@ -324,7 +324,17 @@
     },
     "SPELLS_IN_WORLD": {
       "other": "{{what}} 已在 {{database}}.spell_dbc 中。请重新启动 worldserver 以加载。"
-    }
+    },
+    "LOG_BOOK": "日志簿",
+    "LOG_BOOK_TIP": "最近打开的法术和已固定的法术",
+    "BACK": "后退 (Alt+←)",
+    "FORWARD": "前进 (Alt+→)",
+    "PIN": "固定 {{name}}",
+    "UNPIN": "取消固定 {{name}}",
+    "PINNED": "已固定",
+    "RECENT": "最近打开",
+    "CLEAR_RECENT": "清空最近列表",
+    "LOG_BOOK_EMPTY": "尚未打开任何法术"
   },
   "OPTIONS": {
     "SYSTEM": "系统",

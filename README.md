@@ -175,6 +175,9 @@ Laid out after Stoneharry's [WoW Spell Editor](https://github.com/stoneharry/WoW
 - A searchable spell list: by ID, name, or `effect:6`, `aura:3`, `family:3`, `trigger:`, `icon:`... Normal rows
   show each spell's icon, ID and rank with a strip in its school's colour, and hovering one shows its tooltip;
   Compact rows fit more on screen (**View > Options > Spell Editor**).
+- Back and forward through the spells you opened, as in a browser: the arrows beside the heading, Alt+Left and
+  Alt+Right, or the mouse's side buttons. **Log book** lists the spells opened lately and the ones you pinned, and
+  keeps them for next time (as in Stoneharry's editor).
 - The chosen spell in tabs: Base, Attributes, Effects, Targets and Requirements, Procs and Interrupts, Talents,
   Items and Reagents, Skill, Visual, 3D, Localisation and All fields.
 - The header shows the icon (with a border in the game's debuff colour for its dispel type), a badge for the

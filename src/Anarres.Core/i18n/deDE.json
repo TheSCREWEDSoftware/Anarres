@@ -337,7 +337,17 @@
     "SPELLS_IN_WORLD": {
       "one": "{{what}} ist in {{database}}.spell_dbc. Starten Sie den worldserver neu, um ihn zu laden.",
       "other": "{{what}} sind in {{database}}.spell_dbc. Starten Sie den worldserver neu, um sie zu laden."
-    }
+    },
+    "LOG_BOOK": "Logbuch",
+    "LOG_BOOK_TIP": "Zuletzt geöffnete und angeheftete Zauber",
+    "BACK": "Zurück (Alt+Links)",
+    "FORWARD": "Vor (Alt+Rechts)",
+    "PIN": "{{name}} anheften",
+    "UNPIN": "{{name}} lösen",
+    "PINNED": "Angeheftet",
+    "RECENT": "Zuletzt geöffnet",
+    "CLEAR_RECENT": "Liste der zuletzt geöffneten leeren",
+    "LOG_BOOK_EMPTY": "Noch keine Zauber geöffnet"
   },
   "OPTIONS": {
     "SYSTEM": "System",

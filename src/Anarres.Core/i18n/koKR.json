@@ -324,7 +324,17 @@
     },
     "SPELLS_IN_WORLD": {
       "other": "{{what}}이(가) {{database}}.spell_dbc에 들어갔습니다. 불러오려면 worldserver를 다시 시작하세요."
-    }
+    },
+    "LOG_BOOK": "기록부",
+    "LOG_BOOK_TIP": "최근에 연 주문과 고정한 주문",
+    "BACK": "뒤로 (Alt+←)",
+    "FORWARD": "앞으로 (Alt+→)",
+    "PIN": "{{name}} 고정",
+    "UNPIN": "{{name}} 고정 해제",
+    "PINNED": "고정됨",
+    "RECENT": "최근에 연 주문",
+    "CLEAR_RECENT": "최근 목록 지우기",
+    "LOG_BOOK_EMPTY": "아직 연 주문이 없습니다"
   },
   "OPTIONS": {
     "SYSTEM": "시스템",

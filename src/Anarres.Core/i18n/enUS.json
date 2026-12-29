@@ -337,7 +337,17 @@
     "SPELLS_IN_WORLD": {
       "one": "{{what}} is in {{database}}.spell_dbc. Restart the worldserver to load it.",
       "other": "{{what}} are in {{database}}.spell_dbc. Restart the worldserver to load them."
-    }
+    },
+    "LOG_BOOK": "Log book",
+    "LOG_BOOK_TIP": "Spells you opened lately and the ones you pinned",
+    "BACK": "Back (Alt+Left)",
+    "FORWARD": "Forward (Alt+Right)",
+    "PIN": "Pin {{name}}",
+    "UNPIN": "Unpin {{name}}",
+    "PINNED": "Pinned",
+    "RECENT": "Opened lately",
+    "CLEAR_RECENT": "Clear the recent list",
+    "LOG_BOOK_EMPTY": "No spells opened yet"
   },
   "OPTIONS": {
     "SYSTEM": "System",

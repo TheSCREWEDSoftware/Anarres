@@ -337,7 +337,17 @@
     "SPELLS_IN_WORLD": {
       "one": "{{what}} est dans {{database}}.spell_dbc. Redémarrez le worldserver pour le charger.",
       "other": "{{what}} sont dans {{database}}.spell_dbc. Redémarrez le worldserver pour les charger."
-    }
+    },
+    "LOG_BOOK": "Journal",
+    "LOG_BOOK_TIP": "Les sorts ouverts récemment et ceux que vous avez épinglés",
+    "BACK": "Précédent (Alt+Gauche)",
+    "FORWARD": "Suivant (Alt+Droite)",
+    "PIN": "Épingler {{name}}",
+    "UNPIN": "Désépingler {{name}}",
+    "PINNED": "Épinglés",
+    "RECENT": "Ouverts récemment",
+    "CLEAR_RECENT": "Vider la liste récente",
+    "LOG_BOOK_EMPTY": "Aucun sort ouvert pour l'instant"
   },
   "OPTIONS": {
     "SYSTEM": "Système",

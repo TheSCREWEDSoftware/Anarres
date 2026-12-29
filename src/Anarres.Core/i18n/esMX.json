@@ -337,7 +337,17 @@
     "SPELLS_IN_WORLD": {
       "one": "{{what}} está en {{database}}.spell_dbc. Reinicia el worldserver para cargarlo.",
       "other": "{{what}} están en {{database}}.spell_dbc. Reinicia el worldserver para cargarlos."
-    }
+    },
+    "LOG_BOOK": "Bitácora",
+    "LOG_BOOK_TIP": "Los hechizos abiertos hace poco y los que fijaste",
+    "BACK": "Atrás (Alt+Izquierda)",
+    "FORWARD": "Adelante (Alt+Derecha)",
+    "PIN": "Fijar {{name}}",
+    "UNPIN": "Soltar {{name}}",
+    "PINNED": "Fijados",
+    "RECENT": "Abiertos hace poco",
+    "CLEAR_RECENT": "Vaciar la lista reciente",
+    "LOG_BOOK_EMPTY": "Aún no se ha abierto ningún hechizo"
   },
   "OPTIONS": {
     "SYSTEM": "Sistema",

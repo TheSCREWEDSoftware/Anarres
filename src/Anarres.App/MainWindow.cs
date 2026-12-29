@@ -945,6 +945,7 @@ public sealed partial class MainWindow : Window
         _options.LastEditor = _content.Content == _tables ? StartEditor.Tables : StartEditor.Spells;
         if (_spells.CurrentSpellId is { } spell)
             _options.LastSpellId = spell;
+        _spells.RememberLogBook(_options);
         if (_options.RememberWindow)
         {
             _options.WindowMaximized = WindowState == WindowState.Maximized;
