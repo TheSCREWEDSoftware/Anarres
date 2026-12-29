@@ -17,7 +17,7 @@
     "REVERT": "Вернуть",
     "REFRESH": "Обновить",
     "NONE": "Нет",
-    "SEPARATOR": ","
+    "SEPARATOR": ", "
   },
   "MENU": {
     "FILE": "_Файл",
@@ -1021,7 +1021,7 @@
     "SHOW_ONLY_ROWS_WHERE": "Показать только строки, где {{name}} = {{raw}}",
     "COPPER": "{{column}} = {{copper}} медн.",
     "SELECTED_ROWS": {
-      "one": "строку",
+      "one": "{{count}} строку",
       "few": "{{count}} строки",
       "many": "{{count}} строк",
       "other": "{{count}} строки"
