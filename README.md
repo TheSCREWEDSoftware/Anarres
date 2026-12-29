@@ -239,6 +239,14 @@ Laid out after Stoneharry's [WoW Spell Editor](https://github.com/stoneharry/WoW
   </tr>
   <tr>
     <td>
+      <img src="docs/screenshots/3d.png" alt="Screenshot: the 3D tab showing Bear Form's bear"><br>
+      The 3D tab: Bear Form's bear, from the client's own files
+    </td>
+    <td>
+    </td>
+  </tr>
+  <tr>
+    <td>
       <img src="docs/screenshots/compact-list.png" alt="Screenshot: the compact spell list"><br>
       The compact spell list
     </td>
@@ -594,6 +602,8 @@ in whatever languages they hold, and column names stay as AzerothCore names them
 
 Every language but English was translated automatically by Claude Opus 5.5 (Anthropic), and the Language page says so
 for each one. Corrections from people who speak them are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+<img src="docs/screenshots/languages.png" alt="Screenshot: the spell editor in each of the nine languages">
 
 - `anarres-cli` follows the same choice. `ANARRES_LANGUAGE`, such as `deDE` or `zhTW`, sets it for one run.
 - The texts are JSON files nested the way Keira3's are, with `{{name}}` where something is filled in. A file put in an
