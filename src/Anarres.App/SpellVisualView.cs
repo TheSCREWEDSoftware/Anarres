@@ -1,5 +1,6 @@
 using System.Globalization;
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -49,13 +50,12 @@ public sealed class SpellVisualView : StackPanel
             return;
         if (_visuals == null)
         {
-            Children.Add(Ui.Hint("Import SpellVisual.dbc and SpellVisualKit.dbc (and SpellVisualEffectName.dbc " +
-                                 "for effect names) to edit how spells look."));
+            Children.Add(Ui.Hint(Tr.T("VISUAL.IMPORT_SPELLVISUAL_DBC_SPELLVISUALKIT")));
             return;
         }
 
-        ComboBox slot = new ComboBox { ItemsSource = new[] { "Visual 1 (SpellVisualID_1)",
-                                                            "Visual 2 (SpellVisualID_2)" },
+        ComboBox slot = new ComboBox { ItemsSource = new[] { Tr.T("VISUAL.VISUAL_1"),
+                                                            Tr.T("VISUAL.VISUAL_2") },
                                        SelectedIndex = _slot, Width = 260 };
         slot.SelectionChanged += (_, _) =>
         {
@@ -65,16 +65,16 @@ public sealed class SpellVisualView : StackPanel
         int spellColumn = _spells.Definition.IndexOf(VisualColumns[_slot]);
         uint visualId = _spells.GetUInt(spellRow, spellColumn);
         int visualRow = visualId == 0 ? -1 : _visuals.FindRow(visualId);
-        Button copy = Ui.Button(visualRow >= 0 ? "Make an own copy for this spell" : "New visual",
+        Button copy = Ui.Button(visualRow >= 0 ? Tr.T("VISUAL.MAKE_OWN_COPY_SPELL") : Tr.T("VISUAL.NEW_VISUAL"),
                                 () => CopyVisual(spellColumn, visualRow));
-        ToolTip.SetTip(copy, "Other spells may share this visual; a copy with a new ID changes only this spell");
+        ToolTip.SetTip(copy, Tr.T("VISUAL.OTHER_SPELLS_MAY_SHARE"));
         Children.Add(Ui.Horizontal(slot, copy));
         Children.Add(Ui.Hint(UsedBy(spellColumn, visualId)));
 
         if (visualRow < 0)
         {
-            Children.Add(Ui.Hint(visualId == 0 ? "This spell has no visual in this slot."
-                                               : "Visual " + visualId + " isn't in SpellVisual.dbc."));
+            Children.Add(Ui.Hint(visualId == 0 ? Tr.T("VISUAL.SPELL_HAS_NO_VISUAL")
+                                               : Tr.T("VISUAL.VISUAL_ISN_SPELLVISUAL_DBC", ("visualId", visualId))));
             return;
         }
 
@@ -102,17 +102,19 @@ public sealed class SpellVisualView : StackPanel
         }
 
         visual.Bind(_visuals, visualRow);
-        Children.Add(Ui.Group("Kits (what plays at each stage of the cast)", kits));
-        Children.Add(Ui.Group("SpellVisual " + visualId.ToString(CultureInfo.InvariantCulture), fields));
+        Children.Add(Ui.Group(Tr.T("VISUAL.KITS_WHAT_PLAYS_EACH"), kits));
+        Children.Add(Ui.Group(Tr.T("VISUAL.SPELLVISUAL", ("visualId", visualId.ToString(CultureInfo.InvariantCulture))),
+                              fields));
     }
 
     private Control KitPanel(string column, CellField field, int visualRow, uint kitId)
     {
         int kitRow = kitId == 0 || _kits == null ? -1 : _kits.FindRow(kitId);
-        string state = kitId == 0 ? "none" : kitRow < 0 ? "not in SpellVisualKit.dbc" : "kit " + kitId;
-        Button copy = Ui.Button("Own copy", () => CopyKit(column, visualRow, kitRow));
+        string state = kitId == 0 ? Tr.T("VISUAL.KIT_NONE")
+                       : kitRow < 0 ? Tr.T("VISUAL.KIT_NOT_IN_DBC") : Tr.T("VISUAL.KIT_ID", ("id", kitId));
+        Button copy = Ui.Button(Tr.T("VISUAL.OWN_COPY"), () => CopyKit(column, visualRow, kitRow));
         copy.IsEnabled = kitRow >= 0;
-        ToolTip.SetTip(copy, "Copy the kit to a new ID and use the copy here, so other visuals keep theirs");
+        ToolTip.SetTip(copy, Tr.T("VISUAL.COPY_KIT_NEW_ID"));
         StackPanel header = Ui.Row(column, field.Box, copy, new TextBlock { Text = state, Classes = { "label" } });
         if (_visuals != null)
             Ui.Documented(header, _visuals.Definition.File, column);
@@ -143,10 +145,10 @@ public sealed class SpellVisualView : StackPanel
     private string EffectName(uint id)
     {
         if (id == 0)
-            return "None";
+            return Tr.T("COMMON.NONE");
         int row = _effects?.FindRow(id) ?? -1;
         if (row < 0)
-            return "Not in SpellVisualEffectName.dbc";
+            return Tr.T("VISUAL.NOT_SPELLVISUALEFFECTNAME_DBC");
         int file = _effects!.Definition.IndexOf("FileName");
         int name = _effects.Definition.IndexOf("Name");
         return (name >= 0 ? _effects.GetString(row, name) + "  " : string.Empty) +
@@ -164,8 +166,8 @@ public sealed class SpellVisualView : StackPanel
                 ++count;
         }
 
-        return count <= 1 ? "Only this spell uses this visual."
-                          : count + " spells use this visual; changes here show on all of them.";
+        return count <= 1 ? Tr.T("VISUAL.ONLY_THIS_SPELL")
+                          : Tr.Count("VISUAL.SPELLS_SHARE", count);
     }
 
     private void CopyVisual(int spellColumn, int visualRow)

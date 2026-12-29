@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 using Avalonia;
 using Avalonia.Controls;
@@ -73,10 +74,10 @@ public sealed class ThemePreview : Border
         {
             BorderBrush = Brush(theme, ThemeColours.ACCENT),
             BorderThickness = new Thickness(0, 0, 0, 2),
-            Child = Text(theme, "Base", ThemeColours.TEXT, TEXT, FontWeight.SemiBold)
+            Child = Text(theme, Tr.T("PREVIEW.BASE"), ThemeColours.TEXT, TEXT, FontWeight.SemiBold)
         });
-        tabs.Children.Add(Text(theme, "Effects", ThemeColours.MUTED_TEXT, TEXT, FontWeight.Normal));
-        tabs.Children.Add(Text(theme, "Visual", ThemeColours.MUTED_TEXT, TEXT, FontWeight.Normal));
+        tabs.Children.Add(Text(theme, Tr.T("PREVIEW.EFFECTS"), ThemeColours.MUTED_TEXT, TEXT, FontWeight.Normal));
+        tabs.Children.Add(Text(theme, Tr.T("PREVIEW.VISUAL"), ThemeColours.MUTED_TEXT, TEXT, FontWeight.Normal));
         heading.Children.Add(tabs);
         DockPanel.SetDock(heading, Dock.Top);
         content.Children.Add(heading);
@@ -88,15 +89,17 @@ public sealed class ThemePreview : Border
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 6, 0, 0)
         };
-        buttons.Children.Add(Text(theme, "Unsaved changes", ThemeColours.WARNING, SMALL_TEXT, FontWeight.Normal));
-        buttons.Children.Add(PretendButton(theme, "Revert", ThemeColours.RAISED, ThemeColours.TEXT, true));
-        buttons.Children.Add(PretendButton(theme, "Save", ThemeColours.ACCENT, ThemeColours.ACCENT_TEXT, false));
+        buttons.Children.Add(Text(theme, Tr.T("PREVIEW.UNSAVED_CHANGES"), ThemeColours.WARNING, SMALL_TEXT,
+                                  FontWeight.Normal));
+        buttons.Children.Add(PretendButton(theme, Tr.T("COMMON.REVERT"), ThemeColours.RAISED, ThemeColours.TEXT, true));
+        buttons.Children.Add(PretendButton(theme, Tr.T("COMMON.SAVE"), ThemeColours.ACCENT, ThemeColours.ACCENT_TEXT,
+                                           false));
         DockPanel.SetDock(buttons, Dock.Bottom);
         content.Children.Add(buttons);
 
         StackPanel fields = new StackPanel { Margin = new Thickness(0, 6, 0, 0), Spacing = 3 };
-        fields.Children.Add(Field(theme, "Name", "Frostbolt"));
-        fields.Children.Add(Field(theme, "Cast time", "3 sec"));
+        fields.Children.Add(Field(theme, Tr.T("COMMON.NAME"), "Frostbolt"));
+        fields.Children.Add(Field(theme, Tr.T("PREVIEW.CAST_TIME"), "3 sec"));
         content.Children.Add(fields);
         card.Child = content;
         window.Children.Add(card);

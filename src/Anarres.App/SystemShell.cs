@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using Anarres.Core.Localization;
 
 namespace Anarres.App;
 
@@ -32,7 +33,7 @@ public static class SystemShell
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || (uri.Scheme != Uri.UriSchemeHttps &&
                                                                     uri.Scheme != Uri.UriSchemeHttp))
-            return "Not a web address: " + url;
+            return Tr.T("SHELL.NOT_WEB_ADDRESS", ("url", url));
         try
         {
             Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose();

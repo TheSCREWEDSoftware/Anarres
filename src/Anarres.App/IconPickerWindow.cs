@@ -1,5 +1,6 @@
 using System.Globalization;
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
@@ -16,12 +17,12 @@ public sealed class IconPickerWindow : Window
     private const double ICON_SIZE = 36;
 
     private readonly ListBox _list = new ListBox();
-    private readonly TextBox _filter = Ui.Clearable(new TextBox { Watermark = "Filter by ID or texture name" });
+    private readonly TextBox _filter = Ui.Clearable(new TextBox { Watermark = Tr.T("ICONS.FILTER_ID_TEXTURE_NAME") });
     private readonly List<IconItem> _all;
 
     public IconPickerWindow(IconImages images, uint current)
     {
-        Title = "Pick an icon";
+        Title = Tr.T("ICONS.PICK_ICON");
         Width = 620;
         Height = 720;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -55,8 +56,8 @@ public sealed class IconPickerWindow : Window
         };
         _list.DoubleTapped += (_, _) => Choose();
 
-        Button ok = new Button { Content = "Use icon", IsDefault = true, Classes = { "accent" } };
-        Button cancel = new Button { Content = "Cancel", IsCancel = true };
+        Button ok = new Button { Content = Tr.T("ICONS.USE_ICON"), IsDefault = true, Classes = { "accent" } };
+        Button cancel = new Button { Content = Tr.T("COMMON.CANCEL"), IsCancel = true };
         ok.Click += (_, _) => Choose();
         cancel.Click += (_, _) => Close(null);
         StackPanel buttons = Ui.Horizontal(cancel, ok);
@@ -65,8 +66,8 @@ public sealed class IconPickerWindow : Window
         _filter.Margin = new Thickness(16, 16, 16, 8);
 
         TextBlock hint = Ui.Hint(images.Library.IsAvailable
-                                     ? "Double-click an icon to use it."
-                                     : "Set the WoW Data folder in Project settings to see the pictures.");
+                                     ? Tr.T("ICONS.DOUBLE_CLICK_ICON_USE")
+                                     : Tr.T("ICONS.SET_WOW_DATA_FOLDER"));
         hint.Margin = new Thickness(16, 0, 16, 8);
         DockPanel root = new DockPanel();
         DockPanel.SetDock(_filter, Dock.Top);

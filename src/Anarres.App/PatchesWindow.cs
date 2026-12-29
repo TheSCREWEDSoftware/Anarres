@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Anarres.Core.Mpq;
 using Anarres.Core.Settings;
 using Avalonia;
@@ -17,11 +18,11 @@ public sealed class PatchesWindow : Window
     public PatchesWindow(ProjectSettings settings)
     {
         _settings = settings;
-        Title = "Client patches";
+        Title = Tr.T("PATCHES.CLIENT_PATCHES");
         Width = 900;
         Height = 660;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Button close = new Button { Content = "Close", IsCancel = true, IsDefault = true };
+        Button close = new Button { Content = Tr.T("COMMON.CLOSE"), IsCancel = true, IsDefault = true };
         close.Click += (_, _) => Close();
         StackPanel buttons = Ui.Horizontal(close);
         buttons.HorizontalAlignment = HorizontalAlignment.Right;
@@ -42,11 +43,11 @@ public sealed class PatchesWindow : Window
         string data = _settings.ClientData();
         if (data.Length == 0 || !Directory.Exists(data))
         {
-            _summary.Text = "Set the WoW client folder in Project settings to see its patches.";
+            _summary.Text = Tr.T("PATCHES.SET_WOW_CLIENT_FOLDER");
             return;
         }
 
-        _summary.Text = "Reading the client's archives...";
+        _summary.Text = Tr.T("PATCHES.READING_CLIENT_ARCHIVES");
         List<PatchArchive> archives;
         try
         {
@@ -54,27 +55,25 @@ public sealed class PatchesWindow : Window
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException)
         {
-            _summary.Text = "The client's archives couldn't be read: " + exception.Message;
+            _summary.Text = Tr.T("PATCHES.CLIENT_ARCHIVES_COULDN_READ", ("reason", exception.Message));
             return;
         }
 
         List<string> hidden = ClientPatches.Hidden(archives);
         bool hasOurs = archives.Any(archive => archive.IsOurs);
-        _summary.Text = "The client reads these in order, top to bottom; for each .dbc file, the last archive " +
-                        "with it wins.\n" +
-                        (!hasOurs ? "Your patch (" + Path.GetFileName(_settings.PatchPath()) + ") isn't there yet; " +
-                                    "Apply builds it."
-                         : hidden.Count == 0 ? "Nothing hides your patch."
-                         : "A later archive hides " + hidden.Count + " of your patch's files: " +
-                           string.Join(", ", hidden.Take(10)) + ". Pick a later patch name in Project settings.");
+        _summary.Text = Tr.T("PATCHES.ORDER") + "\n" +
+                        (!hasOurs ? Tr.T("PATCHES.NOT_BUILT", ("patch", Path.GetFileName(_settings.PatchPath())))
+                         : hidden.Count == 0 ? Tr.T("PATCHES.NOTHING_HIDES")
+                         : Tr.Count("PATCHES.HIDDEN", hidden.Count, ("files", Words.List(hidden.Take(10)))));
         _list.Children.Clear();
         foreach (PatchArchive archive in archives)
         {
             string title = Path.GetRelativePath(data, archive.Path) +
-                           (archive.IsOurs ? "   (your patch)" : string.Empty);
+                           (archive.IsOurs ? "   " + Tr.T("PATCHES.YOUR_PATCH") : string.Empty);
             string files = archive.DbcFiles.Count == 0
-                               ? "No .dbc files."
-                               : archive.DbcFiles.Count + " .dbc files, " + archive.Wins.Count + " used from here" +
+                               ? Tr.T("PATCHES.NO_DBC_FILES")
+                               : Tr.Count("PATCHES.DBC_FILES", archive.DbcFiles.Count) + ", " +
+                                 Tr.Count("PATCHES.USED_FROM_HERE", archive.Wins.Count) +
                                  (archive.Wins.Count > 0 ? ": " + string.Join(", ", archive.Wins.Take(12)) +
                                                            (archive.Wins.Count > 12 ? "..." : string.Empty)
                                                          : string.Empty);

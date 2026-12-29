@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 using Avalonia;
 using Avalonia.Controls;
@@ -19,7 +20,8 @@ public sealed class ThemeEditorWindow : Window
     private readonly Theme _theme;
     private readonly ThemeStore _store;
     private readonly Theme? _original;
-    private readonly ComboBox _base = new ComboBox { ItemsSource = new[] { "Dark", "Light" }, Width = 140 };
+    private readonly ComboBox _base = new ComboBox { ItemsSource = new[] { Tr.T("THEME_EDITOR.DARK"),
+                                                                          Tr.T("THEME_EDITOR.LIGHT") }, Width = 140 };
     private readonly Dictionary<string, (TextBox Value, Border Swatch)> _rows =
         new Dictionary<string, (TextBox Value, Border Swatch)>();
     private readonly TextBlock _problem = new TextBlock
@@ -35,7 +37,7 @@ public sealed class ThemeEditorWindow : Window
         _theme = theme;
         _store = store;
         _original = ThemeStore.Original(theme.Name);
-        Title = "Editing theme: " + theme.Name;
+        Title = Tr.T("THEME_EDITOR.EDITING_THEME", ("theme", theme.Name));
         Width = WINDOW_WIDTH;
         Height = WINDOW_HEIGHT;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -46,10 +48,10 @@ public sealed class ThemeEditorWindow : Window
         foreach (ThemeColour colour in ThemeColours.All)
             list.Children.Add(Row(colour));
 
-        Button reset = new Button { Content = "Restore defaults" };
+        Button reset = new Button { Content = Tr.T("THEME_EDITOR.RESTORE_DEFAULTS") };
         ToolTip.SetTip(reset, _original != null
-                                  ? "Every colour back to how " + theme.Name + " comes with Anarres"
-                                  : "Every colour back to the Dark or Light default chosen above");
+                                  ? Tr.T("THEME_EDITOR.EVERY_COLOUR_BACK_HOW", ("theme", theme.Name))
+                                  : Tr.T("THEME_EDITOR.EVERY_COLOUR_BACK_DARK"));
         reset.Click += (_, _) =>
         {
             if (_original != null)
@@ -61,22 +63,23 @@ public sealed class ThemeEditorWindow : Window
 
         TextBlock heading = new TextBlock
         {
-            Text = "Editing " + (about ?? theme.Name) + "." +
-                   (_original != null ? " Saving keeps your version; Restore defaults brings back the original." : ""),
+            Text = Tr.T("THEME_EDITOR.EDITING", ("theme", about ?? theme.Name)) +
+                   (_original != null ? " " + Tr.T("THEME_EDITOR.KEEPS_YOURS") : ""),
             TextWrapping = TextWrapping.Wrap,
             FontWeight = FontWeight.SemiBold,
             Margin = new Thickness(0, 0, 0, 10)
         };
         DockPanel top = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
         StackPanel baseRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        baseRow.Children.Add(new TextBlock { Text = "Based on", VerticalAlignment = VerticalAlignment.Center });
+        baseRow.Children.Add(new TextBlock { Text = Tr.T("THEME_EDITOR.BASED_ON"),
+                                            VerticalAlignment = VerticalAlignment.Center });
         baseRow.Children.Add(_base);
         DockPanel.SetDock(reset, Dock.Right);
         top.Children.Add(reset);
         top.Children.Add(baseRow);
 
-        Button save = new Button { Content = "Save", IsDefault = true, Classes = { "accent" } };
-        Button cancel = new Button { Content = "Cancel", IsCancel = true };
+        Button save = new Button { Content = Tr.T("COMMON.SAVE"), IsDefault = true, Classes = { "accent" } };
+        Button cancel = new Button { Content = Tr.T("COMMON.CANCEL"), IsCancel = true };
         save.Click += (_, _) => Save();
         cancel.Click += (_, _) => Close(false);
         StackPanel buttons = new StackPanel
@@ -145,7 +148,7 @@ public sealed class ThemeEditorWindow : Window
                                    .Select(row => row.Key).ToList();
         if (broken.Count > 0)
         {
-            _problem.Text = "These aren't colours (use #RRGGBB or #AARRGGBB): " + string.Join(", ", broken);
+            _problem.Text = Tr.T("THEME_EDITOR.THESE_AREN_COLOURS_USE", ("colours", string.Join(", ", broken)));
             _problem.IsVisible = true;
             return;
         }
@@ -167,7 +170,7 @@ public sealed class ThemeEditorWindow : Window
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _problem.Text = "Couldn't save the theme: " + exception.Message;
+            _problem.Text = Tr.T("THEME_EDITOR.COULDN_SAVE_THEME", ("reason", exception.Message));
             _problem.IsVisible = true;
         }
     }

@@ -1,5 +1,6 @@
 using Anarres.Core.Dbc;
 using Anarres.Core.Export;
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 using Anarres.Core.Spells;
 using Anarres.Core.Storage;
@@ -41,8 +42,8 @@ public sealed class MainWindow : Window
     private readonly TextBlock _windowTitle = new TextBlock { Text = "Anarres", Classes = { "windowTitle" },
                                                               VerticalAlignment = VerticalAlignment.Center };
     // The editor switch: a label each side of a light switch whose knob sits on the open editor's side
-    private readonly Button _spellTab = new Button { Content = "Spell Editor", Classes = { "subtle" } };
-    private readonly Button _tableTab = new Button { Content = "DBC Editor", Classes = { "subtle" } };
+    private readonly Button _spellTab = new Button { Content = Tr.T("MAIN.SPELL_EDITOR"), Classes = { "subtle" } };
+    private readonly Button _tableTab = new Button { Content = Tr.T("MAIN.DBC_EDITOR"), Classes = { "subtle" } };
     private readonly Border _switchKnob = new Border
     {
         Width = SWITCH_KNOB,
@@ -180,7 +181,8 @@ public sealed class MainWindow : Window
 
     public void ShowError(Exception exception, string? log)
     {
-        SetStatus("Something went wrong: " + exception.Message + (log != null ? " (details in " + log + ")" : ""));
+        SetStatus(log != null ? Tr.T("MAIN.WENT_WRONG_DETAILS", ("reason", exception.Message), ("log", log))
+                              : Tr.T("MAIN.WENT_WRONG", ("reason", exception.Message)));
     }
 
     // Opens the store, asking for the MySQL password when it isn't remembered; false when it can't be opened
@@ -191,8 +193,9 @@ public sealed class MainWindow : Window
         ProjectSettings settings = _session.Settings;
         if (settings.Store == StoreKind.MySql && !settings.RememberMySqlPassword && _session.MySqlPassword == null)
         {
-            string? password = await Dialogs.PromptAsync(this, "MySQL password", "Password for " + settings.MySqlUser +
-                                                         " on " + settings.MySqlHost + ":", password: true);
+            string? password = await Dialogs.PromptAsync(this, Tr.T("MAIN.MYSQL_PASSWORD"),
+                                                         Tr.T("MAIN.PASSWORD", ("user", settings.MySqlUser),
+                                                              ("host", settings.MySqlHost)), password: true);
             if (password == null)
                 return false;
             _session.MySqlPassword = password;
@@ -219,9 +222,9 @@ public sealed class MainWindow : Window
                                               UnauthorizedAccessException or System.Data.Common.DbException)
         {
             _session.MySqlPassword = null;
-            SetStatus("The project couldn't be opened: " + exception.Message);
-            await Dialogs.MessageAsync(this, "Project not opened", "The project couldn't be opened: " +
-                                                                   exception.Message + "\n\nCheck Project settings.");
+            SetStatus(Tr.T("MAIN.PROJECT_COULDN_OPENED", ("exception", exception.Message)));
+            await Dialogs.MessageAsync(this, Tr.T("MAIN.PROJECT_NOT_OPENED"),
+                                       Tr.T("MAIN.PROJECT_COULDN_OPENED_CHECK", ("exception", exception.Message)));
             return false;
         }
     }
@@ -244,7 +247,7 @@ public sealed class MainWindow : Window
         {
             PerfLog.Stop();
             item.IsChecked = false;
-            SetStatus("Stopped the performance log (" + PerfLog.DefaultPath + ").");
+            SetStatus(Tr.T("MAIN.STOPPED_PERFORMANCE_LOG", ("defaultPath", PerfLog.DefaultPath)));
             return;
         }
 
@@ -260,12 +263,12 @@ public sealed class MainWindow : Window
                 ("Screen scale", RenderScaling.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))
             });
             item.IsChecked = true;
-            SetStatus("Writing a performance log to " + PerfLog.DefaultPath + "; open the 3D view and use it.");
+            SetStatus(Tr.T("MAIN.WRITING_PERFORMANCE_LOG_OPEN", ("defaultPath", PerfLog.DefaultPath)));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             item.IsChecked = false;
-            SetStatus("The performance log couldn't be started: " + exception.Message);
+            SetStatus(Tr.T("MAIN.PERFORMANCE_LOG_COULDN_STARTED", ("exception", exception.Message)));
         }
     }
 
@@ -273,10 +276,11 @@ public sealed class MainWindow : Window
     private Control CaptionButtons()
     {
         Shape maximiseGlyph = new Shape { Data = Geometry.Parse(MAXIMISE_GLYPH) };
-        Button minimise = CaptionButton(new Shape { Data = Geometry.Parse("M0,5.5 H10") }, "Minimise",
+        Button minimise = CaptionButton(new Shape { Data = Geometry.Parse("M0,5.5 H10") }, Tr.T("MAIN.MINIMISE"),
                                         () => WindowState = WindowState.Minimized);
-        Button maximise = CaptionButton(maximiseGlyph, "Maximise", ToggleMaximised);
-        Button close = CaptionButton(new Shape { Data = Geometry.Parse("M0,0 L10,10 M10,0 L0,10") }, "Close", Close);
+        Button maximise = CaptionButton(maximiseGlyph, Tr.T("MAIN.MAXIMISE"), ToggleMaximised);
+        Button close = CaptionButton(new Shape { Data = Geometry.Parse("M0,0 L10,10 M10,0 L0,10") },
+                                     Tr.T("COMMON.CLOSE"), Close);
         close.Classes.Add("close");
         PropertyChanged += (_, change) =>
         {
@@ -284,7 +288,7 @@ public sealed class MainWindow : Window
                 return;
             bool maximised = WindowState == WindowState.Maximized;
             maximiseGlyph.Data = Geometry.Parse(maximised ? RESTORE_GLYPH : MAXIMISE_GLYPH);
-            ToolTip.SetTip(maximise, maximised ? "Restore" : "Maximise");
+            ToolTip.SetTip(maximise, maximised ? Tr.T("MAIN.RESTORE") : Tr.T("MAIN.MAXIMISE"));
         };
         StackPanel buttons = Ui.Horizontal(minimise, maximise, close);
         buttons.Spacing = 0;
@@ -333,13 +337,13 @@ public sealed class MainWindow : Window
 
         Menu menu = new Menu { VerticalAlignment = VerticalAlignment.Center };
         MenuItem file = new MenuItem { Header = "_File" };
-        file.Items.Add(Item("_Project settings...", OpenSettingsAsync));
+        file.Items.Add(Item(Tr.T("MAIN.PROJECT_SETTINGS"), OpenSettingsAsync));
         file.Items.Add(Item("_Import...", OpenImportAsync));
-        file.Items.Add(Item("_Export and deploy...", OpenExportAsync));
-        file.Items.Add(Item("_Apply to server and client", ApplyAsync, "F6"));
+        file.Items.Add(Item(Tr.T("MAIN.EXPORT_DEPLOY"), OpenExportAsync));
+        file.Items.Add(Item(Tr.T("MAIN.APPLY_SERVER_CLIENT"), ApplyAsync, "F6"));
         file.Items.Add(new Separator());
         file.Items.Add(Item("_Save", SaveCurrentAsync, "Ctrl+S"));
-        file.Items.Add(Item("Save _all", SaveAllAsync));
+        file.Items.Add(Item(Tr.T("MAIN.SAVE_ALL"), SaveAllAsync));
         file.Items.Add(new Separator());
         file.Items.Add(Item("E_xit", () =>
         {
@@ -353,49 +357,49 @@ public sealed class MainWindow : Window
         MenuItem tools = new MenuItem { Header = "_Tools" };
         tools.Items.Add(Item("_Setup...", () => RunSetupAsync(reload: true)));
         tools.Items.Add(new Separator());
-        tools.Items.Add(Item("Open the project in the _SQL tool", OpenInSqlToolAsync));
-        tools.Items.Add(Item("Build _patch MPQ from .dbc files...", BuildPatchFromFilesAsync));
-        tools.Items.Add(Item("_Model viewer...", () => new ModelWindow(_session).ShowDialog(this)));
-        tools.Items.Add(Item("_Table links...",
+        tools.Items.Add(Item(Tr.T("MAIN.OPEN_PROJECT_SQL_TOOL"), OpenInSqlToolAsync));
+        tools.Items.Add(Item(Tr.T("MAIN.BUILD_PATCH_MPQ_DBC"), BuildPatchFromFilesAsync));
+        tools.Items.Add(Item(Tr.T("MAIN.MODEL_VIEWER"), () => new ModelWindow(_session).ShowDialog(this)));
+        tools.Items.Add(Item(Tr.T("MAIN.TABLE_LINKS"),
                              () => new TableLinksWindow(this, _session.Definitions, _options).ShowDialog(this)));
-        tools.Items.Add(Item("_Compare two .dbc files...", CompareFilesAsync));
-        tools.Items.Add(Item("Write a changes _report...", ChangesReportAsync));
-        tools.Items.Add(Item("Client _patches...", ShowPatchesAsync));
-        tools.Items.Add(Item("_Open the export folder", () =>
+        tools.Items.Add(Item(Tr.T("MAIN.COMPARE_TWO_DBC_FILES"), CompareFilesAsync));
+        tools.Items.Add(Item(Tr.T("MAIN.WRITE_CHANGES_REPORT"), ChangesReportAsync));
+        tools.Items.Add(Item(Tr.T("MAIN.CLIENT_PATCHES"), ShowPatchesAsync));
+        tools.Items.Add(Item(Tr.T("MAIN.OPEN_EXPORT_FOLDER"), () =>
         {
             SystemShell.Open(_session.Settings.ExportFolder);
             return Task.CompletedTask;
         }));
         MenuItem view = new MenuItem { Header = "_View" };
-        view.Items.Add(Item("_Options...", () => OpenOptionsAsync(OptionsWindow.APPEARANCE), "Ctrl+OemComma"));
+        view.Items.Add(Item("_Options...", () => OpenOptionsAsync(OptionsWindow.Appearance), "Ctrl+OemComma"));
         view.Items.Add(new Separator());
         view.Items.Add(Item("_Dark", () => SetLookAsync(ThemeLook.Dark)));
         view.Items.Add(Item("_Light", () => SetLookAsync(ThemeLook.Light)));
         view.Items.Add(Item("_System", () => SetLookAsync(ThemeLook.System)));
         view.Items.Add(new Separator());
-        MenuItem perf = new MenuItem { Header = "Write a _performance log", ToggleType = MenuItemToggleType.CheckBox };
+        MenuItem perf = new MenuItem { Header = Tr.T("MAIN.WRITE_PERFORMANCE_LOG"),
+                                      ToggleType = MenuItemToggleType.CheckBox };
         perf.Click += (_, _) => TogglePerfLog(perf);
         view.Items.Add(perf);
         MenuItem help = new MenuItem { Header = "_Help" };
-        help.Items.Add(Item("_Anarres on GitHub", () =>
+        help.Items.Add(Item(Tr.T("MAIN.ANARRES_GITHUB"), () =>
         {
             SystemShell.OpenUrl(AboutWindow.REPOSITORY);
             return Task.CompletedTask;
         }));
-        help.Items.Add(Item("_About Anarres", () => new AboutWindow().ShowDialog(this)));
+        help.Items.Add(Item(Tr.T("MAIN.ABOUT_ANARRES"), () => new AboutWindow().ShowDialog(this)));
         menu.Items.Add(file);
         menu.Items.Add(edit);
         menu.Items.Add(view);
         menu.Items.Add(tools);
         menu.Items.Add(help);
 
-        Button import = Ui.AsyncButton("Import", OpenImportAsync);
-        Button export = Ui.AsyncButton("Export", OpenExportAsync);
-        Button apply = Ui.AsyncButton("Apply", ApplyAsync, accent: true);
-        ToolTip.SetTip(apply, "Save, then put the changes in place: the server's dbc folder, the client patch and, " +
-                              "as set in Project settings, acore_world");
-        ToolTip.SetTip(import, "Bring .dbc files into the project from a folder or the client's MPQs");
-        ToolTip.SetTip(export, "Write .dbc files, copy them to the server and build the client patch MPQ");
+        Button import = Ui.AsyncButton(Tr.T("MAIN.IMPORT"), OpenImportAsync);
+        Button export = Ui.AsyncButton(Tr.T("MAIN.EXPORT"), OpenExportAsync);
+        Button apply = Ui.AsyncButton(Tr.T("COMMON.APPLY"), ApplyAsync, accent: true);
+        ToolTip.SetTip(apply, Tr.T("MAIN.SAVE_PUT_CHANGES_PLACE"));
+        ToolTip.SetTip(import, Tr.T("MAIN.BRING_DBC_FILES_PROJECT"));
+        ToolTip.SetTip(export, Tr.T("MAIN.WRITE_DBC_FILES_COPY"));
         // Spell Editor ( o  ) DBC Editor: click either name, or the switch to flip it
         Ui.Themed(_switchKnob, Border.BackgroundProperty, ThemeColours.ACCENT_TEXT);
         Border track = Ui.Themed(new Border
@@ -407,7 +411,7 @@ public sealed class MainWindow : Window
             Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
             Child = _switchKnob
         }, Border.BackgroundProperty, ThemeColours.ACCENT);
-        ToolTip.SetTip(track, "Switch between the Spell Editor and the DBC Editor");
+        ToolTip.SetTip(track, Tr.T("MAIN.SWITCH_BETWEEN_SPELL_EDITOR"));
         track.PointerPressed += async (_, _) =>
         {
             if (_content.Content == _spells)
@@ -472,7 +476,8 @@ public sealed class MainWindow : Window
     private void UpdateStatus()
     {
         List<string> modified = _session.ModifiedTables.Select(table => table.Definition.File).ToList();
-        _store.Text = _session.Description + (modified.Count > 0 ? "  -  unsaved: " + string.Join(", ", modified)
+        _store.Text = _session.Description + (modified.Count > 0 ? Tr.T("MAIN.UNSAVED",
+                                                                        ("modified", string.Join(", ", modified)))
                                                                  : string.Empty);
         Ui.Themed(_store, TextBlock.ForegroundProperty,
                   modified.Count > 0 ? ThemeColours.WARNING : ThemeColours.MUTED_TEXT);
@@ -551,12 +556,13 @@ public sealed class MainWindow : Window
         try
         {
             await _session.SaveAllAsync();
-            SetStatus("Saved every changed table.");
+            SetStatus(Tr.T("MAIN.SAVED_EVERY_CHANGED_TABLE"));
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or
                                               System.Data.Common.DbException)
         {
-            await Dialogs.MessageAsync(this, "Not saved", "Saving failed: " + exception.Message);
+            await Dialogs.MessageAsync(this, Tr.T("MAIN.NOT_SAVED"),
+                                       Tr.T("MAIN.SAVING_FAILED", ("exception", exception.Message)));
         }
     }
 
@@ -631,20 +637,17 @@ public sealed class MainWindow : Window
         ProjectSettings settings = _session.Settings;
         List<string> plan = new List<string>();
         if (settings.ApplyToServer && settings.ServerDbc().Length > 0)
-            plan.Add("copy them to " + settings.ServerDbc() + (settings.ApplyBackupServer
-                                                                  ? ", keeping the server's own copies once"
-                                                                  : string.Empty));
+            plan.Add(settings.ApplyBackupServer ? Tr.T("MAIN.PLAN_COPY_KEEPING", ("folder", settings.ServerDbc()))
+                                                : Tr.T("MAIN.PLAN_COPY", ("folder", settings.ServerDbc())));
         if (settings.ApplyPatch && settings.ClientData().Length > 0)
-            plan.Add("build " + settings.PatchPath());
+            plan.Add(Tr.T("MAIN.PLAN_BUILD", ("patch", settings.PatchPath())));
         if (settings.ApplyClearClientCache && settings.ClientData().Length > 0)
-            plan.Add("empty " + settings.ClientCache());
+            plan.Add(Tr.T("MAIN.PLAN_EMPTY", ("cache", settings.ClientCache())));
         if (settings.ApplyWorldDatabase)
-            plan.Add("put changed rows in " + settings.WorldDatabase + " on " + settings.WorldHost);
+            plan.Add(Tr.T("MAIN.PLAN_WORLD", ("database", settings.WorldDatabase), ("host", settings.WorldHost)));
         if (plan.Count == 0)
         {
-            await Dialogs.MessageAsync(this, "Apply", "Apply has nothing to do yet. Set the server data folder " +
-                                                      "and the WoW client folder, and choose the steps, in File > " +
-                                                      "Project settings.");
+            await Dialogs.MessageAsync(this, Tr.T("COMMON.APPLY"), Tr.T("MAIN.APPLY_HAS_NOTHING_DO"));
             return;
         }
 
@@ -652,35 +655,38 @@ public sealed class MainWindow : Window
         List<string> files;
         if (settings.ExportEditedOnly)
         {
-            SetStatus("Finding the edited tables...");
+            SetStatus(Tr.T("MAIN.FINDING_EDITED_TABLES"));
             IDbcStore edited = await _session.StoreAsync();
             files = await Task.Run(() => Deployment.EditedFilesAsync(edited, settings, _session.Definitions,
                                                                      unsaved));
             SetStatus(string.Empty);
             if (files.Count == 0)
             {
-                await Dialogs.MessageAsync(this, "Apply", "No table has been edited since it was imported, so " +
-                                                          "there's nothing to apply.");
+                await Dialogs.MessageAsync(this, Tr.T("COMMON.APPLY"), Tr.T("MAIN.NO_TABLE_HAS_BEEN"));
                 return;
             }
         }
         else
             files = settings.ExportTables.Count > 0 ? settings.ExportTables : new List<string> { SpellRecord.FILE };
-        string message = (unsaved.Count > 0 ? "Save " + string.Join(", ", unsaved) + ", then write " : "Write ") +
-                         string.Join(", ", files) + ", and " + string.Join("; ", plan) + ".";
+        string message = unsaved.Count > 0
+                             ? Tr.T("MAIN.PLAN_SAVE_THEN", ("unsaved", string.Join(", ", unsaved)),
+                                    ("files", string.Join(", ", files)), ("plan", string.Join("; ", plan)))
+                             : Tr.T("MAIN.PLAN_WRITE", ("files", string.Join(", ", files)),
+                                    ("plan", string.Join("; ", plan)));
         // Edited spells that point at things that don't exist are worth a look first, so Apply asks then too
         List<SpellProblem> problems = new List<SpellProblem>();
         if (files.Contains(SpellRecord.FILE, StringComparer.OrdinalIgnoreCase) && _spells.Spells != null)
         {
-            SetStatus("Checking the edited spells...");
+            SetStatus(Tr.T("MAIN.CHECKING_EDITED_SPELLS"));
             problems = await _spells.CheckEditedAsync(quiet: true) ?? problems;
             SetStatus(string.Empty);
         }
 
         if (problems.Count > 0)
-            message += "\n\n" + SpellEditorView.Describe(problems, 12) + "\n\nApply anyway?";
+            message += Tr.T("MAIN.APPLY_ANYWAY", ("problems", SpellEditorView.Describe(problems, 12)));
         if ((_options.ConfirmApply || problems.Count > 0) &&
-            !await Dialogs.ConfirmAsync(this, "Apply", message, problems.Count > 0 ? "Apply anyway" : "Apply"))
+            !await Dialogs.ConfirmAsync(this, Tr.T("COMMON.APPLY"), message,
+                                        problems.Count > 0 ? Tr.T("MAIN.APPLY_ANYWAY_BUTTON") : Tr.T("COMMON.APPLY")))
             return;
 
         await SaveAllAsync();
@@ -692,37 +698,39 @@ public sealed class MainWindow : Window
             Progress<(string File, double Done)> progress = new Progress<(string File, double Done)>(update =>
             {
                 if (update.File.Length > 0)
-                    SetStatus("Applying " + update.File + "...");
+                    SetStatus(Tr.T("MAIN.APPLYING", ("update", update.File)));
             });
             ApplyResult result = await Task.Run(() => Deployment.ApplyAsync(store, settings, files,
                                                                              _session.Definitions, progress));
             List<string> lines = new List<string>(result.Done);
             lines.AddRange(result.Problems);
             if (System.Diagnostics.Process.GetProcessesByName("worldserver").Length > 0)
-                lines.Add("The worldserver is running: restart it to load the new files.");
+                lines.Add(Tr.T("MAIN.WORLDSERVER_RUNNING_RESTART_LOAD"));
             if (System.Diagnostics.Process.GetProcessesByName("Wow").Length > 0)
-                lines.Add("WoW is open: the patch loads when it starts again.");
-            SetStatus(result.Problems.Count == 0 ? "Applied." : "Applied, with problems.");
-            await Dialogs.MessageAsync(this, result.Problems.Count == 0 ? "Applied" : "Applied, with problems",
+                lines.Add(Tr.T("MAIN.WOW_OPEN_PATCH_LOADS"));
+            SetStatus(result.Problems.Count == 0 ? Tr.T("MAIN.APPLIED_STATUS") : Tr.T("MAIN.APPLIED_PROBLEMS"));
+            await Dialogs.MessageAsync(this, result.Problems.Count == 0 ? Tr.T("MAIN.APPLIED")
+                                                                        : Tr.T("MAIN.APPLIED_PROBLEMS_TITLE"),
                                        string.Join("\n", lines.Select(line => "- " + line)));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
                                               InvalidOperationException or System.Data.Common.DbException)
         {
-            await Dialogs.MessageAsync(this, "Not applied", "Apply stopped: " + exception.Message +
-                                                            (exception is IOException
-                                                                 ? " A file may be in use; close WoW and try again."
-                                                                 : string.Empty));
+            await Dialogs.MessageAsync(this, Tr.T("MAIN.NOT_APPLIED"),
+                                       Tr.T("MAIN.APPLY_STOPPED", ("reason", exception.Message)) +
+                                       (exception is IOException ? " " + Tr.T("MAIN.FILE_IN_USE") : string.Empty));
         }
     }
 
     private async Task CompareFilesAsync()
     {
-        List<string> before = await Ui.PickFilesAsync(this, "The older .dbc file", "DBC files", new[] { "*.dbc" },
+        List<string> before = await Ui.PickFilesAsync(this, Tr.T("MAIN.OLDER_DBC_FILE"), Tr.T("MAIN.DBC_FILES"),
+                                                      new[] { "*.dbc" },
                                                       many: false);
         if (before.Count == 0)
             return;
-        List<string> after = await Ui.PickFilesAsync(this, "The newer .dbc file", "DBC files", new[] { "*.dbc" },
+        List<string> after = await Ui.PickFilesAsync(this, Tr.T("MAIN.NEWER_DBC_FILE"), Tr.T("MAIN.DBC_FILES"),
+                                                     new[] { "*.dbc" },
                                                      many: false);
         if (after.Count == 0)
             return;
@@ -732,9 +740,9 @@ public sealed class MainWindow : Window
             DbcTable current = await Task.Run(() => DbcFile.Read(after[0], _session.Definitions));
             if (old.Definition.Columns.Count != current.Definition.Columns.Count)
             {
-                await Dialogs.MessageAsync(this, "Compare", "The two files have different layouts (" +
-                                                            old.Definition.Columns.Count + " and " +
-                                                            current.Definition.Columns.Count + " columns).");
+                await Dialogs.MessageAsync(this, Tr.T("MAIN.COMPARE"),
+                                           Tr.T("MAIN.TWO_FILES_HAVE_DIFFERENT", ("old", old.Definition.Columns.Count),
+                                                ("current", current.Definition.Columns.Count)));
                 return;
             }
 
@@ -742,7 +750,8 @@ public sealed class MainWindow : Window
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException)
         {
-            await Dialogs.MessageAsync(this, "Compare", "The files couldn't be read: " + exception.Message);
+            await Dialogs.MessageAsync(this, Tr.T("MAIN.COMPARE"),
+                                       Tr.T("MAIN.FILES_COULDN_READ", ("exception", exception.Message)));
         }
     }
 
@@ -751,20 +760,21 @@ public sealed class MainWindow : Window
     {
         if (!await EnsureStoreAsync())
             return;
-        string? path = await Ui.SaveFileAsync(this, "Save the changes report", "changes.md", "Markdown", "md");
+        string? path = await Ui.SaveFileAsync(this, Tr.T("MAIN.SAVE_CHANGES_REPORT"), "changes.md",
+                                              Tr.T("MAIN.MARKDOWN"), "md");
         if (path == null)
             return;
         IDbcStore store = await _session.StoreAsync();
         ProjectSettings settings = _session.Settings;
         DbcDefinitions definitions = _session.Definitions;
-        SetStatus("Comparing the edited tables with the clean files...");
+        SetStatus(Tr.T("MAIN.COMPARING_EDITED_TABLES_CLEAN"));
         string report = await Task.Run(async () =>
         {
             List<string> files = await Deployment.EditedFilesAsync(store, settings, definitions);
             return await ChangeReport.BuildAsync(store, settings, definitions, files);
         });
         await File.WriteAllTextAsync(path, report);
-        SetStatus("Wrote the changes report to " + path + ".");
+        SetStatus(Tr.T("MAIN.WROTE_CHANGES_REPORT", ("path", path)));
         string? problem = ExternalTools.OpenInEditor(_options.TextEditor, path);
         if (problem != null)
             SetStatus(problem);
@@ -777,16 +787,17 @@ public sealed class MainWindow : Window
 
     private async Task BuildPatchFromFilesAsync()
     {
-        List<string> files = await Ui.PickFilesAsync(this, "Pick the .dbc files for the patch", "DBC files",
+        List<string> files = await Ui.PickFilesAsync(this, Tr.T("MAIN.PICK_DBC_FILES_PATCH"), Tr.T("MAIN.DBC_FILES"),
                                                      new[] { "*.dbc" }, many: true);
         if (files.Count == 0)
             return;
-        string? path = await Ui.SaveFileAsync(this, "Save the patch MPQ", _session.Settings.PatchName, "MPQ archive",
+        string? path = await Ui.SaveFileAsync(this, Tr.T("MAIN.SAVE_PATCH_MPQ"), _session.Settings.PatchName,
+                                              Tr.T("MAIN.MPQ_ARCHIVE"),
                                               "MPQ");
         if (path == null)
             return;
         await Task.Run(() => Anarres.Core.Export.Deployment.BuildPatch(path, files));
-        SetStatus("Built " + path + " with " + files.Count + " files under DBFilesClient.");
+        SetStatus(Tr.Count("MAIN.BUILT_PATCH", files.Count, ("path", path)));
     }
 
     // The first-start questions; Start saves them as the project settings and can go straight to importing
@@ -830,7 +841,7 @@ public sealed class MainWindow : Window
         string password = _session.MySqlPassword ?? _session.Settings.MySqlPassword;
         string? problem = ExternalTools.OpenProject(_options.SqlTool, _session.Settings, password);
         if (problem != null)
-            await Dialogs.MessageAsync(this, "SQL tool", problem);
+            await Dialogs.MessageAsync(this, Tr.T("MAIN.SQL_TOOL"), problem);
     }
 
     // A file Anarres just wrote, opened in the text editor when Options says so
@@ -850,7 +861,7 @@ public sealed class MainWindow : Window
             return;
         UseOptions(options);
         options.Save();
-        SetStatus("Options saved.");
+        SetStatus(Tr.T("MAIN.OPTIONS_SAVED"));
     }
 
     // The look alone, from the View menu; the colours go back to the built-in ones of that look
@@ -931,9 +942,9 @@ public sealed class MainWindow : Window
         if (_tray == null)
         {
             NativeMenu menu = new NativeMenu();
-            NativeMenuItem show = new NativeMenuItem("Show Anarres");
+            NativeMenuItem show = new NativeMenuItem(Tr.T("MAIN.SHOW_ANARRES"));
             show.Click += (_, _) => ShowFromTray();
-            NativeMenuItem exit = new NativeMenuItem("Exit");
+            NativeMenuItem exit = new NativeMenuItem(Tr.T("MAIN.EXIT"));
             exit.Click += (_, _) =>
             {
                 ShowFromTray();
@@ -985,7 +996,8 @@ public sealed class MainWindow : Window
             e.CloseReason != WindowCloseReason.OSShutdown)
         {
             e.Cancel = true;
-            if (!await Dialogs.ConfirmAsync(this, "Exit Anarres", "Exit Anarres?", "Exit"))
+            if (!await Dialogs.ConfirmAsync(this, Tr.T("MAIN.EXIT_ANARRES"), Tr.T("MAIN.EXIT_ANARRES_QUESTION"),
+                                            Tr.T("MAIN.EXIT")))
             {
                 _exiting = false;
                 return;

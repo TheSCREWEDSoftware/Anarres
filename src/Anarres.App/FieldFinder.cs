@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -30,7 +31,7 @@ public sealed class FieldFinder
         _root = root;
         Box = new AutoCompleteBox
         {
-            Watermark = "Find a field (Ctrl+F)",
+            Watermark = Tr.T("FIELD_FINDER.FIND_FIELD_CTRL_F"),
             Width = 240,
             FilterMode = AutoCompleteFilterMode.Custom,
             ItemFilter = Matches,
@@ -38,8 +39,7 @@ public sealed class FieldFinder
             MaxDropDownHeight = 420,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
         };
-        ToolTip.SetTip(Box, "Find a field or flag by name, column, notes or SPELL_ATTR name, such as school, " +
-                            "cooldown, range, passive or SPELL_ATTR0_PASSIVE. Ctrl+F again goes to the spell search.");
+        ToolTip.SetTip(Box, Tr.T("FIELD_FINDER.FIND_FIELD_FLAG_NAME"));
         Box.GotFocus += (_, _) => Box.ItemsSource ??= Index();
         Box.SelectionChanged += (_, _) =>
         {

@@ -1,5 +1,6 @@
 using Anarres.Core.Dbc;
 using Anarres.Core.Export;
+using Anarres.Core.Localization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -12,7 +13,7 @@ public sealed class DiffWindow : Window
 {
     public DiffWindow(string oldName, DbcTable old, string newName, DbcTable current)
     {
-        Title = "Compare " + Path.GetFileName(oldName) + " with " + Path.GetFileName(newName);
+        Title = Tr.T("DIFF.COMPARE", ("old", Path.GetFileName(oldName)), ("new", Path.GetFileName(newName)));
         Width = 960;
         Height = 660;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -22,11 +23,11 @@ public sealed class DiffWindow : Window
         {
             if (change.Added || change.Removed)
             {
-                lines.Add((change.Added ? "Added   " : "Removed ") + change.Key);
+                lines.Add(Tr.T(change.Added ? "DIFF.ADDED" : "DIFF.REMOVED").PadRight(8) + change.Key);
                 continue;
             }
 
-            lines.Add("Changed " + change.Key + ":");
+            lines.Add(Tr.T("DIFF.CHANGED", ("key", change.Key)));
             lines.AddRange(change.Cells.Select(cell => "        " + cell.Name + ": " + cell.Old + "  →  " + cell.New));
         }
 
@@ -37,13 +38,14 @@ public sealed class DiffWindow : Window
             Margin = new Thickness(20, 16, 20, 8)
         };
         ListBox list = new ListBox { ItemsSource = lines, FontFamily = new FontFamily("Consolas, Menlo, monospace") };
-        Button save = Ui.AsyncButton("Save report...", async () =>
+        Button save = Ui.AsyncButton(Tr.T("DIFF.SAVE_REPORT"), async () =>
         {
-            string? path = await Ui.SaveFileAsync(this, "Save the report", "dbc-changes.md", "Markdown", "md");
+            string? path = await Ui.SaveFileAsync(this, Tr.T("DIFF.SAVE_REPORT_TITLE"), "dbc-changes.md",
+                                                  "Markdown", "md");
             if (path != null)
                 await File.WriteAllTextAsync(path, ChangeReport.Tables(Title, old, current));
         });
-        Button close = new Button { Content = "Close", IsCancel = true, IsDefault = true };
+        Button close = new Button { Content = Tr.T("COMMON.CLOSE"), IsCancel = true, IsDefault = true };
         close.Click += (_, _) => Close();
         StackPanel buttons = Ui.Horizontal(save, close);
         buttons.HorizontalAlignment = HorizontalAlignment.Right;

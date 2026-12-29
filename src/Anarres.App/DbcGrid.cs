@@ -1,6 +1,7 @@
 using System.Globalization;
 using Anarres.Core;
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 using Anarres.Core.Spells;
 using Avalonia;
@@ -159,8 +160,8 @@ public sealed class DbcGrid : Grid
         if (_table != null && Money.IsColumn(_table.Definition.File, _table.Definition.Columns[column].Name))
         {
             uint copper = _table.GetRaw(row, column);
-            return _table.Definition.Columns[column].Name + " = " + copper.ToString(CultureInfo.InvariantCulture) +
-                   " copper\n\n" + Money.Text(copper);
+            return Tr.T("GRID.COPPER", ("column", _table.Definition.Columns[column].Name),
+                        ("copper", copper.ToString(CultureInfo.InvariantCulture))) + "\n\n" + Money.Text(copper);
         }
 
         if (_table == null || !DbcColumnTypes.IsInteger(_table.Definition.Columns[column].Type) ||
@@ -1101,13 +1102,15 @@ public sealed class DbcGrid : Grid
         {
             string name = _grid._table?.Definition.Columns[column].Name ?? string.Empty;
             ContextMenu menu = new ContextMenu();
-            menu.Items.Add(MenuItem("Sort " + name + " up", () => _grid.SortBy(column, descending: false)));
-            menu.Items.Add(MenuItem("Sort " + name + " down", () => _grid.SortBy(column, descending: true)));
-            menu.Items.Add(MenuItem("Table order", () => _grid.SortBy(-1, descending: false)));
+            menu.Items.Add(MenuItem(Tr.T("GRID.SORT_UP", ("name", name)),
+                                    () => _grid.SortBy(column, descending: false)));
+            menu.Items.Add(MenuItem(Tr.T("GRID.SORT_DOWN", ("name", name)),
+                                    () => _grid.SortBy(column, descending: true)));
+            menu.Items.Add(MenuItem(Tr.T("GRID.TABLE_ORDER"), () => _grid.SortBy(-1, descending: false)));
             menu.Items.Add(new Separator());
-            menu.Items.Add(MenuItem("Hide " + name, () => _grid.HideColumn(column)));
-            menu.Items.Add(MenuItem("Hide empty columns", _grid.HideEmptyColumns));
-            menu.Items.Add(MenuItem("Show all columns", _grid.ShowAllColumns));
+            menu.Items.Add(MenuItem(Tr.T("GRID.HIDE", ("name", name)), () => _grid.HideColumn(column)));
+            menu.Items.Add(MenuItem(Tr.T("GRID.HIDE_EMPTY_COLUMNS"), _grid.HideEmptyColumns));
+            menu.Items.Add(MenuItem(Tr.T("GRID.SHOW_ALL_COLUMNS"), _grid.ShowAllColumns));
             return menu;
         }
 
@@ -1116,44 +1119,47 @@ public sealed class DbcGrid : Grid
         {
             DbcTable table = _grid._table!;
             List<int> selected = _grid.SelectedRows;
-            string rows = selected.Count == 1 ? "row" : selected.Count + " rows";
+            string rows = Tr.Count("GRID.SELECTED_ROWS", selected.Count);
             string name = table.Definition.Columns[column].Name;
             string value = table.Definition.Columns[column].Type == DbcColumnType.String
                                ? table.GetString(row, column)
                                : _grid.Display(table, row, column);
             ContextMenu menu = new ContextMenu();
-            menu.Items.Add(MenuItem("Copy cell (" + Shorten(value) + ")", () => _ = _grid.CopyTextAsync(value)));
-            menu.Items.Add(MenuItem("Copy " + rows + "\tCtrl+C", () => _ = _grid.CopyTextAsync(RowsText(table,
+            menu.Items.Add(MenuItem(Tr.T("GRID.COPY_CELL", ("value", Shorten(value))),
+                                    () => _ = _grid.CopyTextAsync(value)));
+            menu.Items.Add(MenuItem(Tr.T("GRID.COPY_CTRL_C", ("rows", rows)),
+                                    () => _ = _grid.CopyTextAsync(RowsText(table,
                                                                                                     selected))));
-            menu.Items.Add(MenuItem("Copy every shown row (" + _grid._rows.Count.ToString("N0",
-                                        CultureInfo.InvariantCulture) + ")",
+            menu.Items.Add(MenuItem(Tr.T("GRID.COPY_EVERY_SHOWN_ROW", ("rows", _grid._rows.Count.ToString("N0",
+                                        CultureInfo.InvariantCulture))),
                                     () => _ = _grid.CopyTextAsync(RowsText(table, _grid._rows))));
-            menu.Items.Add(MenuItem("Paste rows at the bottom\tCtrl+V", () => _ = _grid.PasteAsync()));
-            menu.Items.Add(MenuItem("Select all\tCtrl+A", () =>
+            menu.Items.Add(MenuItem(Tr.T("GRID.PASTE_ROWS_BOTTOM_CTRL"), () => _ = _grid.PasteAsync()));
+            menu.Items.Add(MenuItem(Tr.T("GRID.SELECT_ALL_CTRL"), () =>
             {
                 _grid._picked.Clear();
                 _grid._anchor = 0;
                 _grid.Select(_grid._rows.Count - 1, _grid.SelectedColumn, extend: true);
             }));
             menu.Items.Add(new Separator());
-            menu.Items.Add(MenuItem("Add a row", () => _grid.AddRowRequested?.Invoke()));
-            menu.Items.Add(MenuItem("Copy this row to a new one", () => _grid.CopyRowRequested?.Invoke()));
-            menu.Items.Add(MenuItem("Delete " + rows, () => _grid.DeleteRowsRequested?.Invoke()));
+            menu.Items.Add(MenuItem(Tr.T("GRID.ADD_ROW"), () => _grid.AddRowRequested?.Invoke()));
+            menu.Items.Add(MenuItem(Tr.T("GRID.COPY_ROW_NEW_ONE"), () => _grid.CopyRowRequested?.Invoke()));
+            menu.Items.Add(MenuItem(Tr.T("GRID.DELETE", ("rows", rows)), () => _grid.DeleteRowsRequested?.Invoke()));
             menu.Items.Add(new Separator());
-            menu.Items.Add(MenuItem("Hide " + rows, () => _grid.HideRows(selected)));
+            menu.Items.Add(MenuItem(Tr.T("GRID.HIDE_ROWS", ("rows", rows)), () => _grid.HideRows(selected)));
             if (_grid.HiddenRowCount > 0)
-                menu.Items.Add(MenuItem("Show the " + _grid.HiddenRowCount + " hidden rows", _grid.ShowHiddenRows));
+                menu.Items.Add(MenuItem(Tr.T("GRID.SHOW_HIDDEN_ROWS", ("hiddenRowCount", _grid.HiddenRowCount)),
+                                        _grid.ShowHiddenRows));
             if (table.Definition.Columns[column].Type != DbcColumnType.String ||
                 !value.Contains(' ', StringComparison.Ordinal))
             {
                 string raw = table.Definition.Columns[column].Type == DbcColumnType.String
                                  ? value
                                  : table.GetText(row, column);
-                menu.Items.Add(MenuItem("Show only rows where " + name + " = " + Shorten(raw),
+                menu.Items.Add(MenuItem(Tr.T("GRID.SHOW_ONLY_ROWS_WHERE", ("name", name), ("raw", Shorten(raw))),
                                         () => _grid.FilterRequested?.Invoke(name + "=" + raw)));
             }
 
-            menu.Items.Add(MenuItem("Hide " + name, () => _grid.HideColumn(column)));
+            menu.Items.Add(MenuItem(Tr.T("GRID.HIDE", ("name", name)), () => _grid.HideColumn(column)));
             return menu;
         }
 

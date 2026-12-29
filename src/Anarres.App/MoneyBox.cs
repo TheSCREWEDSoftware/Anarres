@@ -1,5 +1,6 @@
 using System.Globalization;
 using Anarres.Core;
+using Anarres.Core.Localization;
 using Avalonia.Controls;
 using Avalonia.Layout;
 
@@ -11,15 +12,16 @@ public sealed class MoneyBox
     private const double TOTAL_WIDTH = 130;
     private const double PART_WIDTH = 70;
 
-    private readonly TextBox _total = new TextBox { Width = TOTAL_WIDTH, Text = "0", Watermark = "Raw value" };
-    private readonly TextBox _gold = Part("Gold");
-    private readonly TextBox _silver = Part("Silver");
-    private readonly TextBox _copper = Part("Copper");
+    private readonly TextBox _total = new TextBox { Width = TOTAL_WIDTH, Text = "0",
+                                                   Watermark = Tr.T("MONEY.RAW_VALUE") };
+    private readonly TextBox _gold = Part(Tr.T("MONEY.GOLD"));
+    private readonly TextBox _silver = Part(Tr.T("MONEY.SILVER"));
+    private readonly TextBox _copper = Part(Tr.T("MONEY.COPPER"));
     private bool _setting;
 
     public MoneyBox()
     {
-        ToolTip.SetTip(_total, "The whole amount in copper, as the database stores it");
+        ToolTip.SetTip(_total, Tr.T("MONEY.WHOLE_AMOUNT_COPPER_DATABASE"));
         _total.TextChanged += (_, _) =>
         {
             if (!_setting)
@@ -34,8 +36,9 @@ public sealed class MoneyBox
             };
         }
 
-        View = Ui.Horizontal(Labelled("Raw value", _total), Labelled("Gold", _gold), Labelled("Silver", _silver),
-                             Labelled("Copper", _copper));
+        View = Ui.Horizontal(Labelled(Tr.T("MONEY.RAW_VALUE"), _total), Labelled(Tr.T("MONEY.GOLD"), _gold),
+                             Labelled(Tr.T("MONEY.SILVER"), _silver),
+                             Labelled(Tr.T("MONEY.COPPER"), _copper));
     }
 
     public StackPanel View { get; }

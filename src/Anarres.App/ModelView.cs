@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Anarres.Core.Localization;
 using Anarres.Core.Models;
 using Anarres.Core.Settings;
 using Avalonia;
@@ -35,8 +36,8 @@ public sealed class ModelView
     private readonly Border _canvas;
     private readonly ComboBox _models = new ComboBox { MinWidth = 260, MaxWidth = 520 };
     private readonly ComboBox _animations = new ComboBox { MinWidth = 160 };
-    private readonly CheckBox _particles = new CheckBox { Content = "Particles", IsChecked = true };
-    private readonly Button _play = new Button { Content = "Pause" };
+    private readonly CheckBox _particles = new CheckBox { Content = Tr.T("MODEL.PARTICLES"), IsChecked = true };
+    private readonly Button _play = new Button { Content = Tr.T("MODEL.PAUSE") };
     private readonly TextBlock _status = new TextBlock
     {
         Classes = { "hint" }, TextWrapping = TextWrapping.Wrap, MaxWidth = 900
@@ -58,8 +59,8 @@ public sealed class ModelView
     private bool _again;
     private float _owedSeconds;
     private readonly object _renderLock = new object();
-    private readonly CheckBox _smooth = new CheckBox { Content = "Smooth edges" };
-    private readonly CheckBox _showPerf = new CheckBox { Content = "Performance" };
+    private readonly CheckBox _smooth = new CheckBox { Content = Tr.T("MODEL.SMOOTH_EDGES") };
+    private readonly CheckBox _showPerf = new CheckBox { Content = Tr.T("MODEL.PERFORMANCE") };
     private readonly TextBlock _perf = new TextBlock { Classes = { "hint" }, IsVisible = false };
     private readonly Stopwatch _perfClock = Stopwatch.StartNew();
     private int _perfFrames;
@@ -145,12 +146,12 @@ public sealed class ModelView
         _play.Click += (_, _) =>
         {
             _playing = !_playing;
-            _play.Content = _playing ? "Pause" : "Play";
+            _play.Content = _playing ? Tr.T("MODEL.PAUSE") : Tr.T("MODEL.PLAY");
             UpdateTimer();
         };
-        Button reset = Ui.Button("Reset view", ResetView);
-        ToolTip.SetTip(_smooth, "Draws at twice the size and scales down: smoother edges, four times the work");
-        ToolTip.SetTip(_showPerf, "Frames per second and where each frame's time goes");
+        Button reset = Ui.Button(Tr.T("MODEL.RESET_VIEW"), ResetView);
+        ToolTip.SetTip(_smooth, Tr.T("MODEL.DRAWS_TWICE_SIZE_SCALES"));
+        ToolTip.SetTip(_showPerf, Tr.T("MODEL.FRAMES_PER_SECOND_WHERE"));
         _showPerf.IsCheckedChanged += (_, _) => _perf.IsVisible = _showPerf.IsChecked == true;
         _smooth.IsCheckedChanged += (_, _) =>
         {
@@ -160,9 +161,10 @@ public sealed class ModelView
         _timer.Tick += (_, _) => Tick();
 
         View = Ui.Vertical(6,
-            Ui.Horizontal(Ui.Label("Model", 60), _models),
+            Ui.Horizontal(Ui.Label(Tr.T("MODEL.MODEL"), 60), _models),
             _canvas,
-            Ui.Horizontal(Ui.Label("Animation", 70), _animations, _play, _particles, _smooth, _showPerf, reset),
+            Ui.Horizontal(Ui.Label(Tr.T("MODEL.ANIMATION"), 70), _animations, _play, _particles, _smooth, _showPerf,
+                          reset),
             _perf,
             _status);
     }
@@ -225,7 +227,7 @@ public sealed class ModelView
         _loading = choice;
         if (choice == null)
             return;
-        _status.Text = "Loading " + choice.Path + "...";
+        _status.Text = Tr.T("MODEL.LOADING", ("choice", choice.Path));
         List<string> missing = new List<string>();
         try
         {
@@ -247,7 +249,9 @@ public sealed class ModelView
                                                                        : string.Empty))
                                               .ToList();
             _animations.SelectedIndex = instance.Sequence;
-            _missing = missing.Count > 0 ? " Not in the client: " + string.Join(", ", missing.Distinct()) + "." : "";
+            _missing = missing.Count > 0
+                           ? " " + Tr.T("MODEL.NOT_IN_CLIENT", ("files", string.Join(", ", missing.Distinct())))
+                           : "";
             Describe();
             ResetView();
             UpdateTimer();
@@ -374,9 +378,10 @@ public sealed class ModelView
         {
             _timer.Stop();
             _playing = false;
-            _play.Content = "Play";
-            _status.Text = "This model couldn't be drawn: " + exception.Message +
-                           (CrashLog.Write(exception, "Model viewer") is { } log ? " (details in " + log + ")" : "");
+            _play.Content = Tr.T("MODEL.PLAY");
+            _status.Text = CrashLog.Write(exception, "Model viewer") is { } log
+                               ? Tr.T("MODEL.NOT_DRAWN_DETAILS", ("reason", exception.Message), ("log", log))
+                               : Tr.T("MODEL.NOT_DRAWN", ("reason", exception.Message));
             return;
         }
 
@@ -460,9 +465,10 @@ public sealed class ModelView
             return;
         M2Model model = _instance.Model;
         int triangles = _instance.Skin.Indices.Length / 3;
-        _status.Text = model.Vertices.Length + " vertices, " + triangles + " triangles, " + model.Particles.Length +
-                       (model.Particles.Length == 1 ? " particle emitter" : " particle emitters") +
-                       (model.RibbonCount > 0 ? ", " + model.RibbonCount + " ribbons (not drawn yet)" : string.Empty) +
-                       "." + _missing + " Drag to turn, wheel to zoom, double-click to reset.";
+        _status.Text = Tr.Count("MODEL.VERTICES", model.Vertices.Length) + ", " +
+                       Tr.Count("MODEL.TRIANGLES", triangles) + ", " +
+                       Tr.Count("MODEL.EMITTERS", model.Particles.Length) +
+                       (model.RibbonCount > 0 ? ", " + Tr.Count("MODEL.RIBBONS", model.RibbonCount) : string.Empty) +
+                       "." + _missing + " " + Tr.T("MODEL.HOW_TO_MOVE");
     }
 }

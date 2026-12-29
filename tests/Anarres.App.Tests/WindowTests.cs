@@ -176,7 +176,7 @@ public static class WindowTests
             new WorldDatabaseWindow(project.Settings, "Spell 133 (Fireball)"),
             new SetupWindow(project.Settings, showAgain: true),
             new FlagsDialog("Attributes", SpellEnums.Get("Attributes"), 0x10000),
-            new OptionsWindow(new AppOptions(), OptionsWindow.GENERAL),
+            new OptionsWindow(new AppOptions(), OptionsWindow.General),
             new ThemeEditorWindow(Theme.BuiltIn(ThemeBase.Light), new ThemeStore(project.Folder)),
             new CompareWindow(spells, spells, row, window.Session.Loaded),
             new TemplateWindow(),

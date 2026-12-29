@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Anarres.Core.Dbc;
 using Anarres.Core.Export;
+using Anarres.Core.Localization;
 using Anarres.Core.Models;
 using Anarres.Core.Settings;
 using Anarres.Core.Spells;
@@ -30,7 +31,7 @@ public sealed class DbcEditorView : Grid
     private readonly WrapPanel _tabStrip = new WrapPanel { Margin = new Thickness(12, 8, 12, 0) };
     private readonly TextBox _filter = Ui.Clearable(new TextBox
     {
-        Watermark = "Filter: an ID, text, or Column=value",
+        Watermark = Tr.T("DBC_EDITOR.FILTER_ID_TEXT_COLUMN"),
         Width = 300
     });
     private readonly TextBlock _info = new TextBlock
@@ -51,16 +52,16 @@ public sealed class DbcEditorView : Grid
     {
         _window = window;
         _session = session;
-        _preview = Ui.AsyncButton("3D preview", PreviewAsync);
+        _preview = Ui.AsyncButton(Tr.T("DBC_EDITOR.PREVIEW_3D"), PreviewAsync);
         _preview.IsVisible = false;
-        _spellEditor = Ui.AsyncButton("Open in Spell Editor", async () =>
+        _spellEditor = Ui.AsyncButton(Tr.T("DBC_EDITOR.OPEN_SPELL_EDITOR"), async () =>
         {
             if (_table != null && _grid.SelectedRow >= 0)
                 await _window.OpenInSpellEditorAsync(_table.Key(_grid.SelectedRow));
             else
                 await _window.OpenInSpellEditorAsync(0);
         }, accent: true);
-        ToolTip.SetTip(_spellEditor, "The selected spell in the spell editor, with its fields in tabs and named lists");
+        ToolTip.SetTip(_spellEditor, Tr.T("DBC_EDITOR.SELECTED_SPELL_SPELL_EDITOR"));
         _spellEditor.IsVisible = false;
         _names = new ValueNames(session);
         _grid.Names = _names.For;
@@ -123,8 +124,7 @@ public sealed class DbcEditorView : Grid
         _grid.CopyRowRequested += CopyRow;
         _grid.DeleteRowsRequested += () => _ = DeleteRowAsync();
         _grid.FilterRequested += text => _filter.Text = text;
-        ToolTip.SetTip(_clientText, "Shows in red, in empty text cells, what the client's other locale folders have " +
-                                    "there; it isn't saved. Import with All available to keep every language.");
+        ToolTip.SetTip(_clientText, Tr.T("DBC_EDITOR.SHOWS_RED_EMPTY_TEXT"));
         _clientText.IsCheckedChanged += async (_, _) =>
         {
             if (_table != null && _filePath == null)
@@ -153,7 +153,7 @@ public sealed class DbcEditorView : Grid
     {
         if (_table == null || _grid.SelectedRow < 0)
         {
-            _window.SetStatus("Select a row to preview its model.");
+            _window.SetStatus(Tr.T("DBC_EDITOR.SELECT_ROW_PREVIEW_MODEL"));
             return;
         }
 
@@ -169,13 +169,14 @@ public sealed class DbcEditorView : Grid
             int column = _table.Definition.IndexOf("ModelName");
             string path = column >= 0 ? M2Model.ModelFile(_table.GetString(_grid.SelectedRow, column)) : "";
             if (path.Length > 0)
-                found.Add(new ModelChoice("Creature model " + key, path, ModelChoice.NoTextures));
+                found.Add(new ModelChoice(Tr.T("DBC_EDITOR.CREATURE_MODEL", ("key", key)), path,
+                                          ModelChoice.NoTextures));
         }
         else if (file.Equals(ModelSources.SPELL_VISUAL, StringComparison.OrdinalIgnoreCase))
             found.AddRange(sources.ForSpellVisual(key));
         else if (file.Equals(ModelSources.EFFECT_NAME, StringComparison.OrdinalIgnoreCase) &&
                  sources.EffectFile(key) is { } effect)
-            found.Add(new ModelChoice("Effect " + key, effect, ModelChoice.NoTextures));
+            found.Add(new ModelChoice(Tr.T("DBC_EDITOR.EFFECT", ("key", key)), effect, ModelChoice.NoTextures));
         else if (file.Equals(ModelSources.ITEM_DISPLAY, StringComparison.OrdinalIgnoreCase) &&
                  sources.ForItemDisplay(key) is { } item)
             found.Add(item);
@@ -187,7 +188,7 @@ public sealed class DbcEditorView : Grid
 
         if (found.Count == 0)
         {
-            _window.SetStatus("Row " + key + " has no model Anarres can show.");
+            _window.SetStatus(Tr.T("DBC_EDITOR.ROW_HAS_NO_MODEL", ("key", key)));
             return;
         }
 
@@ -239,8 +240,7 @@ public sealed class DbcEditorView : Grid
             if (string.Equals(file, _transient, StringComparison.OrdinalIgnoreCase))
             {
                 tab.FontStyle = FontStyle.Italic;
-                ToolTip.SetTip(tab, "A preview: the next table from the list replaces it until it's edited or " +
-                                    "double-clicked");
+                ToolTip.SetTip(tab, Tr.T("DBC_EDITOR.PREVIEW_NEXT_TABLE_LIST"));
                 tab.DoubleTapped += (_, _) =>
                 {
                     _transient = null;
@@ -254,7 +254,7 @@ public sealed class DbcEditorView : Grid
                 Padding = new Thickness(6, 3),
                 Margin = new Thickness(0, 0, 8, 4)
             };
-            ToolTip.SetTip(close, "Close the tab; unsaved changes stay until you save or revert them");
+            ToolTip.SetTip(close, Tr.T("DBC_EDITOR.CLOSE_TAB_UNSAVED_CHANGES"));
             close.Click += async (_, _) => await CloseTabAsync(file);
             _tabStrip.Children.Add(tab);
             _tabStrip.Children.Add(close);
@@ -262,10 +262,10 @@ public sealed class DbcEditorView : Grid
 
         if (_open.Count > 1)
         {
-            Button closeAll = Ui.AsyncButton("Close all", CloseAllTabsAsync);
+            Button closeAll = Ui.AsyncButton(Tr.T("DBC_EDITOR.CLOSE_ALL"), CloseAllTabsAsync);
             closeAll.Margin = new Thickness(0, 0, 0, 4);
             closeAll.Padding = new Thickness(10, 3);
-            ToolTip.SetTip(closeAll, "Close every tab; unsaved changes stay until you save or revert them");
+            ToolTip.SetTip(closeAll, Tr.T("DBC_EDITOR.CLOSE_EVERY_TAB_UNSAVED"));
             _tabStrip.Children.Add(closeAll);
         }
     }
@@ -299,7 +299,7 @@ public sealed class DbcEditorView : Grid
         PasteResult result = RowPaste.Paste(_table, text);
         if (result.Added == 0)
         {
-            _window.SetStatus("Nothing to paste: copy rows (Shift+click, then Ctrl+C) first.");
+            _window.SetStatus(Tr.T("DBC_EDITOR.NOTHING_PASTE_COPY_ROWS"));
             return;
         }
 
@@ -311,9 +311,10 @@ public sealed class DbcEditorView : Grid
         ShowInfo();
         ShowTabs();
         RefreshMarks();
-        _window.SetStatus("Pasted " + result.Added + (result.Added == 1 ? " row" : " rows") +
-                          (result.Renumbered > 0 ? "; " + result.Renumbered + " got new IDs because theirs were taken"
-                                                 : string.Empty) + ". Save to keep them.");
+        _window.SetStatus(result.Renumbered > 0
+                              ? Tr.Count("DBC_EDITOR.PASTED_ROWS_RENUMBERED", result.Added,
+                                         ("renumbered", result.Renumbered))
+                              : Tr.Count("DBC_EDITOR.PASTED_ROWS", result.Added));
     }
 
     private bool ConfirmDeletes { get; set; } = true;
@@ -332,7 +333,7 @@ public sealed class DbcEditorView : Grid
     // The tab that the next table opened from the list replaces, while it's unedited
     private string? _transient;
     private List<StoredTable> _allTables = new List<StoredTable>();
-    private readonly TextBox _tableSearch = Ui.Clearable(new TextBox { Watermark = "Search tables" });
+    private readonly TextBox _tableSearch = Ui.Clearable(new TextBox { Watermark = Tr.T("DBC_EDITOR.SEARCH_TABLES") });
 
     // Tables edited since import, from the project; tables with unsaved changes come from the session
     private HashSet<string> _editedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -346,7 +347,8 @@ public sealed class DbcEditorView : Grid
         {
             bool unsaved = _unsavedFiles.Contains(file);
             Ui.Themed(stripe, Border.BackgroundProperty, unsaved ? ThemeColours.CHANGED : ThemeColours.EDITED);
-            ToolTip.SetTip(stripe, unsaved ? "Changes not saved yet" : "Edited since import");
+            ToolTip.SetTip(stripe,
+                           unsaved ? Tr.T("DBC_EDITOR.CHANGES_NOT_SAVED") : Tr.T("DBC_EDITOR.EDITED_SINCE_IMPORT"));
         }
 
         return stripe;
@@ -458,12 +460,12 @@ public sealed class DbcEditorView : Grid
             await LoadEditedAsync(store);
             ShowTableList();
             if (tables.Count == 0)
-                _info.Text = "The project has no tables yet. Use Import to bring .dbc files in.";
+                _info.Text = Tr.T("DBC_EDITOR.PROJECT_HAS_NO_TABLES");
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or
                                               System.Data.Common.DbException)
         {
-            _window.SetStatus("The tables couldn't be listed: " + exception.Message);
+            _window.SetStatus(Tr.T("DBC_EDITOR.TABLES_COULDN_LISTED", ("exception", exception.Message)));
         }
     }
 
@@ -481,12 +483,12 @@ public sealed class DbcEditorView : Grid
 
     private Control BuildList()
     {
-        Button open = Ui.AsyncButton("Open .dbc file...", OpenFileAsync);
-        Button refresh = Ui.AsyncButton("Refresh", RefreshListAsync);
-        ToolTip.SetTip(open, "Edit a .dbc file straight from disk, without importing it, like WDBX Editor");
+        Button open = Ui.AsyncButton(Tr.T("DBC_EDITOR.OPEN_DBC_FILE"), OpenFileAsync);
+        Button refresh = Ui.AsyncButton(Tr.T("COMMON.REFRESH"), RefreshListAsync);
+        ToolTip.SetTip(open, Tr.T("DBC_EDITOR.EDIT_DBC_FILE_STRAIGHT"));
         StackPanel buttons = Ui.Horizontal(open, refresh);
         buttons.Margin = new Thickness(0, 8, 0, 0);
-        TextBlock title = Ui.Title("Tables in the project");
+        TextBlock title = Ui.Title(Tr.T("DBC_EDITOR.TABLES_PROJECT"));
         _tableSearch.TextChanged += (_, _) => ShowTableList();
         _tableSearch.Margin = new Thickness(0, 0, 0, 6);
         DockPanel panel = new DockPanel { Margin = new Thickness(10) };
@@ -502,28 +504,28 @@ public sealed class DbcEditorView : Grid
 
     private Control BuildEditor()
     {
-        Button save = Ui.AsyncButton("Save", SaveAsync, accent: true);
-        Button add = Ui.Button("Add row", AddRow);
-        Button copy = Ui.Button("Copy row", CopyRow);
-        Button remove = Ui.AsyncButton("Delete row", DeleteRowAsync);
-        Button export = Ui.AsyncButton("Save as .dbc...", SaveAsDbcAsync);
+        Button save = Ui.AsyncButton(Tr.T("COMMON.SAVE"), SaveAsync, accent: true);
+        Button add = Ui.Button(Tr.T("DBC_EDITOR.ADD_ROW"), AddRow);
+        Button copy = Ui.Button(Tr.T("DBC_EDITOR.COPY_ROW"), CopyRow);
+        Button remove = Ui.AsyncButton(Tr.T("DBC_EDITOR.DELETE_ROW"), DeleteRowAsync);
+        Button export = Ui.AsyncButton(Tr.T("DBC_EDITOR.SAVE_DBC"), SaveAsDbcAsync);
         Button csv = Ui.AsyncButton("CSV...", ExportCsvAsync);
-        Button importCsv = Ui.AsyncButton("Import CSV...", ImportCsvAsync);
+        Button importCsv = Ui.AsyncButton(Tr.T("DBC_EDITOR.IMPORT_CSV"), ImportCsvAsync);
         Button sql = new Button { Content = "SQL..." };
         sql.Flyout = new MenuFlyout
         {
             Items =
             {
-                MenuItem("Rows shown (after the filter)", () => ExportSqlAsync(changedOnly: false)),
-                MenuItem("Rows changed from the clean file", () => ExportSqlAsync(changedOnly: true))
+                MenuItem(Tr.T("DBC_EDITOR.ROWS_SHOWN_AFTER_FILTER"), () => ExportSqlAsync(changedOnly: false)),
+                MenuItem(Tr.T("DBC_EDITOR.ROWS_CHANGED_CLEAN_FILE"), () => ExportSqlAsync(changedOnly: true))
             }
         };
-        ToolTip.SetTip(importCsv, "Replace the table's rows with a CSV file's; columns are matched by name");
-        Button columns = Ui.AsyncButton("Columns...", ShowColumnsAsync);
-        ToolTip.SetTip(_preview, "The selected row's model in 3D, from the client's files");
-        ToolTip.SetTip(save, "Save changes to the project, or to the file when one was opened from disk (Ctrl+S)");
-        ToolTip.SetTip(sql, "SQL for AzerothCore's matching _dbc table");
-        ToolTip.SetTip(columns, "The column layout, and renaming the columns of a guessed layout");
+        ToolTip.SetTip(importCsv, Tr.T("DBC_EDITOR.REPLACE_TABLE_ROWS_CSV"));
+        Button columns = Ui.AsyncButton(Tr.T("DBC_EDITOR.COLUMNS"), ShowColumnsAsync);
+        ToolTip.SetTip(_preview, Tr.T("DBC_EDITOR.SELECTED_ROW_MODEL_3D"));
+        ToolTip.SetTip(save, Tr.T("DBC_EDITOR.SAVE_CHANGES_PROJECT_FILE"));
+        ToolTip.SetTip(sql, Tr.T("DBC_EDITOR.SQL_AZEROTHCORE_MATCHING_DBC"));
+        ToolTip.SetTip(columns, Tr.T("DBC_EDITOR.COLUMN_LAYOUT_RENAMING_COLUMNS"));
 
         WrapPanel toolbar = new WrapPanel { Margin = new Thickness(12, 10, 12, 6) };
         foreach (Control control in new Control[]
@@ -561,7 +563,7 @@ public sealed class DbcEditorView : Grid
             return;
         try
         {
-            _window.SetStatus("Loading " + file + "...");
+            _window.SetStatus(Tr.T("DBC_EDITOR.LOADING", ("file", file)));
             _table = await _session.LoadAsync(file);
             string opened = _table.Definition.File;
             if (!_open.Contains(opened, StringComparer.OrdinalIgnoreCase))
@@ -596,7 +598,7 @@ public sealed class DbcEditorView : Grid
         catch (Exception exception) when (exception is InvalidOperationException or IOException or
                                               System.Data.Common.DbException)
         {
-            _window.SetStatus(file + " couldn't be loaded: " + exception.Message);
+            _window.SetStatus(Tr.T("DBC_EDITOR.COULDN_LOADED", ("file", file), ("exception", exception.Message)));
         }
     }
 
@@ -604,7 +606,8 @@ public sealed class DbcEditorView : Grid
     {
         if (!await LeaveFileAsync())
             return;
-        List<string> files = await Ui.PickFilesAsync(_window, "Open a .dbc file", "DBC files", new[] { "*.dbc" },
+        List<string> files = await Ui.PickFilesAsync(_window, Tr.T("DBC_EDITOR.OPEN_DBC_FILE_TITLE"),
+                                                     Tr.T("DBC_EDITOR.DBC_FILES"), new[] { "*.dbc" },
                                                      many: false);
         if (files.Count == 0)
             return;
@@ -623,7 +626,8 @@ public sealed class DbcEditorView : Grid
         catch (Exception exception) when (exception is InvalidDataException or IOException or
                                               UnauthorizedAccessException)
         {
-            await Dialogs.MessageAsync(_window, "Not opened", "The file couldn't be read: " + exception.Message);
+            await Dialogs.MessageAsync(_window, Tr.T("DBC_EDITOR.NOT_OPENED"),
+                                       Tr.T("DBC_EDITOR.FILE_COULDN_READ", ("exception", exception.Message)));
         }
     }
 
@@ -639,10 +643,10 @@ public sealed class DbcEditorView : Grid
         };
         foreach ((RowMark mark, string text, string tip) in new[]
                  {
-                     (RowMark.New, "New", "Added and not saved yet"),
-                     (RowMark.Edited, "Changed", "Changed and not saved yet; the changed cells are brighter"),
-                     (RowMark.SavedNew, "Added", "Saved, and not in the clean file: added since import"),
-                     (RowMark.SavedEdited, "Edited", "Saved, and different from the clean file: changed since import")
+                     (RowMark.New, Tr.T("COMMON.NEW"), Tr.T("DBC_EDITOR.ADDED_NOT_SAVED")),
+                     (RowMark.Edited, Tr.T("DBC_EDITOR.CHANGED"), Tr.T("DBC_EDITOR.CHANGED_NOT_SAVED_CHANGED")),
+                     (RowMark.SavedNew, Tr.T("DBC_EDITOR.ADDED"), Tr.T("DBC_EDITOR.SAVED_NOT_CLEAN_FILE")),
+                     (RowMark.SavedEdited, Tr.T("DBC_EDITOR.EDITED"), Tr.T("DBC_EDITOR.SAVED_DIFFERENT_CLEAN_FILE"))
                  })
         {
             Border swatch = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(2) };
@@ -667,7 +671,7 @@ public sealed class DbcEditorView : Grid
         new Dictionary<string, DbcTable?>(StringComparer.OrdinalIgnoreCase);
 
     // The client's other languages in red in a table's empty text cells, read once per table and session
-    private readonly CheckBox _clientText = new CheckBox { Content = "Client text", IsChecked = true };
+    private readonly CheckBox _clientText = new CheckBox { Content = Tr.T("DBC_EDITOR.CLIENT_TEXT"), IsChecked = true };
 
     private async Task ShowClientTextAsync(DbcTable table)
     {
@@ -726,11 +730,13 @@ public sealed class DbcEditorView : Grid
         if (_table == null)
             return;
         DbcDefinition definition = _table.Definition;
-        string source = _filePath ?? "project";
-        string layout = definition.IsInferred ? "layout guessed from the data" : "layout from AzerothCore";
-        string changes = _table.IsModified ? ", unsaved changes" : string.Empty;
-        _info.Text = definition.File + "  -  " + _table.Rows.Count.ToString("N0", CultureInfo.InvariantCulture) +
-                     " rows, " + definition.Columns.Count + " columns, " + layout + changes + "  -  " + source;
+        string source = _filePath ?? Tr.T("DBC_EDITOR.SOURCE_PROJECT");
+        string layout = definition.IsInferred ? Tr.T("DBC_EDITOR.LAYOUT_GUESSED")
+                                              : Tr.T("DBC_EDITOR.LAYOUT_AZEROTHCORE");
+        string changes = _table.IsModified ? ", " + Tr.T("DBC_EDITOR.UNSAVED") : string.Empty;
+        _info.Text = definition.File + "  -  " + Tr.Count("DBC_EDITOR.ROW_COUNT", _table.Rows.Count) + ", " +
+                     Tr.Count("DBC_EDITOR.COLUMN_COUNT", definition.Columns.Count) + ", " + layout + changes +
+                     "  -  " + source;
         Ui.Themed(_info, TextBlock.ForegroundProperty,
                   _table.IsModified ? ThemeColours.WARNING : ThemeColours.MUTED_TEXT);
     }
@@ -747,10 +753,12 @@ public sealed class DbcEditorView : Grid
         uint raw = _table.GetRaw(_grid.SelectedRow, _grid.SelectedColumn);
         string hex = "  -  0x" + raw.ToString("X8", CultureInfo.InvariantCulture);
         string bits = column.Type == DbcColumnType.String ? string.Empty : hex;
-        string hidden = _grid.HiddenColumnCount > 0 ? "  -  " + _grid.HiddenColumnCount + " columns hidden" : "";
-        _cell.Text = column.Name + " (" + column.Type + "), row key " + _table.Key(_grid.SelectedRow) + bits +
-                     hidden + "  -  Enter or double-click to edit, Ctrl+C to copy, click a header to sort, " +
-                     "right-click it to hide";
+        string hidden = _grid.HiddenColumnCount > 0
+                            ? "  -  " + Tr.Count("DBC_EDITOR.COLUMNS_HIDDEN", _grid.HiddenColumnCount)
+                            : "";
+        _cell.Text = Tr.T("DBC_EDITOR.CELL", ("column", column.Name), ("type", column.Type),
+                          ("key", _table.Key(_grid.SelectedRow))) + bits + hidden + "  -  " +
+                     Tr.T("DBC_EDITOR.CELL_HELP");
     }
 
     private void ApplyFilter()
@@ -774,7 +782,7 @@ public sealed class DbcEditorView : Grid
         }
 
         _grid.Show(table, rows);
-        _window.SetStatus(rows.Count.ToString("N0", CultureInfo.InvariantCulture) + " rows match.");
+        _window.SetStatus(Tr.Count("DBC_EDITOR.ROWS_MATCH", rows.Count));
     }
 
     // Column=value, Column~part of the text, an ID, or text found in any string column
@@ -811,7 +819,7 @@ public sealed class DbcEditorView : Grid
             {
                 await Task.Run(() => DbcFile.Write(_table, _filePath));
                 _table.AcceptChanges();
-                _window.SetStatus("Saved " + _filePath + ".");
+                _window.SetStatus(Tr.T("DBC_EDITOR.SAVED", ("filePath", _filePath)));
             }
             else
             {
@@ -819,7 +827,7 @@ public sealed class DbcEditorView : Grid
                 // Saved races, classes or item classes rename the values shown for them
                 _names.Forget();
                 ShowTabs();
-                _window.SetStatus("Saved " + _table.Definition.File + " to the project.");
+                _window.SetStatus(Tr.T("DBC_EDITOR.SAVED_PROJECT", ("file", _table.Definition.File)));
                 await RefreshCountsAsync();
             }
 
@@ -829,7 +837,8 @@ public sealed class DbcEditorView : Grid
         catch (Exception exception) when (exception is InvalidOperationException or IOException or
                                               UnauthorizedAccessException or System.Data.Common.DbException)
         {
-            await Dialogs.MessageAsync(_window, "Not saved", "The table couldn't be saved: " + exception.Message);
+            await Dialogs.MessageAsync(_window, Tr.T("DBC_EDITOR.NOT_SAVED"),
+                                       Tr.T("DBC_EDITOR.TABLE_COULDN_SAVED", ("exception", exception.Message)));
         }
     }
 
@@ -854,10 +863,12 @@ public sealed class DbcEditorView : Grid
         if (_table == null || _grid.SelectedRow < 0)
             return;
         List<int> rows = _grid.SelectedRows;
-        string what = rows.Count == 1 ? "the row with key " + _table.Key(rows[0]) : rows.Count + " rows";
+        string what = rows.Count == 1 ? Tr.T("DBC_EDITOR.ROW_WITH_KEY", ("key", _table.Key(rows[0])))
+                                      : Tr.Count("DBC_EDITOR.ROW_COUNT", rows.Count);
         if (ConfirmDeletes &&
-            !await Dialogs.ConfirmAsync(_window, "Delete rows", "Delete " + what + "? Undo brings them back " +
-                                                                "until you close the table.", "Delete"))
+            !await Dialogs.ConfirmAsync(_window, Tr.T("DBC_EDITOR.DELETE_ROWS"),
+                                        Tr.T("DBC_EDITOR.DELETE_UNDO_BRINGS_THEM", ("what", what)),
+                                        Tr.T("COMMON.DELETE")))
             return;
         // From the last row up, so the indexes of the rest don't move; one undo brings them all back
         _table.BreakUndoStep();
@@ -883,38 +894,41 @@ public sealed class DbcEditorView : Grid
     {
         if (_table == null)
             return;
-        string? path = await Ui.SaveFileAsync(_window, "Save as .dbc", _table.Definition.File, "DBC file", "dbc");
+        string? path = await Ui.SaveFileAsync(_window, Tr.T("DBC_EDITOR.SAVE_DBC_TITLE"), _table.Definition.File,
+                                              Tr.T("DBC_EDITOR.DBC_FILE"), "dbc");
         if (path == null)
             return;
         await Task.Run(() => DbcFile.Write(_table, path));
-        _window.SetStatus("Wrote " + path + ".");
+        _window.SetStatus(Tr.T("DBC_EDITOR.WROTE", ("path", path)));
     }
 
     private async Task ExportCsvAsync()
     {
         if (_table == null)
             return;
-        string? path = await Ui.SaveFileAsync(_window, "Save as CSV", _table.Definition.Name + ".csv", "CSV file",
+        string? path = await Ui.SaveFileAsync(_window, Tr.T("DBC_EDITOR.SAVE_CSV"), _table.Definition.Name + ".csv",
+                                              Tr.T("DBC_EDITOR.CSV_FILE"),
                                               "csv");
         if (path == null)
             return;
         DbcTable table = _table;
         await Task.Run(() => CsvFile.Write(path, table));
-        _window.SetStatus("Wrote " + path + ".");
+        _window.SetStatus(Tr.T("DBC_EDITOR.WROTE", ("path", path)));
     }
 
     private async Task ImportCsvAsync()
     {
         if (_table == null)
             return;
-        List<string> files = await Ui.PickFilesAsync(_window, "Import a CSV file", "CSV files", new[] { "*.csv" },
+        List<string> files = await Ui.PickFilesAsync(_window, Tr.T("DBC_EDITOR.IMPORT_CSV_FILE"),
+                                                     Tr.T("DBC_EDITOR.CSV_FILES"), new[] { "*.csv" },
                                                      many: false);
         if (files.Count == 0)
             return;
         DbcDefinition definition = _table.Definition;
-        if (!await Dialogs.ConfirmAsync(_window, "Import CSV", "Replace every row of " + definition.File +
-                                                               " with the rows of " + Path.GetFileName(files[0]) +
-                                                               "? Columns are matched by name.", "Replace"))
+        if (!await Dialogs.ConfirmAsync(_window, Tr.T("DBC_EDITOR.IMPORT_CSV_TITLE"),
+                                        Tr.T("DBC_EDITOR.REPLACE_EVERY_ROW_ROWS", ("table", definition.File),
+                                             ("file", Path.GetFileName(files[0]))), Tr.T("DBC_EDITOR.REPLACE")))
             return;
         try
         {
@@ -937,13 +951,14 @@ public sealed class DbcEditorView : Grid
             _filter.Text = string.Empty;
             _grid.Show(_table);
             ShowInfo();
-            _window.SetStatus("Replaced " + definition.File + " with " + imported.Rows.Count + " rows from the CSV.");
+            _window.SetStatus(Tr.Count("DBC_EDITOR.REPLACED_FROM_CSV", imported.Rows.Count,
+                                       ("table", definition.File)));
         }
         catch (Exception exception) when (exception is InvalidDataException or IOException or
                                               InvalidOperationException or System.Data.Common.DbException)
         {
-            await Dialogs.MessageAsync(_window, "Not imported", "The CSV file couldn't be imported: " +
-                                                                exception.Message);
+            await Dialogs.MessageAsync(_window, Tr.T("DBC_EDITOR.NOT_IMPORTED"),
+                                       Tr.T("DBC_EDITOR.CSV_FILE_COULDN_IMPORTED", ("exception", exception.Message)));
         }
     }
 
@@ -959,9 +974,8 @@ public sealed class DbcEditorView : Grid
                                                                        _session.Definitions));
             if (clean == null)
             {
-                await Dialogs.MessageAsync(_window, "No clean file", "There's no clean " + table.Definition.File +
-                                                                     " to compare with. Set the Clean DBC folder " +
-                                                                     "or the WoW Data folder in Project settings.");
+                await Dialogs.MessageAsync(_window, Tr.T("DBC_EDITOR.NO_CLEAN_FILE"),
+                                           Tr.T("DBC_EDITOR.THERE_NO_CLEAN_COMPARE", ("table", table.Definition.File)));
                 return;
             }
 
@@ -976,13 +990,14 @@ public sealed class DbcEditorView : Grid
         }
 
         string target = table.Definition.Table.Length > 0 ? table.Definition.Table : table.Definition.Name;
-        string? path = await Ui.SaveFileAsync(_window, "Save SQL", target + ".sql", "SQL file", "sql");
+        string? path = await Ui.SaveFileAsync(_window, Tr.T("DBC_EDITOR.SAVE_SQL"), target + ".sql",
+                                              Tr.T("DBC_EDITOR.SQL_FILE"), "sql");
         if (path == null)
             return;
         await Task.Run(() => SqlExport.Write(path, table, rows, target, SqlExport.NullsFor(
                                                  _session.Settings, table.Definition.File, _session.Definitions)));
         _window.OpenWritten(path);
-        _window.SetStatus("Wrote " + rows.Count + " rows to " + path + ".");
+        _window.SetStatus(Tr.Count("DBC_EDITOR.WROTE_ROWS", rows.Count, ("path", path)));
     }
 
     // Undoes or redoes the last change to the open table
@@ -993,7 +1008,7 @@ public sealed class DbcEditorView : Grid
         int row = redo ? _table.Redo() : _table.Undo();
         if (row < 0)
         {
-            _window.SetStatus(redo ? "Nothing to redo." : "Nothing to undo.");
+            _window.SetStatus(redo ? Tr.T("DBC_EDITOR.NOTHING_REDO") : Tr.T("DBC_EDITOR.NOTHING_UNDO"));
             return;
         }
 
@@ -1018,8 +1033,7 @@ public sealed class DbcEditorView : Grid
         if (await dialog.ShowDialog<bool>(_window))
         {
             _session.ReloadDefinitions();
-            _window.SetStatus("Saved the layout. Import " + _table.Definition.File + " again to use the new names " +
-                              "in the project.");
+            _window.SetStatus(Tr.T("DBC_EDITOR.SAVED_LAYOUT_IMPORT_AGAIN", ("file", _table.Definition.File)));
         }
     }
 }

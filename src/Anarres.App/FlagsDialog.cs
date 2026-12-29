@@ -1,4 +1,5 @@
 using System.Globalization;
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 using Anarres.Core.Spells;
 using Avalonia;
@@ -20,15 +21,15 @@ public sealed class FlagsDialog : Window
     private readonly TextBlock _total = new TextBlock { FontWeight = FontWeight.SemiBold };
     private readonly List<(ToggleSwitch Switch, TextBlock Value, uint Mask)> _rows =
         new List<(ToggleSwitch, TextBlock, uint)>();
-    private readonly TextBox _filter = Ui.Clearable(new TextBox { Watermark = "Filter", Width = 240 });
-    private readonly CheckBox _onlySet = new CheckBox { Content = "Only set bits" };
+    private readonly TextBox _filter = Ui.Clearable(new TextBox { Watermark = Tr.T("FLAGS.FILTER"), Width = 240 });
+    private readonly CheckBox _onlySet = new CheckBox { Content = Tr.T("FLAGS.ONLY_SET_BITS") };
     private readonly List<(Control Row, string Text, uint Mask)> _filterable = new List<(Control, string, uint)>();
     private uint _value;
 
     public FlagsDialog(string column, EnumTable table, uint value)
     {
         _value = value;
-        Title = "Flags selection: " + column;
+        Title = Tr.T("FLAGS.FLAGS_SELECTION", ("column", column));
         Width = WINDOW_WIDTH;
         Height = WINDOW_HEIGHT;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -47,9 +48,9 @@ public sealed class FlagsDialog : Window
 
         _filter.TextChanged += (_, _) => ApplyFilter();
         _onlySet.IsCheckedChanged += (_, _) => ApplyFilter();
-        Button clear = Ui.Button("Clear all", () => _rows.ForEach(row => row.Switch.IsChecked = false));
-        Button select = new Button { Content = "Select", IsDefault = true, Classes = { "accent" } };
-        Button cancel = new Button { Content = "Cancel", IsCancel = true };
+        Button clear = Ui.Button(Tr.T("FLAGS.CLEAR_ALL"), () => _rows.ForEach(row => row.Switch.IsChecked = false));
+        Button select = new Button { Content = Tr.T("FLAGS.SELECT"), IsDefault = true, Classes = { "accent" } };
+        Button cancel = new Button { Content = Tr.T("COMMON.CANCEL"), IsCancel = true };
         select.Click += (_, _) => Close((uint?)_value);
         cancel.Click += (_, _) => Close(null);
 
@@ -81,9 +82,9 @@ public sealed class FlagsDialog : Window
     {
         Grid header = Columns();
         Ui.Themed(header, Panel.BackgroundProperty, ThemeColours.GRID_HEADER);
-        AddCell(header, 1, new TextBlock { Text = "Bit", FontWeight = FontWeight.SemiBold });
-        AddCell(header, 2, new TextBlock { Text = "Value (2^Bit)", FontWeight = FontWeight.SemiBold });
-        AddCell(header, 3, new TextBlock { Text = "Description", FontWeight = FontWeight.SemiBold });
+        AddCell(header, 1, new TextBlock { Text = Tr.T("FLAGS.BIT"), FontWeight = FontWeight.SemiBold });
+        AddCell(header, 2, new TextBlock { Text = Tr.T("FLAGS.VALUE_2_BIT"), FontWeight = FontWeight.SemiBold });
+        AddCell(header, 3, new TextBlock { Text = Tr.T("FLAGS.DESCRIPTION"), FontWeight = FontWeight.SemiBold });
         return header;
     }
 
@@ -101,7 +102,7 @@ public sealed class FlagsDialog : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 0, 16, 0)
         };
-        string label = entry?.Label ?? "Unknown bit " + bit;
+        string label = entry?.Label ?? Tr.T("FLAGS.UNKNOWN_BIT", ("bit", bit));
         TextBlock description = new TextBlock { TextWrapping = TextWrapping.Wrap };
         description.Inlines!.Add(new Avalonia.Controls.Documents.Run(label) { FontWeight = FontWeight.SemiBold });
         string details = entry == null ? string.Empty
@@ -153,8 +154,8 @@ public sealed class FlagsDialog : Window
 
     private void UpdateTotal()
     {
-        _total.Text = "Total value: " + _value.ToString(CultureInfo.InvariantCulture) + "  (0x" +
-                      _value.ToString("X8", CultureInfo.InvariantCulture) + ")";
+        _total.Text = Tr.T("FLAGS.TOTAL_VALUE_0X", ("value", _value.ToString(CultureInfo.InvariantCulture)),
+                           ("hex", _value.ToString("X8", CultureInfo.InvariantCulture)));
         foreach ((ToggleSwitch _, TextBlock value, uint mask) in _rows)
             value.Text = (_value & mask) != 0 ? "+" + mask.ToString(CultureInfo.InvariantCulture) : string.Empty;
     }

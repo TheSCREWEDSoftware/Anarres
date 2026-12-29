@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -15,7 +16,7 @@ public sealed class AboutWindow : Window
 
     public AboutWindow()
     {
-        Title = "About Anarres";
+        Title = Tr.T("ABOUT.ABOUT_ANARRES");
         Width = 560;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
@@ -29,11 +30,12 @@ public sealed class AboutWindow : Window
             Margin = new Thickness(0, 0, 16, 0),
             VerticalAlignment = VerticalAlignment.Top
         };
-        TextBlock name = new TextBlock { Text = "Anarres " + MainWindow.AppVersion, FontSize = 20,
+        TextBlock name = new TextBlock { Text = Tr.T("ABOUT.ANARRES", ("appVersion", MainWindow.AppVersion)),
+                                        FontSize = 20,
                                          FontWeight = FontWeight.SemiBold };
         StackPanel heading = Ui.Horizontal(logo, Ui.Vertical(4, name,
-            Ui.Hint("A spell and DBC editor for AzerothCore (WoW 3.3.5a), on .NET and Avalonia."),
-            Link("Anarres on GitHub", REPOSITORY)));
+            Ui.Hint(Tr.T("ABOUT.SPELL_DBC_EDITOR_AZEROTHCORE")),
+            Link(Tr.T("ABOUT.ANARRES_GITHUB"), REPOSITORY)));
 
         Button ok = new Button { Content = "OK", IsDefault = true, IsCancel = true };
         ok.Click += (_, _) => Close();
@@ -47,19 +49,19 @@ public sealed class AboutWindow : Window
             Children =
             {
                 heading,
-                Ui.Title("Built on"),
-                Line("Layouts, column and spell names: ", "AzerothCore",
+                Ui.Title(Tr.T("ABOUT.BUILT")),
+                Line(Tr.T("ABOUT.LAYOUTS_COLUMN_SPELL_NAMES"), "AzerothCore",
                      "https://github.com/azerothcore/azerothcore-wotlk"),
-                Line("Layout and workflow: Stoneharry's ", "WoW Spell Editor",
+                Line(Tr.T("ABOUT.LAYOUT_WORKFLOW_STONEHARRY"), "WoW Spell Editor",
                      "https://github.com/stoneharry/WoW-Spell-Editor"),
-                Line("and ", "DBC Editing Workflow", "https://github.com/stoneharry/DBC-Editing-Workflow"),
-                Line("Table editing in the spirit of ", "WDBX Editor", "https://github.com/WowDevTools/WDBXEditor"),
-                Line("Notes on every field, after ", "Keira3", "https://github.com/azerothcore/Keira3"),
-                Line("Look and themes from its twin, ", "Urras", "https://github.com/TheSCREWEDSoftware/Urras"),
-                Line("Interface: ", "Avalonia", "https://github.com/AvaloniaUI/Avalonia"),
-                Ui.Hint("No code was taken from the editors above; Anarres follows their layout and workflow."),
-                Ui.Title("Licence"),
-                Line("Free software under the ", "GNU AGPL 3.0 or later", REPOSITORY + "/blob/main/LICENSE"),
+                Line(Tr.T("ABOUT.AND"), "DBC Editing Workflow", "https://github.com/stoneharry/DBC-Editing-Workflow"),
+                Line(Tr.T("ABOUT.TABLE_EDITING_SPIRIT"), "WDBX Editor", "https://github.com/WowDevTools/WDBXEditor"),
+                Line(Tr.T("ABOUT.NOTES_EVERY_FIELD_AFTER"), "Keira3", "https://github.com/azerothcore/Keira3"),
+                Line(Tr.T("ABOUT.LOOK_THEMES_TWIN"), "Urras", "https://github.com/TheSCREWEDSoftware/Urras"),
+                Line(Tr.T("ABOUT.INTERFACE"), "Avalonia", "https://github.com/AvaloniaUI/Avalonia"),
+                Ui.Hint(Tr.T("ABOUT.NO_CODE_WAS_TAKEN")),
+                Ui.Title(Tr.T("ABOUT.LICENCE")),
+                Line(Tr.T("ABOUT.FREE_SOFTWARE_UNDER"), "GNU AGPL 3.0 or later", REPOSITORY + "/blob/main/LICENSE"),
                 buttons
             }
         };

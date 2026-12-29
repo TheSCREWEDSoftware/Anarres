@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -36,7 +37,7 @@ public sealed class SpellChips
         foreach ((uint id, string note) in spells.Take(MOST))
             _panel.Children.Add(Chip(id, note));
         _note.Text = spells.Count == 0 ? emptyText
-                     : spells.Count > MOST ? "And " + (spells.Count - MOST) + " more." : string.Empty;
+                     : spells.Count > MOST ? Tr.T("CHIPS.MORE", ("count", (spells.Count - MOST))) : string.Empty;
         _note.IsVisible = _note.Text.Length > 0;
     }
 

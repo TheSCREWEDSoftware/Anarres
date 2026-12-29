@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 
 namespace Anarres.App;
@@ -93,11 +94,10 @@ public static class ExternalTools
             return StartCustom(choice, target, values);
         SqlTool? tool = SqlTools.FirstOrDefault(item => item.Name == choice.Name);
         if (tool == null)
-            return "Choose a SQL tool in View > Options > Integrations first.";
+            return Tr.T("TOOLS.CHOOSE_SQL_TOOL_VIEW");
         bool sqlite = settings.Store == StoreKind.Sqlite;
         if (sqlite ? !tool.Sqlite : !tool.MySql)
-            return tool.Name + " doesn't open " + (sqlite ? "SQLite project files" : "MySQL databases") +
-                   "; choose another SQL tool in View > Options > Integrations.";
+            return Tr.T(sqlite ? "TOOLS.NO_SQLITE" : "TOOLS.NO_MYSQL", ("program", tool.Name));
         ProcessStartInfo start = Info(Find(tool));
         foreach (string argument in tool.Arguments(settings, password))
             start.ArgumentList.Add(argument);
@@ -147,7 +147,7 @@ public static class ExternalTools
                                        IReadOnlyDictionary<string, string>? values)
     {
         if (string.IsNullOrWhiteSpace(program.Path))
-            return "Choose the program's path in View > Options > Integrations first.";
+            return Tr.T("TOOLS.CHOOSE_PROGRAM_PATH_VIEW");
         ProcessStartInfo start = Info(program.Path);
         foreach (string argument in program.ArgumentsFor(target, values))
             start.ArgumentList.Add(argument);
@@ -167,11 +167,12 @@ public static class ExternalTools
         try
         {
             using Process? process = Process.Start(start);
-            return process == null && !start.UseShellExecute ? "Couldn't start " + start.FileName + "." : null;
+            return process == null && !start.UseShellExecute ? Tr.T("TOOLS.COULDN_START",
+                                                                    ("start", start.FileName)) : null;
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
         {
-            return "Couldn't start " + start.FileName + ": " + exception.Message;
+            return Tr.T("TOOLS.COULDN_START_REASON", ("program", start.FileName), ("reason", exception.Message));
         }
     }
 }

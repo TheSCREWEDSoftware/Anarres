@@ -1,5 +1,6 @@
 using Anarres.Core.Dbc;
 using Anarres.Core.Export;
+using Anarres.Core.Localization;
 using Anarres.Core.Spells;
 using Avalonia;
 using Avalonia.Controls;
@@ -24,14 +25,14 @@ public sealed class CompareWindow : Window
         _spells = spells;
         _row = row;
         _tables = tables;
-        Title = "Compare with clean";
+        Title = Tr.T("COMPARE.COMPARE_CLEAN");
         Width = 980;
         Height = 640;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        Button revertAll = Ui.Button("Revert the whole spell", RevertAll);
-        ToolTip.SetTip(revertAll, "Put every field back as the clean Spell.dbc has it (Undo takes it back)");
-        Button close = new Button { Content = "Close", IsCancel = true, IsDefault = true };
+        Button revertAll = Ui.Button(Tr.T("COMPARE.REVERT_WHOLE_SPELL"), RevertAll);
+        ToolTip.SetTip(revertAll, Tr.T("COMPARE.PUT_EVERY_FIELD_BACK"));
+        Button close = new Button { Content = Tr.T("COMMON.CLOSE"), IsCancel = true, IsDefault = true };
         close.Click += (_, _) => Close(Reverted);
         StackPanel buttons = Ui.Horizontal(revertAll, close);
         buttons.HorizontalAlignment = HorizontalAlignment.Right;
@@ -39,7 +40,7 @@ public sealed class CompareWindow : Window
 
         StackPanel top = new StackPanel { Margin = new Thickness(20, 16, 20, 8), Spacing = 6 };
         top.Children.Add(_summary);
-        top.Children.Add(Line("Field", "Clean", "Now", null, header: true));
+        top.Children.Add(Line(Tr.T("COMPARE.FIELD"), Tr.T("COMPARE.CLEAN"), Tr.T("COMPARE.NOW"), null, header: true));
 
         DockPanel root = new DockPanel();
         DockPanel.SetDock(top, Dock.Top);
@@ -60,10 +61,8 @@ public sealed class CompareWindow : Window
         bool added = _clean.FindRow(_spells.Key(_row)) < 0;
         SpellRecord spell = new SpellRecord(_spells, _row);
         _summary.Text = added
-                            ? "Spell " + spell.Id + " (" + spell.Name + ") isn't in the clean Spell.dbc: it's a new " +
-                              "spell. Its filled fields are listed."
-                            : "Spell " + spell.Id + " (" + spell.Name + "): " + cells.Count +
-                              (cells.Count == 1 ? " field differs" : " fields differ") + " from the clean Spell.dbc.";
+                            ? Tr.T("COMPARE.NEW_SPELL", ("id", spell.Id), ("name", spell.Name))
+                            : Tr.Count("COMPARE.FIELDS_DIFFER", cells.Count, ("id", spell.Id), ("name", spell.Name));
         _rows.Children.Clear();
         foreach (CellDiff cell in cells)
             _rows.Children.Add(Line(cell.Name, Named(_clean, cell, cell.Old), Named(_spells, cell, cell.New),
@@ -98,7 +97,7 @@ public sealed class CompareWindow : Window
         AddCell(line, 2, now, weight);
         if (cell != null)
         {
-            Button revert = Ui.Button("Revert", () =>
+            Button revert = Ui.Button(Tr.T("COMMON.REVERT"), () =>
             {
                 RowDiff.Revert(_clean, _spells, _row, cell.Column);
                 _spells.BreakUndoStep();

@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Anarres.Core.Models;
 using Anarres.Core.Mpq;
 using Avalonia;
@@ -14,12 +15,14 @@ public sealed class ModelWindow : Window
 
     private static readonly string[] Kinds =
     {
-        "Client files", "Creature display ID", "Spell visual ID", "Item display ID", "Game object display ID"
+        Tr.T("MODEL_WINDOW.CLIENT_FILES"), Tr.T("MODEL_WINDOW.CREATURE_DISPLAY_ID"),
+        Tr.T("MODEL_WINDOW.SPELL_VISUAL_ID"), Tr.T("MODEL_WINDOW.ITEM_DISPLAY_ID"),
+        Tr.T("MODEL_WINDOW.GAME_OBJECT_DISPLAY_ID")
     };
 
     private readonly Session _session;
     private readonly ComboBox _kind = new ComboBox { ItemsSource = Kinds, SelectedIndex = 0, Width = 190 };
-    private readonly TextBox _search = new TextBox { Watermark = "Part of a path, such as fireball or wolf" };
+    private readonly TextBox _search = new TextBox { Watermark = Tr.T("MODEL_WINDOW.PART_PATH_SUCH_FIREBALL") };
     private readonly ListBox _files = new ListBox();
     private readonly TextBlock _count = new TextBlock { Classes = { "hint" } };
     private readonly ModelView _view;
@@ -29,7 +32,7 @@ public sealed class ModelWindow : Window
     public ModelWindow(Session session, List<ModelChoice>? show = null, string? title = null)
     {
         _session = session;
-        Title = title ?? "Model viewer";
+        Title = title ?? Tr.T("MODEL_WINDOW.MODEL_VIEWER");
         Width = 1180;
         Height = 760;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -60,17 +63,17 @@ public sealed class ModelWindow : Window
             _client = await _session.IconLibraryAsync();
             if (!_client.IsAvailable)
             {
-                _count.Text = "Set the WoW client folder in the project settings to see models.";
+                _count.Text = Tr.T("MODEL_WINDOW.SET_WOW_CLIENT_FOLDER");
                 return;
             }
 
-            _count.Text = "Listing the client's models...";
+            _count.Text = Tr.T("MODEL_WINDOW.LISTING_CLIENT_MODELS");
             _all = await Task.Run(() => _client.ListFiles(".m2"));
             if (show != null)
             {
                 left.IsVisible = false;
                 layout.ColumnDefinitions = new ColumnDefinitions("0,*");
-                _view.Show(show, "Nothing to show.");
+                _view.Show(show, Tr.T("MODEL_WINDOW.NOTHING_SHOW"));
             }
             else
             {
@@ -84,15 +87,14 @@ public sealed class ModelWindow : Window
         string text = _search.Text?.Trim() ?? string.Empty;
         if (_kind.SelectedIndex == 0)
         {
-            _search.Watermark = "Part of a path, such as fireball or wolf";
+            _search.Watermark = Tr.T("MODEL_WINDOW.PART_PATH_SUCH_FIREBALL");
             List<string> matches = _all.Where(path => path.Contains(text, StringComparison.OrdinalIgnoreCase))
                                        .ToList();
             _files.IsVisible = true;
             _files.ItemsSource = matches.Take(MAX_LISTED).ToList();
             _count.Text = matches.Count > MAX_LISTED
-                              ? matches.Count.ToString("N0") + " models; the first " + MAX_LISTED.ToString("N0") +
-                                " shown. Type more to narrow them down."
-                              : matches.Count.ToString("N0") + " models.";
+                              ? Tr.Count("MODEL_WINDOW.MODELS_FIRST_SHOWN", matches.Count, ("shown", MAX_LISTED))
+                              : Tr.Count("MODEL_WINDOW.MODELS", matches.Count);
             return;
         }
 
@@ -100,7 +102,7 @@ public sealed class ModelWindow : Window
         _files.IsVisible = false;
         if (!uint.TryParse(text, out uint id))
         {
-            _count.Text = "Type an ID.";
+            _count.Text = Tr.T("MODEL_WINDOW.TYPE_ID");
             return;
         }
 
@@ -112,8 +114,9 @@ public sealed class ModelWindow : Window
             3 => sources.ForItemDisplay(id) is { } item ? new List<ModelChoice> { item } : new(),
             _ => sources.ForGameObjectDisplay(id) is { } gameObject ? new List<ModelChoice> { gameObject } : new()
         };
-        _count.Text = found.Count == 0 ? "No model for " + Kinds[_kind.SelectedIndex].ToLowerInvariant() + " " + id +
-                                         "." : found.Count + " model" + (found.Count == 1 ? "." : "s.");
-        _view.Show(found, "No model found.");
+        _count.Text = found.Count == 0 ? Tr.T("MODEL_WINDOW.NO_MODEL_FOR", ("kind", Kinds[_kind.SelectedIndex]),
+                                              ("id", id))
+                                       : Tr.Count("MODEL_WINDOW.MODELS", found.Count);
+        _view.Show(found, Tr.T("MODEL_WINDOW.NO_MODEL_FOUND"));
     }
 }

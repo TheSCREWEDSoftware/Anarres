@@ -1,4 +1,5 @@
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 using Avalonia;
 using Avalonia.Controls;
@@ -24,21 +25,21 @@ public sealed class TableLinksWindow : Window
     private readonly MainWindow _owner;
     private readonly List<DbcLink> _links;
     private readonly ListBox _list = new ListBox();
-    private readonly TextBox _search = Ui.Clearable(new TextBox { Watermark = "Search tables" });
+    private readonly TextBox _search = Ui.Clearable(new TextBox { Watermark = Tr.T("LINKS.SEARCH_TABLES") });
     private readonly Canvas _canvas = new Canvas();
     private readonly TextBlock _summary = new TextBlock { Classes = { "hint" }, TextWrapping = TextWrapping.Wrap };
     private readonly List<string> _tables;
     private readonly HashSet<string> _linked;
     private List<TableEntry> _entries = new List<TableEntry>();
     private readonly AppOptions _options;
-    private readonly CheckBox _linkedOnly = new CheckBox { Content = "Only tables with links" };
+    private readonly CheckBox _linkedOnly = new CheckBox { Content = Tr.T("LINKS.ONLY_TABLES_LINKS") };
     private string _current = "Spell.dbc";
 
     public TableLinksWindow(MainWindow owner, DbcDefinitions definitions, AppOptions? options = null)
     {
         _owner = owner;
         _options = options ?? new AppOptions();
-        Title = "Table links";
+        Title = Tr.T("LINKS.TABLE_LINKS");
         Width = 1240;
         Height = 820;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -49,8 +50,7 @@ public sealed class TableLinksWindow : Window
         _linked = new HashSet<string>(_links.SelectMany(link => new[] { link.From, link.To }),
                                       StringComparer.OrdinalIgnoreCase);
         _linkedOnly.IsChecked = _options.LinkedTablesOnly;
-        ToolTip.SetTip(_linkedOnly, "Leave out tables that no column points at and that point at nothing; the " +
-                                    "default is in Options > DBC Editor");
+        ToolTip.SetTip(_linkedOnly, Tr.T("LINKS.LEAVE_OUT_TABLES_NO"));
         _linkedOnly.IsCheckedChanged += (_, _) =>
         {
             _options.LinkedTablesOnly = _linkedOnly.IsChecked == true;
@@ -65,9 +65,9 @@ public sealed class TableLinksWindow : Window
             if (_list.SelectedItem is TableEntry entry && entry.File != _current)
                 Show(entry.File);
         };
-        Button open = Ui.AsyncButton("Open in the DBC editor", () => _owner.OpenTableAsync(_current));
-        Button mermaid = Ui.AsyncButton("Save every link as Mermaid...", SaveMermaidAsync);
-        ToolTip.SetTip(mermaid, "A flowchart of all the links, for GitHub, mermaid.live or a Markdown editor");
+        Button open = Ui.AsyncButton(Tr.T("LINKS.OPEN_DBC_EDITOR"), () => _owner.OpenTableAsync(_current));
+        Button mermaid = Ui.AsyncButton(Tr.T("LINKS.SAVE_EVERY_LINK_MERMAID"), SaveMermaidAsync);
+        ToolTip.SetTip(mermaid, Tr.T("LINKS.FLOWCHART_ALL_LINKS_GITHUB"));
 
         DockPanel left = new DockPanel { Width = 330, Margin = new Thickness(0, 0, 12, 0) };
         DockPanel.SetDock(_search, Dock.Top);
@@ -114,10 +114,8 @@ public sealed class TableLinksWindow : Window
         List<DbcLink> incoming = Grouped(_links.Where(link => Same(link.To, file) && !Same(link.From, file)),
                                          link => link.From);
         List<DbcLink> outgoing = Grouped(_links.Where(link => Same(link.From, file)), link => link.To);
-        _summary.Text = DbcLinks.Name(file) + ": " + Count(incoming.Count, "table") + " point at it (left), and it " +
-                        "points at " + Count(outgoing.Count, "table") + " (right); each box names the columns. " +
-                        "Click a table to move to it. Links are worked out from the column names, so a few may be " +
-                        "missing.";
+        _summary.Text = DbcLinks.Name(file) + ": " + Tr.Count("LINKS.POINT_AT_IT", incoming.Count) + ", " +
+                        Tr.Count("LINKS.IT_POINTS_AT", outgoing.Count) + "; " + Tr.T("LINKS.SUMMARY_HELP");
 
         _canvas.Children.Clear();
         double leftX = MARGIN;
@@ -194,7 +192,9 @@ public sealed class TableLinksWindow : Window
         };
         if (centre)
             node.Classes.Add("accent");
-        ToolTip.SetTip(node, centre ? file : "Move to " + file + (columns.Length > 0 ? "\nColumns: " + columns : ""));
+        ToolTip.SetTip(node, centre ? file
+                                    : Tr.T("LINKS.MOVE_TO", ("table", file)) +
+                                      (columns.Length > 0 ? "\n" + Tr.T("LINKS.COLUMNS", ("columns", columns)) : ""));
         node.Click += (_, _) => Show(file);
         Canvas.SetLeft(node, x);
         Canvas.SetTop(node, y);
@@ -270,13 +270,13 @@ public sealed class TableLinksWindow : Window
             return new TextBlock();
         TextBlock counts = new TextBlock
         {
-            Text = entry.Ins + " in  ·  " + entry.Outs + " out",
+            Text = Tr.T("LINKS.IN_OUT", ("ins", entry.Ins), ("outs", entry.Outs)),
             Classes = { "hint" },
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(8, 0, 0, 0)
         };
-        ToolTip.SetTip(counts, entry.Ins + (entry.Ins == 1 ? " table points" : " tables point") +
-                               " at it; it points at " + entry.Outs + (entry.Outs == 1 ? " table" : " tables"));
+        ToolTip.SetTip(counts, Tr.Count("LINKS.TABLES_POINT_AT_IT", entry.Ins) + "; " +
+                               Tr.Count("LINKS.IT_POINTS_AT_TABLES", entry.Outs));
         DockPanel row = new DockPanel();
         DockPanel.SetDock(counts, Dock.Right);
         row.Children.Add(counts);
@@ -289,11 +289,6 @@ public sealed class TableLinksWindow : Window
         return row;
     }
 
-    private static string Count(int count, string noun)
-    {
-        return count + " " + noun + (count == 1 ? string.Empty : "s");
-    }
-
     private sealed record TableEntry(string File, int Ins, int Outs);
 
     private static bool Same(string left, string right)
@@ -303,10 +298,11 @@ public sealed class TableLinksWindow : Window
 
     private async Task SaveMermaidAsync()
     {
-        string? path = await Ui.SaveFileAsync(this, "Save the table links", "dbc-links.mmd", "Mermaid", "mmd");
+        string? path = await Ui.SaveFileAsync(this, Tr.T("LINKS.SAVE_TABLE_LINKS"), "dbc-links.mmd",
+                                              Tr.T("LINKS.MERMAID"), "mmd");
         if (path == null)
             return;
         await File.WriteAllTextAsync(path, DbcLinks.Mermaid(_links));
-        _summary.Text = "Saved " + _links.Count + " links to " + path + ".";
+        _summary.Text = Tr.Count("LINKS.SAVED_LINKS", _links.Count, ("path", path));
     }
 }

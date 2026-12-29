@@ -2,6 +2,7 @@ using System.Globalization;
 using Anarres.Core;
 using Anarres.Core.Dbc;
 using Anarres.Core.Export;
+using Anarres.Core.Localization;
 using Anarres.Core.Mpq;
 using Anarres.Core.Settings;
 using Anarres.Core.Spells;
@@ -32,26 +33,26 @@ public sealed class ImportWindow : Window
     private readonly Session _session;
     private readonly RadioButton _fromFolder = new RadioButton
     {
-        Content = "A folder of .dbc files",
+        Content = Tr.T("IMPORT.FOLDER_DBC_FILES"),
         GroupName = "from"
     };
-    private readonly RadioButton _fromClient = new RadioButton { Content = "The client's MPQs (WoW folder)",
+    private readonly RadioButton _fromClient = new RadioButton { Content = Tr.T("IMPORT.CLIENT_MPQS_WOW_FOLDER"),
                                                                  GroupName = "from" };
     private readonly RadioButton _fromWorld = new RadioButton
     {
         // Underscores are doubled so they aren't read as access keys
-        Content = "Changed rows from the world database (spell__dbc and the other __dbc tables)",
+        Content = Tr.T("IMPORT.CHANGED_ROWS_WORLD_DATABASE"),
         GroupName = "from"
     };
     private readonly TextBox _folder = new TextBox();
     private readonly TextBox _worldDatabase = new TextBox();
     private readonly CheckBox _addNew = new CheckBox
     {
-        Content = "Also add rows with IDs the project doesn't have, such as server-side spells"
+        Content = Tr.T("IMPORT.ALSO_ADD_ROWS_IDS")
     };
     private readonly TextBox _client = new TextBox();
     private readonly LocalePicker _locale;
-    private readonly TextBox _filter = Ui.Clearable(new TextBox { Watermark = "Filter", Width = 220 });
+    private readonly TextBox _filter = Ui.Clearable(new TextBox { Watermark = Tr.T("IMPORT.FILTER"), Width = 220 });
     private readonly StackPanel _files = new StackPanel { Spacing = 0 };
     private readonly ProgressBar _progress = new ProgressBar { Minimum = 0, Maximum = 1, Height = 6 };
     private readonly TextBlock _status = new TextBlock { Classes = { "hint" }, TextWrapping = TextWrapping.Wrap };
@@ -67,7 +68,7 @@ public sealed class ImportWindow : Window
     private List<CheckBox> _boxes = new List<CheckBox>();
     private readonly CheckBox _skipImported = new CheckBox
     {
-        Content = "Skip tables already in the project (to carry on after an import that stopped)",
+        Content = Tr.T("IMPORT.SKIP_TABLES_ALREADY_PROJECT"),
         IsChecked = true
     };
     private readonly TextBlock _language = new TextBlock { Classes = { "hint" } };
@@ -82,7 +83,7 @@ public sealed class ImportWindow : Window
     public ImportWindow(Session session)
     {
         _session = session;
-        Title = "Import";
+        Title = Tr.T("IMPORT.IMPORT");
         Width = WINDOW_WIDTH;
         Height = WINDOW_HEIGHT;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -98,7 +99,7 @@ public sealed class ImportWindow : Window
                 return;
             args.Cancel = true;
             _closeWhenStopped = true;
-            _status.Text = "Stopping; the table being imported is left as it was...";
+            _status.Text = Tr.T("IMPORT.STOPPING_TABLE_BEING_IMPORTED");
             _running.Cancel();
         };
         _fromFolder.IsChecked = true;
@@ -106,12 +107,12 @@ public sealed class ImportWindow : Window
         _fromFolder.IsCheckedChanged += (_, _) => ShowSource();
         _fromClient.IsCheckedChanged += (_, _) => ShowSource();
 
-        Button list = Ui.AsyncButton("List files", ListAsync);
-        Button spellSet = Ui.Button("Spell editor set", () => Tick(name => SpellSet.Contains(name,
+        Button list = Ui.AsyncButton(Tr.T("IMPORT.LIST_FILES"), ListAsync);
+        Button spellSet = Ui.Button(Tr.T("IMPORT.SPELL_EDITOR_SET"), () => Tick(name => SpellSet.Contains(name,
                                                                          StringComparer.OrdinalIgnoreCase)));
-        Button all = Ui.Button("All", () => Tick(_ => true));
-        Button none = Ui.Button("None", () => Tick(_ => false));
-        ToolTip.SetTip(spellSet, "Spell.dbc and the tables its fields refer to: cast times, durations, ranges...");
+        Button all = Ui.Button(Tr.T("IMPORT.ALL"), () => Tick(_ => true));
+        Button none = Ui.Button(Tr.T("COMMON.NONE"), () => Tick(_ => false));
+        ToolTip.SetTip(spellSet, Tr.T("IMPORT.SPELL_DBC_TABLES_FIELDS"));
         _filter.TextChanged += (_, _) =>
         {
             string text = _filter.Text ?? string.Empty;
@@ -119,26 +120,23 @@ public sealed class ImportWindow : Window
                 box.IsVisible = (box.Tag as string ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase);
         };
 
-        _import = Ui.AsyncButton("Import", ImportAsync, accent: true);
-        Button close = new Button { Content = "Close", IsCancel = true };
+        _import = Ui.AsyncButton(Tr.T("IMPORT.IMPORT"), ImportAsync, accent: true);
+        Button close = new Button { Content = Tr.T("COMMON.CLOSE"), IsCancel = true };
         close.Click += (_, _) => Close();
 
-        _folderDetails.Children.Add(Ui.Row("Folder", Ui.FolderPicker(this, _folder, "Folder of .dbc files")));
-        _folderDetails.Children.Add(Ui.Hint("A folder of .dbc files, or the worldserver's Data folder (its dbc " +
-                                            "folder is used)."));
-        _clientDetails.Children.Add(Ui.Row("WoW client folder", Ui.FolderPicker(this, _client, "WoW client folder")));
-        _clientDetails.Children.Add(Ui.Row("Locale", _locale));
+        _folderDetails.Children.Add(Ui.Row(Tr.T("IMPORT.FOLDER"),
+                                           Ui.FolderPicker(this, _folder, Tr.T("IMPORT.FOLDER_OF_DBC_FILES"))));
+        _folderDetails.Children.Add(Ui.Hint(Tr.T("IMPORT.FOLDER_DBC_FILES_WORLDSERVER")));
+        _clientDetails.Children.Add(Ui.Row(Tr.T("IMPORT.WOW_CLIENT_FOLDER"),
+                                           Ui.FolderPicker(this, _client, Tr.T("IMPORT.WOW_CLIENT_FOLDER"))));
+        _clientDetails.Children.Add(Ui.Row(Tr.T("IMPORT.LOCALE"), _locale));
         _clientDetails.Children.Add(_locale.Note);
-        _worldDetails.Children.Add(Ui.Row("World database", _worldDatabase));
-        _worldDetails.Children.Add(Ui.Hint("Uses the world database connection from Settings. Each row replaces the " +
-                                           "project's row with the same ID; nothing is removed, and the changes " +
-                                           "count as edits."));
+        _worldDetails.Children.Add(Ui.Row(Tr.T("IMPORT.WORLD_DATABASE"), _worldDatabase));
+        _worldDetails.Children.Add(Ui.Hint(Tr.T("IMPORT.USES_WORLD_DATABASE_CONNECTION")));
         _worldDetails.Children.Add(_addNew);
         _fileDetails.Children.Add(_language);
         _fileDetails.Children.Add(_skipImported);
-        _fileDetails.Children.Add(Ui.Hint("Each table is saved as soon as it's imported, replacing the project's " +
-                                          "copy. Files without a known layout get one guessed from their data; " +
-                                          "rename its columns later in the DBC editor."));
+        _fileDetails.Children.Add(Ui.Hint(Tr.T("IMPORT.EACH_TABLE_SAVED_SOON")));
         _spellSet = spellSet;
 
         StackPanel top = new StackPanel { Margin = new Thickness(20, 16, 20, 0), Spacing = 4 };
@@ -229,7 +227,7 @@ public sealed class ImportWindow : Window
         catch (Exception exception) when (exception is IOException or InvalidDataException or
                                               UnauthorizedAccessException)
         {
-            _status.Text = "The files couldn't be listed: " + exception.Message;
+            _status.Text = Tr.T("IMPORT.FILES_COULDN_LISTED", ("exception", exception.Message));
         }
 
         // In AzerothCore's tables, only files AzerothCore has a table for can go in
@@ -248,7 +246,7 @@ public sealed class ImportWindow : Window
             _files.Children.Add(box);
         await MarkImportedAsync();
         if (_status.Text is null or "" || names.Count > 0)
-            _status.Text = names.Count == 0 ? "No .dbc files found there." : FoundText() + ".";
+            _status.Text = names.Count == 0 ? Tr.T("IMPORT.NO_DBC_FILES_FOUND") : FoundText() + ".";
         if (names.Count > 0)
             await DetectLanguageAsync();
     }
@@ -258,13 +256,12 @@ public sealed class ImportWindow : Window
     {
         int found = _boxes.Count;
         int imported = _boxes.Count(box => _inProject.Contains(box.Tag as string ?? string.Empty));
-        string text = found.ToString("N0", CultureInfo.InvariantCulture) + (found == 1 ? " file" : " files") +
-                      " found";
         if (imported == 0)
-            return text + ", none in the project yet";
+            return Tr.Count("IMPORT.FOUND_NONE_IN_PROJECT", found);
         double share = Math.Floor(imported * 1000.0 / found) / 10.0;
-        return text + ", " + imported.ToString("N0", CultureInfo.InvariantCulture) +
-               " already in the project (" + share.ToString("0.#", CultureInfo.InvariantCulture) + "%)";
+        return Tr.Count("IMPORT.FOUND_SOME_IN_PROJECT", found,
+                        ("imported", imported.ToString("N0", CultureInfo.InvariantCulture)),
+                        ("share", share.ToString("0.#", CultureInfo.InvariantCulture)));
     }
 
     // Files already in the project are marked, so a stopped import can carry on with the rest
@@ -286,14 +283,14 @@ public sealed class ImportWindow : Window
         {
             string name = box.Tag as string ?? string.Empty;
             if (_inProject.Contains(name))
-                box.Content = name.Replace("_", "__") + "   (in the project)";
+                box.Content = Tr.T("IMPORT.PROJECT", ("name", name.Replace("_", "__")));
         }
     }
 
     // Which of the 16 text columns is filled tells the files' language
     private async Task DetectLanguageAsync()
     {
-        _language.Text = "Finding the files' language...";
+        _language.Text = Tr.T("IMPORT.FINDING_FILES_LANGUAGE");
         bool fromFolder = _fromFolder.IsChecked == true;
         string folder = (_folder.Text ?? string.Empty).Trim();
         string data = ProjectSettings.ResolveClientData(_client.Text ?? string.Empty);
@@ -314,9 +311,9 @@ public sealed class ImportWindow : Window
         }
 
         _language.Text = found == null
-                             ? "The files' language couldn't be told (no ChrRaces, ChrClasses or Spell .dbc)."
-                             : "Text in these files is " + found.Locale + " (" + found.Rows + " of " + found.Total +
-                               " rows of " + found.File + " have it).";
+                             ? Tr.T("IMPORT.LANGUAGE_UNKNOWN")
+                             : Tr.T("IMPORT.LANGUAGE_FOUND", ("locale", found.Locale), ("rows", found.Rows),
+                                    ("total", found.Total), ("file", found.File));
     }
 
     private async Task ImportAsync()
@@ -338,26 +335,23 @@ public sealed class ImportWindow : Window
 
         if (chosen.Count == 0)
         {
-            _status.Text = already > 0 ? "Every ticked table is already in the project; untick \"Skip tables " +
-                                         "already in the project\" to import them again."
-                                       : "Tick the files to import first.";
+            _status.Text = already > 0 ? Tr.T("IMPORT.EVERY_TICKED_TABLE_ALREADY")
+                                       : Tr.T("IMPORT.TICK_FILES_IMPORT_FIRST");
             return;
         }
 
         // AzerothCore's tables override the client's files row by row, so a whole file there overrides every row
         if (_session.Settings.Store == Anarres.Core.Settings.StoreKind.MySql &&
             _session.Settings.MySqlNaming == TableNaming.AzerothCore &&
-            !await Dialogs.ConfirmAsync(this, "Import into AzerothCore's tables",
-                                        "This replaces the rows of " + string.Join(", ", chosen.Take(5)) +
-                                        (chosen.Count > 5 ? " and more" : string.Empty) + " in " +
-                                        _session.Settings.MySqlDatabase + " with every row of the files. The " +
-                                        "worldserver then loads all of them over its .dbc files, including " +
-                                        "AzerothCore's own fixes in those tables. Usually only changed rows " +
-                                        "belong there; use DBC names for a full working copy.", "Import anyway"))
+            !await Dialogs.ConfirmAsync(this, Tr.T("IMPORT.INTO_AZEROTHCORE_TITLE"),
+                                        Tr.T("IMPORT.INTO_AZEROTHCORE", ("tables", Listed(chosen)),
+                                             ("database", _session.Settings.MySqlDatabase)),
+                                        Tr.T("IMPORT.IMPORT_ANYWAY")))
             return;
 
         IDbcStore store = await _session.StoreAsync(createDatabase: true);
-        Progress<(string File, double Done)> progress = Ui.Steps("Importing", chosen.Count, _status, _progress,
+        Progress<(string File, double Done)> progress = Ui.Steps(Tr.T("IMPORT.IMPORTING"), chosen.Count, _status,
+                                                                 _progress,
                                                                         _tableProgress, _tableStatus);
 
         using CancellationTokenSource stop = new CancellationTokenSource();
@@ -392,14 +386,13 @@ public sealed class ImportWindow : Window
             int guessed = results.Count(result => result.Inferred);
             _progress.Value = 1;
             _tableProgress.IsVisible = _tableStatus.IsVisible = false;
-            _status.Text = "Imported " + results.Count + (results.Count == 1 ? " table" : " tables") + " (" +
-                           results.Sum(result => result.Rows).ToString("N0") + " rows)" +
-                           (guessed > 0 ? "; " + guessed + " with a guessed layout" : string.Empty) +
+            _status.Text = Tr.Count("IMPORT.IMPORTED_TABLES", results.Count,
+                                    ("rows", results.Sum(result => result.Rows).ToString("N0"))) +
+                           (guessed > 0 ? "; " + Tr.Count("IMPORT.GUESSED_LAYOUT", guessed) : string.Empty) +
                            (unreadable.Count > 0
-                                ? ". Skipped " + string.Join(", ", unreadable) + ": empty or unreadable, as a few " +
-                                  "of the client's own files are."
+                                ? ". " + Tr.T("IMPORT.SKIPPED_UNREADABLE", ("files", string.Join(", ", unreadable)))
                                 : ".") +
-                           (already > 0 ? " " + already + " already in the project were left as they were." : "");
+                           (already > 0 ? " " + Tr.Count("IMPORT.ALREADY_LEFT", already) : "");
             await MarkImportedAsync();
             _status.Text += " " + FoundText() + ".";
         }
@@ -409,16 +402,14 @@ public sealed class ImportWindow : Window
         {
             Imported = true;
             _tableProgress.IsVisible = _tableStatus.IsVisible = false;
-            _status.Text = "The import stopped: " + exception.Message + " The tables before it are saved; Import " +
-                           "again carries on with the rest.";
+            _status.Text = Tr.T("IMPORT.IMPORT_STOPPED_TABLES_BEFORE", ("exception", exception.Message));
             await MarkImportedAsync();
         }
         catch (OperationCanceledException)
         {
             Imported = true;
             _tableProgress.IsVisible = _tableStatus.IsVisible = false;
-            _status.Text = "The import was stopped. The tables before it are saved; tick \"Skip tables already in " +
-                           "the project\" and Import again to carry on.";
+            _status.Text = Tr.T("IMPORT.IMPORT_WAS_STOPPED_TABLES");
         }
         finally
         {
@@ -458,12 +449,11 @@ public sealed class ImportWindow : Window
         MySqlSettings source = WorldSource();
         if (IsProjectItself(source))
         {
-            _status.Text = "The project is kept in " + source.Database + "'s own tables, so its rows are already " +
-                           "there.";
+            _status.Text = Tr.T("IMPORT.PROJECT_KEPT_OWN_TABLES", ("source", source.Database));
             return;
         }
 
-        _status.Text = "Reading " + source.Database + "...";
+        _status.Text = Tr.T("IMPORT.READING", ("source", source.Database));
         List<StoredTable> tables;
         try
         {
@@ -473,8 +463,8 @@ public sealed class ImportWindow : Window
         catch (Exception exception) when (exception is InvalidOperationException or
                                               System.Data.Common.DbException)
         {
-            _status.Text = source.Database + " couldn't be read: " + exception.Message + " Check the world database " +
-                           "in Settings.";
+            _status.Text = Tr.T("IMPORT.COULDN_READ_CHECK_WORLD", ("source", source.Database),
+                                ("exception", exception.Message));
             return;
         }
 
@@ -483,12 +473,11 @@ public sealed class ImportWindow : Window
         {
             bool inProject = _inProject.Contains(table.File);
             bool keyed = _session.Definitions.Find(table.File) is { HasKey: true };
-            string note = !keyed ? "; no ID column, so its rows can't be matched"
+            string note = !keyed ? "; " + Tr.T("IMPORT.NO_ID_COLUMN")
                           : inProject ? string.Empty
-                          : "; import the file first";
-            string text = table.File + "   (" + table.TableName + ", " +
-                          table.Rows.ToString("N0", CultureInfo.InvariantCulture) +
-                          (table.Rows == 1 ? " row" : " rows") + note + ")";
+                          : "; " + Tr.T("IMPORT.IMPORT_FILE_FIRST");
+            string text = table.File + "   (" + table.TableName + ", " + Tr.Count("IMPORT.ROWS", table.Rows) +
+                          note + ")";
             // Underscores are doubled so they aren't read as access keys
             return new CheckBox
             {
@@ -501,9 +490,8 @@ public sealed class ImportWindow : Window
         foreach (CheckBox box in _boxes)
             _files.Children.Add(box);
         _status.Text = tables.Count == 0
-                           ? "No _dbc table in " + source.Database + " has rows."
-                           : tables.Count + (tables.Count == 1 ? " table" : " tables") + " in " + source.Database +
-                             (tables.Count == 1 ? " has rows." : " have rows.");
+                           ? Tr.T("IMPORT.NO_TABLE_HAS_ROWS", ("database", source.Database))
+                           : Tr.Count("IMPORT.TABLES_HAVE_ROWS", tables.Count, ("database", source.Database));
     }
 
     private async Task MergeWorldAsync()
@@ -512,20 +500,20 @@ public sealed class ImportWindow : Window
                                     .Select(box => box.Tag as string ?? string.Empty).ToList();
         if (chosen.Count == 0)
         {
-            _status.Text = "Tick the tables to bring in first.";
+            _status.Text = Tr.T("IMPORT.TICK_TABLES_BRING_FIRST");
             return;
         }
 
         MySqlSettings source = WorldSource();
-        if (!await Dialogs.ConfirmAsync(this, "Bring in rows from " + source.Database,
-                                        "The rows of " + string.Join(", ", chosen.Take(5)) +
-                                        (chosen.Count > 5 ? " and more" : string.Empty) + " in " + source.Database +
-                                        " replace the project's rows with the same IDs. The project's other rows " +
-                                        "stay as they are.", "Bring them in"))
+        if (!await Dialogs.ConfirmAsync(this, Tr.T("IMPORT.BRING_IN_TITLE", ("database", source.Database)),
+                                        Tr.T("IMPORT.BRING_IN", ("tables", Listed(chosen)),
+                                             ("database", source.Database)),
+                                        Tr.T("IMPORT.BRING_THEM")))
             return;
 
         IDbcStore store = await _session.StoreAsync(createDatabase: true);
-        Progress<(string File, double Done)> progress = Ui.Steps("Bringing in", chosen.Count, _status, _progress,
+        Progress<(string File, double Done)> progress = Ui.Steps(Tr.T("IMPORT.BRINGING"), chosen.Count, _status,
+                                                                 _progress,
                                                                         _tableProgress, _tableStatus);
         bool addNew = _addNew.IsChecked == true;
         DbcDefinitions definitions = _session.Definitions;
@@ -550,13 +538,13 @@ public sealed class ImportWindow : Window
         {
             Imported = true;
             _tableProgress.IsVisible = _tableStatus.IsVisible = false;
-            _status.Text = "Bringing in the rows stopped: " + exception.Message + " Tables before it are saved.";
+            _status.Text = Tr.T("IMPORT.BRINGING_ROWS_STOPPED_TABLES", ("exception", exception.Message));
         }
         catch (OperationCanceledException)
         {
             Imported = true;
             _tableProgress.IsVisible = _tableStatus.IsVisible = false;
-            _status.Text = "Stopped. Tables before it are saved.";
+            _status.Text = Tr.T("IMPORT.STOPPED_TABLES_BEFORE_SAVED");
         }
         finally
         {
@@ -574,31 +562,31 @@ public sealed class ImportWindow : Window
         List<string> lines = new List<string>();
         foreach (MergeResult result in worked.Where(result => result.Changed > 0 || result.Added > 0))
         {
-            string line = result.File + ": " + Count(result.Changed, "changed");
+            string line = result.File + ": " + Tr.Count("IMPORT.CHANGED", result.Changed);
             if (result.Added > 0)
-                line += ", " + Count(result.Added, "added");
+                line += ", " + Tr.Count("IMPORT.ADDED", result.Added);
             if (result.LeftOut > 0)
-                line += " (" + Count(result.LeftOut, "new IDs left out") + ")";
+                line += " (" + Tr.Count("IMPORT.LEFT_OUT", result.LeftOut) + ")";
             lines.Add(line);
         }
 
         if (lines.Count == 0)
-            lines.Add("Nothing differed from the project.");
+            lines.Add(Tr.T("IMPORT.NOTHING_DIFFERED_PROJECT"));
         List<string> same = worked.Where(result => result.Changed == 0 && result.Added == 0)
                                   .Select(result => result.File).ToList();
         if (same.Count > 0)
-            lines.Add("Nothing to change in " + string.Join(", ", same) + ".");
+            lines.Add(Tr.T("IMPORT.NOTHING_CHANGE", ("same", string.Join(", ", same))));
         int leftOut = worked.Where(result => result.Changed == 0 && result.Added == 0).Sum(result => result.LeftOut);
         if (leftOut > 0)
-            lines.Add(Count(leftOut, "rows") + " in those have IDs the project doesn't have; tick \"Also add " +
-                      "rows\" to bring them in.");
+            lines.Add(Tr.Count("IMPORT.ROWS_WITH_NEW_IDS", leftOut));
         foreach (MergeResult result in results.Where(result => result.Problem != null))
-            lines.Add(result.File + " wasn't brought in: " + result.Problem + ".");
+            lines.Add(Tr.T("IMPORT.WASN_BROUGHT", ("file", result.File), ("problem", result.Problem)));
         return string.Join(Environment.NewLine, lines);
     }
 
-    private static string Count(int value, string what)
+    // The first few tables, and "and more" for the rest
+    private static string Listed(List<string> chosen)
     {
-        return value.ToString("N0", CultureInfo.InvariantCulture) + " " + what;
+        return string.Join(", ", chosen.Take(5)) + (chosen.Count > 5 ? " " + Tr.T("IMPORT.AND_MORE") : string.Empty);
     }
 }

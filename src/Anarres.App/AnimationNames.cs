@@ -1,4 +1,5 @@
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 
 namespace Anarres.App;
 
@@ -25,6 +26,6 @@ public static class AnimationNames
     public static string Name(uint id)
     {
         return _names.TryGetValue(id, out string? name) && name.Length > 0 ? name + " (" + id + ")"
-                                                                             : "Animation " + id;
+                                                                             : Tr.T("ANIMATION.ANIMATION", ("id", id));
     }
 }

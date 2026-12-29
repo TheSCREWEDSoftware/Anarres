@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Anarres.Core.Spells;
 using Avalonia;
 using Avalonia.Controls;
@@ -13,7 +14,7 @@ public sealed class UsedByWindow : Window
 
     public UsedByWindow(uint id, string name, List<SpellReference> references)
     {
-        Title = "Used by: " + id + " " + name;
+        Title = Tr.T("USED_BY.TITLE", ("id", id), ("name", name));
         Width = 760;
         Height = 620;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -43,17 +44,16 @@ public sealed class UsedByWindow : Window
 
         _list.ItemsSource = items;
         _list.DoubleTapped += (_, _) => Open();
-        Button open = new Button { Content = "Open spell", IsDefault = true, Classes = { "accent" } };
+        Button open = new Button { Content = Tr.T("USED_BY.OPEN_SPELL"), IsDefault = true, Classes = { "accent" } };
         open.Click += (_, _) => Open();
-        Button close = new Button { Content = "Close", IsCancel = true };
+        Button close = new Button { Content = Tr.T("COMMON.CLOSE"), IsCancel = true };
         close.Click += (_, _) => Close(null);
         StackPanel buttons = Ui.Horizontal(open, close);
         buttons.HorizontalAlignment = HorizontalAlignment.Right;
         buttons.Margin = new Thickness(20, 10);
         TextBlock hint = new TextBlock
         {
-            Text = "Family-mask matches are spells of the same family whose effect masks overlap this spell's " +
-                   "SpellClassMask: talents and auras that change it. Shared visuals and icons list up to 200.",
+            Text = Tr.T("USED_BY.FAMILY_MASK_MATCHES_SPELLS"),
             Classes = { "hint" },
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(20, 16, 20, 8)

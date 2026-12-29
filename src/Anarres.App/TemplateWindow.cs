@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Anarres.Core.Spells;
 using Avalonia;
 using Avalonia.Controls;
@@ -13,7 +14,7 @@ public sealed class TemplateWindow : Window
 
     public TemplateWindow()
     {
-        Title = "New spell from a template";
+        Title = Tr.T("TEMPLATE.NEW_SPELL_TEMPLATE");
         Width = 620;
         Height = 520;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -25,8 +26,8 @@ public sealed class TemplateWindow : Window
         _list.SelectedIndex = 0;
         _list.DoubleTapped += (_, _) => Close(_list.SelectedItem as SpellTemplate);
 
-        Button create = new Button { Content = "Create", IsDefault = true, Classes = { "accent" } };
-        Button cancel = new Button { Content = "Cancel", IsCancel = true };
+        Button create = new Button { Content = Tr.T("TEMPLATE.CREATE"), IsDefault = true, Classes = { "accent" } };
+        Button cancel = new Button { Content = Tr.T("COMMON.CANCEL"), IsCancel = true };
         create.Click += (_, _) => Close(_list.SelectedItem as SpellTemplate);
         cancel.Click += (_, _) => Close(null);
         StackPanel buttons = Ui.Horizontal(create, cancel);
@@ -35,7 +36,7 @@ public sealed class TemplateWindow : Window
 
         TextBlock hint = new TextBlock
         {
-            Text = "Each one is modelled on a real spell and gets a new ID. Change its name, values and icon after.",
+            Text = Tr.T("TEMPLATE.EACH_ONE_MODELLED_REAL"),
             Classes = { "hint" },
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(20, 16, 20, 8)

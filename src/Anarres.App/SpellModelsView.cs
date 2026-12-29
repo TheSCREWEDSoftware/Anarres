@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Anarres.Core.Models;
 using Anarres.Core.Mpq;
 using Anarres.Core.Settings;
@@ -27,9 +28,7 @@ public sealed class SpellModelsView : IField
         _view = new ModelView(ReadClientFile, 440);
         binding.Add(this);
         View = Ui.Vertical(8,
-            Ui.Hint("Models from your client's own files (patches and custom models included): the spell's " +
-                    "missile and the effects of its visual kits, then what it summons, turns into or makes. " +
-                    "Creatures, objects and items need the world database."),
+            Ui.Hint(Tr.T("MODELS.MODELS_YOUR_CLIENT_OWN")),
             _view.View,
             _notes);
     }
@@ -64,7 +63,7 @@ public sealed class SpellModelsView : IField
             }
             catch (Exception exception)
             {
-                _notes.Text = "The models couldn't be listed: " + exception.Message;
+                _notes.Text = Tr.T("MODELS.MODELS_COULDN_LISTED", ("reason", exception.Message));
                 CrashLog.Write(exception, "3D tab");
             }
         }, DispatcherPriority.Background);
@@ -85,7 +84,7 @@ public sealed class SpellModelsView : IField
         _client = client;
         if (!client.IsAvailable)
         {
-            _view.Show(new List<ModelChoice>(), "Set the WoW client folder in the project settings to see models.");
+            _view.Show(new List<ModelChoice>(), Tr.T("MODELS.SET_WOW_CLIENT_FOLDER"));
             _notes.Text = string.Empty;
             return;
         }
@@ -105,7 +104,7 @@ public sealed class SpellModelsView : IField
                         Label = request.Label + ", " + choice.Label
                     }));
                     if (found.Count == 0)
-                        notes.Add(request.Label + " has no models.");
+                        notes.Add(Tr.T("MODELS.HAS_NO_MODELS", ("request", request.Label)));
                     break;
                 }
                 case SpellModelKind.Shapeshift:
@@ -113,7 +112,7 @@ public sealed class SpellModelsView : IField
                     List<ModelChoice> found = sources.ForShapeshift(request.Id);
                     choices.AddRange(found.Select(choice => choice with { Label = request.Label }));
                     if (found.Count == 0)
-                        notes.Add(request.Label + " has no creature display.");
+                        notes.Add(Tr.T("MODELS.HAS_NO_CREATURE_DISPLAY", ("request", request.Label)));
                     break;
                 }
                 default:
@@ -127,7 +126,7 @@ public sealed class SpellModelsView : IField
                     (uint Display, uint Slot)? display = await _session.WorldDisplayAsync(table, request.Id);
                     if (display == null)
                     {
-                        notes.Add(request.Label + ": not found in the world database (or it isn't reachable).");
+                        notes.Add(Tr.T("MODELS.NOT_FOUND_WORLD_DATABASE", ("request", request.Label)));
                         break;
                     }
 
@@ -143,8 +142,8 @@ public sealed class SpellModelsView : IField
                     if (choice != null)
                         choices.Add(choice with { Label = request.Label + name });
                     else
-                        notes.Add(request.Label + name + ": display " + display.Value.Display +
-                                  " has no model Anarres can show (buildings and character models aren't drawn).");
+                        notes.Add(request.Label + name + ": " +
+                                  Tr.T("MODELS.DISPLAY_NOT_SHOWN", ("display", display.Value.Display)));
                     break;
                 }
             }
@@ -155,7 +154,7 @@ public sealed class SpellModelsView : IField
 
         if (version != _version)
             return;
-        _view.Show(choices, "This spell has no visual, and nothing it summons, turns into or makes.");
+        _view.Show(choices, Tr.T("MODELS.SPELL_HAS_NO_VISUAL"));
         _notes.Text = string.Join(Environment.NewLine, notes);
     }
 }

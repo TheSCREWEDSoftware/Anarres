@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Anarres.Core.Mpq;
 using Anarres.Core.Settings;
 using Anarres.Core.Spells;
@@ -13,7 +14,7 @@ public sealed class LocalePicker : StackPanel
     // Shown with All available: every locale's archives are read as well
     private readonly TextBlock _slower = new TextBlock
     {
-        Text = "Importing every locale takes longer",
+        Text = Tr.T("LOCALES.IMPORTING_EVERY_LOCALE_TAKES"),
         // Lined up under the picker in a Ui.Row, so a long client path can't push it out of sight
         Margin = new Avalonia.Thickness(Ui.LABEL_WIDTH + Ui.GAP, 0, 0, 0),
         IsVisible = false
@@ -24,7 +25,7 @@ public sealed class LocalePicker : StackPanel
         VerticalAlignment = VerticalAlignment.Center
     };
 
-    public const string ALL = "All available";
+    public static readonly string AllAvailable = Tr.T("LOCALES.ALL_AVAILABLE");
 
     // The red note for All available; the window puts it on its own line under the picker's row
     public Control Note => _slower;
@@ -43,12 +44,12 @@ public sealed class LocalePicker : StackPanel
     }
 
     // With All available, the first locale the client has (the chosen one when it's among them) is read first
-    public string Locale => _box.SelectedItem as string is { } chosen && chosen != ALL
+    public string Locale => _box.SelectedItem as string is { } chosen && chosen != AllAvailable
                                 ? chosen
                                 : _foundLocales.FirstOrDefault(found => found == _primary) ??
                                   _foundLocales.FirstOrDefault() ?? ProjectSettings.DEFAULT_LOCALE;
 
-    public bool All => _box.SelectedItem as string == ALL;
+    public bool All => _box.SelectedItem as string == AllAvailable;
 
     // The other locales All available brings in beside Locale
     public List<string> OtherLocales => All ? LocaleMerge.Order(_foundLocales).Where(found => found != Locale).ToList()
@@ -76,26 +77,25 @@ public sealed class LocalePicker : StackPanel
         if (!items.Contains(locale) && locale.Length > 0)
             items.Add(locale);
         if (found.Count > 1)
-            items.Insert(0, ALL);
+            items.Insert(0, AllAvailable);
         _box.SelectionChanged -= OnChanged;
         _box.ItemsSource = items;
-        _box.SelectedItem = all && found.Count > 1 ? ALL : locale.Length > 0 ? locale : items[0];
+        _box.SelectedItem = all && found.Count > 1 ? AllAvailable : locale.Length > 0 ? locale : items[0];
         _box.SelectionChanged += OnChanged;
         _slower.IsVisible = All;
         _found.Text = found.Count switch
         {
-            0 => "No locale folder found in the client; showing all",
-            1 => "1 found in the client: " + found[0],
-            _ => found.Count + " found in the client (hover for the list)"
+            0 => Tr.T("LOCALES.NONE_FOUND"),
+            1 => Tr.T("LOCALES.ONE_FOUND", ("locale", found[0])),
+            _ => Tr.Count("LOCALES.FOUND", found.Count)
         };
         // One line per locale, with its language
         ToolTip.SetTip(_found, found.Count == 0
                                    ? null
-                                   : found.Count + " found:\n" +
+                                   : Tr.Count("LOCALES.FOUND_LIST", found.Count) + "\n" +
                                      string.Join("\n", found.Select(entry => "- " + entry + "  " + Language(entry))));
         ToolTip.SetTip(_box, found.Count > 1
-                                 ? "All available reads " + Locale + " first and fills each other language from " +
-                                   "its own folder"
+                                 ? Tr.T("LOCALES.ALL_AVAILABLE_TIP", ("locale", Locale))
                                  : null);
     }
 

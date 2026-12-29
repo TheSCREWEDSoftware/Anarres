@@ -1,5 +1,6 @@
 using System.Globalization;
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 using Anarres.Core.Spells;
 using Avalonia;
 using Avalonia.Controls;
@@ -19,7 +20,7 @@ public sealed class SkillView : IField
     private readonly DbcGrid _grid = new DbcGrid { Height = 180 };
     private readonly ValueNames _names;
     private readonly TextBlock _status = new TextBlock { Classes = { "hint" }, TextWrapping = TextWrapping.Wrap };
-    private readonly TextBox _trainer = new TextBox { Width = 120, Watermark = "Trainer ID" };
+    private readonly TextBox _trainer = new TextBox { Width = 120, Watermark = Tr.T("SKILL.TRAINER_ID") };
     private readonly MoneyBox _cost = new MoneyBox();
     private readonly TextBox _level = new TextBox { Width = 80, Text = "1" };
     private readonly SqlBox _sql = new SqlBox();
@@ -39,25 +40,22 @@ public sealed class SkillView : IField
             box.TextChanged += (_, _) => WriteSql();
         _cost.Changed += WriteSql;
 
-        Button add = Ui.Button("Add to a skill line", AddRow);
-        Button remove = Ui.Button("Remove the selected row", RemoveRow);
-        Button copy = Ui.AsyncButton("Copy SQL", CopyAsync);
+        Button add = Ui.Button(Tr.T("SKILL.ADD_SKILL_LINE"), AddRow);
+        Button remove = Ui.Button(Tr.T("SKILL.REMOVE_SELECTED_ROW"), RemoveRow);
+        Button copy = Ui.AsyncButton(Tr.T("SKILL.COPY_SQL"), CopyAsync);
         View = Ui.Vertical(0,
-            Ui.Group("Skill lines (SkillLineAbility.dbc)",
-                     Ui.Hint("A row puts the spell in a skill line: a class's spells, a profession or a weapon " +
-                             "skill. Set SkillLine (hover it for the name), the races and classes that get it, and " +
-                             "AcquireMethod (1 learned with the skill, 2 learned on getting the skill)."),
+            Ui.Group(Tr.T("SKILL.SKILL_LINES_SKILLLINEABILITY_DBC"),
+                     Ui.Hint(Tr.T("SKILL.ROW_PUTS_SPELL_SKILL")),
                      _grid,
                      Ui.Horizontal(add, remove),
                      _status),
-            Ui.Group("Trainer (acore_world.trainer_spell)",
-                     Ui.Row("Trainer ID", _trainer),
-                     Ui.Row("Cost", _cost.View),
-                     Ui.Row("Required level", _level),
+            Ui.Group(Tr.T("SKILL.TRAINER_ACORE_WORLD_TRAINER"),
+                     Ui.Row(Tr.T("SKILL.TRAINER_ID"), _trainer),
+                     Ui.Row(Tr.T("SKILL.COST"), _cost.View),
+                     Ui.Row(Tr.T("SKILL.REQUIRED_LEVEL"), _level),
                      _sql.View,
                      Ui.Horizontal(copy),
-                     Ui.Hint("The trainer is a trainer.Id; creatures teach it through creature_default_trainer. " +
-                             "The skill line and rank come from the first row above.")));
+                     Ui.Hint(Tr.T("SKILL.TRAINER_TRAINER_ID_CREATURES"))));
     }
 
     public Control View { get; }
@@ -76,7 +74,7 @@ public sealed class SkillView : IField
         List<int> rows = Enumerable.Range(0, _skills.Rows.Count)
                                    .Where(row => spell >= 0 && _skills.GetRaw(row, spell) == id).ToList();
         _grid.Show(_skills, rows);
-        _status.Text = rows.Count == 0 ? "The spell isn't in any skill line." : string.Empty;
+        _status.Text = rows.Count == 0 ? Tr.T("SKILL.SPELL_ISN_ANY_SKILL") : string.Empty;
         WriteSql();
     }
 
@@ -91,13 +89,13 @@ public sealed class SkillView : IField
         catch (Exception exception) when (exception is IOException or InvalidDataException or
                                               InvalidOperationException or System.Data.Common.DbException)
         {
-            _status.Text = FILE + " couldn't be loaded: " + exception.Message;
+            _status.Text = Tr.T("SKILL.COULDN_LOADED", ("file", FILE), ("exception", exception.Message));
         }
 
         _loading = false;
         if (_skills == null)
         {
-            _status.Text = "The project has no " + FILE + "; import it to put spells in skill lines.";
+            _status.Text = Tr.T("SKILL.PROJECT_HAS_NO_IMPORT", ("file", FILE));
             return;
         }
 
@@ -115,7 +113,7 @@ public sealed class SkillView : IField
             _skills.SetRaw(row, spell, id);
         _session.NotifyChanged();
         Refresh();
-        _window.SetStatus("Added a SkillLineAbility row for spell " + id + ". Set its SkillLine, then save.");
+        _window.SetStatus(Tr.T("SKILL.ADDED_SKILLLINEABILITY_ROW_SPELL", ("id", id)));
     }
 
     private void RemoveRow()
@@ -170,7 +168,7 @@ public sealed class SkillView : IField
         if (TopLevel.GetTopLevel(_window)?.Clipboard is { } clipboard && _sql.Sql is { Length: > 0 } text)
         {
             await clipboard.SetTextAsync(text);
-            _window.SetStatus("Copied the trainer_spell SQL.");
+            _window.SetStatus(Tr.T("SKILL.COPIED_TRAINER_SPELL_SQL"));
         }
     }
 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 using Anarres.Core.Storage;
 using Avalonia;
@@ -18,12 +19,12 @@ public sealed class SetupWindow : Window
     private readonly ProjectSettings _settings;
     private readonly RadioButton _sqlite = new RadioButton
     {
-        Content = "SQLite project file: one local file, nothing to install",
+        Content = Tr.T("SETUP.SQLITE_PROJECT_FILE_ONE"),
         GroupName = "setup-store"
     };
     private readonly RadioButton _mysql = new RadioButton
     {
-        Content = "MySQL or MariaDB: query and bulk-edit the tables with any SQL tool",
+        Content = Tr.T("SETUP.MYSQL_MARIADB_QUERY_BULK"),
         GroupName = "setup-store"
     };
     private readonly TextBox _sqlitePath = new TextBox { Width = 420 };
@@ -37,17 +38,17 @@ public sealed class SetupWindow : Window
     private readonly TextBox _server = new TextBox();
     private readonly CheckBox _world = new CheckBox
     {
-        Content = "Apply also updates spell__dbc (and the other __dbc tables) in the world database"
+        Content = Tr.T("SETUP.APPLY_ALSO_UPDATES_SPELL")
     };
     private readonly TextBox _worldHost = new TextBox { Width = 200 };
     private readonly TextBox _worldPort = new TextBox { Width = 80 };
     private readonly TextBox _worldUser = new TextBox { Width = 200 };
     private readonly TextBox _worldPassword = new TextBox { Width = 200, PasswordChar = '*' };
     private readonly TextBox _worldDatabase = new TextBox { Width = 200 };
-    private readonly CheckBox _import = new CheckBox { Content = "Import the clean files when I press Start" };
+    private readonly CheckBox _import = new CheckBox { Content = Tr.T("SETUP.IMPORT_CLEAN_FILES_WHEN") };
     private readonly CheckBox _dontShow = new CheckBox
     {
-        Content = "Don't show this at start again (Tools > Setup and Options > General bring it back)"
+        Content = Tr.T("SETUP.DON_SHOW_START_AGAIN")
     };
     private readonly StackPanel _mysqlPanel;
     private readonly StackPanel _worldPanel;
@@ -55,7 +56,7 @@ public sealed class SetupWindow : Window
     public SetupWindow(ProjectSettings settings, bool showAgain)
     {
         _settings = settings.Clone();
-        Title = "Set up Anarres";
+        Title = Tr.T("SETUP.SET_UP_ANARRES");
         Width = WINDOW_WIDTH;
         Height = 760;
         MinHeight = 400;
@@ -91,59 +92,61 @@ public sealed class SetupWindow : Window
         };
         TextBlock welcome = new TextBlock
         {
-            Text = "Welcome to Anarres",
+            Text = Tr.T("SETUP.WELCOME_ANARRES"),
             FontSize = 22,
             FontWeight = Avalonia.Media.FontWeight.SemiBold
         };
         StackPanel heading = Ui.Horizontal(logo, Ui.Vertical(4, welcome, Ui.Hint(
-            "A few questions to start. Everything here can be changed later in File > Project settings.")));
+            Tr.T("SETUP.FEW_QUESTIONS_START_EVERYTHING"))));
 
         _mysqlPanel = Ui.Vertical(2,
-            Ui.Row("Host and port", _host, _port),
-            Ui.Row("User", _user),
-            Ui.Row("Password", _password),
-            Ui.Row("Database", _database),
-            Ui.Hint("Created on first use. AzerothCore's defaults are filled in."));
+            Ui.Row(Tr.T("SETUP.HOST_PORT"), _host, _port),
+            Ui.Row(Tr.T("SETUP.USER"), _user),
+            Ui.Row(Tr.T("SETUP.PASSWORD"), _password),
+            Ui.Row(Tr.T("SETUP.DATABASE"), _database),
+            Ui.Hint(Tr.T("SETUP.CREATED_FIRST_USE_AZEROTHCORE")));
         _worldPanel = Ui.Vertical(2,
-            Ui.Row("Host and port", _worldHost, _worldPort),
-            Ui.Row("User", _worldUser),
-            Ui.Row("Password", _worldPassword),
-            Ui.Row("World database", _worldDatabase));
+            Ui.Row(Tr.T("SETUP.HOST_PORT"), _worldHost, _worldPort),
+            Ui.Row(Tr.T("SETUP.USER"), _worldUser),
+            Ui.Row(Tr.T("SETUP.PASSWORD"), _worldPassword),
+            Ui.Row(Tr.T("SETUP.WORLD_DATABASE"), _worldDatabase));
         _sqlite.IsCheckedChanged += (_, _) => UpdateEnabled();
         _world.IsCheckedChanged += (_, _) => UpdateEnabled();
         UpdateEnabled();
 
-        Button browse = new Button { Content = "Browse..." };
+        Button browse = new Button { Content = Tr.T("COMMON.BROWSE") };
         browse.Click += async (_, _) =>
         {
-            string? path = await Ui.SaveFileAsync(this, "Project file", Path.GetFileName(_sqlitePath.Text ?? ""),
-                                                  "Anarres project", SqliteDbcStore.EXTENSION.TrimStart('.'));
+            string? path = await Ui.SaveFileAsync(this, Tr.T("SETUP.PROJECT_FILE"),
+                                                  Path.GetFileName(_sqlitePath.Text ?? ""),
+                                                  Tr.T("SETUP.ANARRES_PROJECT"),
+                                                  SqliteDbcStore.EXTENSION.TrimStart('.'));
             if (path != null)
                 _sqlitePath.Text = path;
         };
 
         StackPanel body = new StackPanel { Margin = new Thickness(20), Spacing = 4 };
         body.Children.Add(heading);
-        body.Children.Add(Ui.Group("1. Where your edits are kept",
-                                   _sqlite, Ui.Row("Project file", _sqlitePath, browse), _mysql, _mysqlPanel));
-        body.Children.Add(Ui.Group("2. Clean files to start from",
-                                   Ui.Row("Clean DBC folder", Ui.FolderPicker(this, _source, "Clean DBC folder")),
-                                   Ui.Hint(SettingsWindow.CLEAN_FOLDER_HINT),
-                                   Ui.Row("WoW client folder", Ui.FolderPicker(this, _client, "WoW client folder")),
-                                   Ui.Hint("The folder with Wow.exe, or its Data folder; Apply builds the patch MPQ " +
-                                           "there.")));
-        body.Children.Add(Ui.Group("3. Your AzerothCore server",
-                                   Ui.Row("Server data folder", Ui.FolderPicker(this, _server, "Server data folder")),
-                                   Ui.Hint("The worldserver's DataDir (with dbc, maps and vmaps); Apply copies the " +
-                                           "edited .dbc files there."),
+        body.Children.Add(Ui.Group(Tr.T("SETUP.STEP_EDITS"),
+                                   _sqlite, Ui.Row(Tr.T("SETUP.PROJECT_FILE"), _sqlitePath, browse), _mysql,
+                                   _mysqlPanel));
+        body.Children.Add(Ui.Group(Tr.T("SETUP.STEP_CLEAN_FILES"),
+                                   Ui.Row(Tr.T("SETUP.CLEAN_DBC_FOLDER"),
+                                          Ui.FolderPicker(this, _source, Tr.T("SETUP.CLEAN_DBC_FOLDER"))),
+                                   Ui.Hint(SettingsWindow.CleanFolderHint),
+                                   Ui.Row(Tr.T("SETUP.WOW_CLIENT_FOLDER"),
+                                          Ui.FolderPicker(this, _client, Tr.T("SETUP.WOW_CLIENT_FOLDER"))),
+                                   Ui.Hint(Tr.T("SETUP.FOLDER_WOW_EXE_DATA"))));
+        body.Children.Add(Ui.Group(Tr.T("SETUP.STEP_SERVER"),
+                                   Ui.Row(Tr.T("SETUP.SERVER_DATA_FOLDER"),
+                                          Ui.FolderPicker(this, _server, Tr.T("SETUP.SERVER_DATA_FOLDER"))),
+                                   Ui.Hint(Tr.T("SETUP.WORLDSERVER_DATADIR_DBC_MAPS")),
                                    _world, _worldPanel,
-                                   Ui.Hint("spell_dbc holds server-side spells and changes to existing ones; the " +
-                                           "worldserver loads it over its Spell.dbc. Apply writes the rows that " +
-                                           "differ from the clean files.")));
-        body.Children.Add(Ui.Group("4. Finish", _import, _dontShow));
+                                   Ui.Hint(Tr.T("SETUP.SPELL_DBC_HOLDS_SERVER"))));
+        body.Children.Add(Ui.Group(Tr.T("SETUP.STEP_FINISH"), _import, _dontShow));
 
-        Button start = new Button { Content = "Start", IsDefault = true, Classes = { "accent" } };
-        Button skip = new Button { Content = "Skip", IsCancel = true };
+        Button start = new Button { Content = Tr.T("SETUP.START"), IsDefault = true, Classes = { "accent" } };
+        Button skip = new Button { Content = Tr.T("SETUP.SKIP"), IsCancel = true };
         start.Click += (_, _) => Close(Build());
         skip.Click += (_, _) => Close(null);
         StackPanel buttons = Ui.Horizontal(start, skip);

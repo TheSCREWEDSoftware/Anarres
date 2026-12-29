@@ -1,4 +1,5 @@
 using System.Globalization;
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 using Anarres.Core.Storage;
 using Avalonia;
@@ -19,7 +20,7 @@ public sealed class WorldDatabaseWindow : Window
     // what names the spells, such as "Spell 133 (Fireball)" or "12 spells"
     public WorldDatabaseWindow(ProjectSettings settings, string what)
     {
-        Title = "Update spell_dbc";
+        Title = Tr.T("WORLD_DB.UPDATE_SPELL_DBC");
         Width = 560;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
@@ -30,8 +31,9 @@ public sealed class WorldDatabaseWindow : Window
         _password.Text = settings.WorldPassword;
         _database.Text = settings.WorldDatabase;
 
-        Button send = new Button { Content = "Write to spell__dbc", IsDefault = true, Classes = { "accent" } };
-        Button cancel = new Button { Content = "Cancel", IsCancel = true };
+        Button send = new Button { Content = Tr.T("WORLD_DB.WRITE_SPELL_DBC"), IsDefault = true,
+                                  Classes = { "accent" } };
+        Button cancel = new Button { Content = Tr.T("COMMON.CANCEL"), IsCancel = true };
         send.Click += (_, _) => Close(new MySqlSettings(
             (_host.Text ?? string.Empty).Trim(),
             int.TryParse(_port.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int port)
@@ -49,14 +51,11 @@ public sealed class WorldDatabaseWindow : Window
             Spacing = 6,
             Children =
             {
-                Ui.Hint(what + " will replace any rows with the same IDs in spell_dbc. spell_dbc holds " +
-                        "server-side spells and changes to existing ones; the worldserver loads it over its " +
-                        "Spell.dbc at start-up, so restart it afterwards. The client still needs the patch MPQ " +
-                        "(Apply, F6) to show new or changed spells."),
-                Ui.Row("Host and port", _host, _port),
-                Ui.Row("User", _user),
-                Ui.Row("Password", _password),
-                Ui.Row("World database", _database),
+                Ui.Hint(Tr.T("WORLD_DB.HELP", ("spells", what))),
+                Ui.Row(Tr.T("WORLD_DB.HOST_PORT"), _host, _port),
+                Ui.Row(Tr.T("WORLD_DB.USER"), _user),
+                Ui.Row(Tr.T("WORLD_DB.PASSWORD"), _password),
+                Ui.Row(Tr.T("WORLD_DB.WORLD_DATABASE"), _database),
                 buttons
             }
         };

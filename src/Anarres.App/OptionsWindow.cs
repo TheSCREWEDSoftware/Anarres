@@ -1,4 +1,5 @@
 using System.Globalization;
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 using Anarres.Core.Spells;
 using Anarres.Core.Storage;
@@ -12,19 +13,21 @@ namespace Anarres.App;
 // How Anarres looks and behaves; Save closes with the new options, Cancel with null
 public sealed class OptionsWindow : Window
 {
-    public const string APPEARANCE = "Appearance";
-    public const string INTEGRATIONS = "Integrations";
-    public const string SPELLS = "Spell Editor";
-    public const string TABLES = "DBC Editor";
-    public const string GENERAL = "General";
+    public static readonly string Appearance = Tr.T("OPTIONS.APPEARANCE");
+    public static readonly string Integrations = Tr.T("OPTIONS.INTEGRATIONS");
+    public static readonly string Spells = Tr.T("OPTIONS.SPELL_EDITOR");
+    public static readonly string Tables = Tr.T("OPTIONS.DBC_EDITOR");
+    public static readonly string General = Tr.T("OPTIONS.GENERAL");
 
     private const double WINDOW_WIDTH = 860;
     private const double WINDOW_HEIGHT = 640;
     private const double SIDEBAR_WIDTH = 170;
 
-    private static readonly string[] Sections = { APPEARANCE, INTEGRATIONS, SPELLS, TABLES, GENERAL };
-    private static readonly string[] LookNames = { "System", "Dark", "Light" };
-    private static readonly string[] StartNames = { "The editor used last", "Spell Editor", "DBC Editor" };
+    private static readonly string[] Sections = { Appearance, Integrations, Spells, Tables, General };
+    private static readonly string[] LookNames = { Tr.T("OPTIONS.SYSTEM"), Tr.T("OPTIONS.DARK"),
+                                                  Tr.T("OPTIONS.LIGHT") };
+    private static readonly string[] StartNames = { Tr.T("OPTIONS.EDITOR_USED_LAST"), Tr.T("OPTIONS.SPELL_EDITOR"),
+                                                   Tr.T("OPTIONS.DBC_EDITOR") };
 
     private readonly AppOptions _options;
     private readonly ThemeStore _themeStore = ThemeStore.Default;
@@ -46,53 +49,53 @@ public sealed class OptionsWindow : Window
     private readonly Dictionary<string, ScrollViewer> _scrollers = new Dictionary<string, ScrollViewer>();
     private readonly ComboBox _gridFontSize = new ComboBox { Width = 120 };
     private readonly ComboBox _locale = new ComboBox { ItemsSource = SpellRecord.ClientLocales, Width = 120 };
-    private readonly CheckBox _rank = new CheckBox { Content = "Show the rank beside each name in the spell list" };
+    private readonly CheckBox _rank = new CheckBox { Content = Tr.T("OPTIONS.SHOW_RANK_BESIDE_EACH") };
     private readonly ComboBox _listLayout = new ComboBox
     {
-        ItemsSource = new[] { "Normal: icons, and a card on hover", "Compact: one line per spell" },
+        ItemsSource = new[] { Tr.T("OPTIONS.NORMAL_ICONS_CARD_HOVER"), Tr.T("OPTIONS.COMPACT_ONE_LINE_PER") },
         Width = 300
     };
-    private readonly CheckBox _preview2 = new CheckBox { Content = "Show the tooltip and buff preview" };
-    private readonly CheckBox _reopen = new CheckBox { Content = "Open the last spell again on start" };
+    private readonly CheckBox _preview2 = new CheckBox { Content = Tr.T("OPTIONS.SHOW_TOOLTIP_BUFF_PREVIEW") };
+    private readonly CheckBox _reopen = new CheckBox { Content = Tr.T("OPTIONS.OPEN_LAST_SPELL_AGAIN") };
     private readonly CheckBox _previewTabs = new CheckBox
     {
-        Content = "Open tables as preview tabs: the next table replaces it until it's edited or double-clicked"
+        Content = Tr.T("OPTIONS.OPEN_TABLES_PREVIEW_TABS")
     };
     private readonly CheckBox _linkedOnly = new CheckBox
     {
-        Content = "Only show tables with links in Table links"
+        Content = Tr.T("OPTIONS.ONLY_SHOW_TABLES_LINKS")
     };
     private readonly CheckBox _hideEmpty = new CheckBox
     {
-        Content = "Hide columns that are zero or empty in every row"
+        Content = Tr.T("OPTIONS.HIDE_COLUMNS_ZERO_EMPTY")
     };
-    private readonly CheckBox _hex = new CheckBox { Content = "Show Flags, Mask and Attributes columns in hex" };
+    private readonly CheckBox _hex = new CheckBox { Content = Tr.T("OPTIONS.SHOW_FLAGS_MASK_ATTRIBUTES") };
     private readonly CheckBox _namesInCells = new CheckBox
     {
-        Content = "Write names beside values in cells, such as 6 (Orc, Dwarf); hovering a cell always lists them"
+        Content = Tr.T("OPTIONS.WRITE_NAMES_BESIDE_VALUES")
     };
     private readonly ComboBox _start = new ComboBox { ItemsSource = StartNames, Width = 240 };
-    private readonly CheckBox _confirm = new CheckBox { Content = "Ask before deleting spells and rows" };
+    private readonly CheckBox _confirm = new CheckBox { Content = Tr.T("OPTIONS.ASK_BEFORE_DELETING_SPELLS") };
     private static readonly string[] CloseNames =
     {
-        "Exit Anarres completely", "Minimise Anarres to the system tray"
+        Tr.T("OPTIONS.EXIT_ANARRES_COMPLETELY"), Tr.T("OPTIONS.MINIMISE_ANARRES_SYSTEM_TRAY")
     };
 
     private readonly ComboBox _onClose = new ComboBox { ItemsSource = CloseNames, Width = 300 };
-    private readonly CheckBox _confirmExit = new CheckBox { Content = "Ask before exiting" };
-    private readonly CheckBox _showSetup = new CheckBox { Content = "Show the setup questions when Anarres starts" };
-    private readonly CheckBox _confirmApply = new CheckBox { Content = "Show what Apply will do and ask first" };
+    private readonly CheckBox _confirmExit = new CheckBox { Content = Tr.T("OPTIONS.ASK_BEFORE_EXITING") };
+    private readonly CheckBox _showSetup = new CheckBox { Content = Tr.T("OPTIONS.SHOW_SETUP_QUESTIONS_WHEN") };
+    private readonly CheckBox _confirmApply = new CheckBox { Content = Tr.T("OPTIONS.SHOW_WHAT_APPLY_WILL") };
     private readonly ComboBox _undo = new ComboBox { Width = 120 };
-    private readonly CheckBox _window = new CheckBox { Content = "Remember the window's size and position" };
+    private readonly CheckBox _window = new CheckBox { Content = Tr.T("OPTIONS.REMEMBER_WINDOW_SIZE_POSITION") };
     private readonly ProgramPicker _editor = new ProgramPicker(ExternalTools.EditorNames);
     private readonly ProgramPicker _sqlTool = new ProgramPicker(ExternalTools.SqlToolNames);
     private readonly CheckBox _openSql = new CheckBox
     {
-        Content = "Open .sql files in the text editor once they're saved"
+        Content = Tr.T("OPTIONS.OPEN_SQL_FILES_TEXT")
     };
     private readonly CheckBox _cache = new CheckBox
     {
-        Content = "Keep big tables such as Spell.dbc on this PC so they open quicker"
+        Content = Tr.T("OPTIONS.KEEP_BIG_TABLES_SUCH")
     };
     private readonly TextBlock _cacheSize = new TextBlock
     {
@@ -101,10 +104,10 @@ public sealed class OptionsWindow : Window
     };
     private Dictionary<string, Theme> _listedThemes = new Dictionary<string, Theme>(StringComparer.OrdinalIgnoreCase);
 
-    public OptionsWindow(AppOptions options, string section = APPEARANCE)
+    public OptionsWindow(AppOptions options, string? section = null)
     {
         _options = options.Copy();
-        Title = "Options";
+        Title = Tr.T("OPTIONS.OPTIONS");
         Width = WINDOW_WIDTH;
         Height = WINDOW_HEIGHT;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -119,10 +122,10 @@ public sealed class OptionsWindow : Window
                                                          FontFamily = entry.Value.FontFamily
                                                      }, StringComparer.OrdinalIgnoreCase);
         _fonts = SystemFonts();
-        _font.ItemsSource = new[] { SYSTEM_FONT }.Concat(_fonts).ToList();
+        _font.ItemsSource = new[] { SystemFont }.Concat(_fonts).ToList();
         _font.SelectedIndex = Math.Max(0, _fonts.IndexOf(_options.FontFamily) + 1);
-        _themeSize.ItemsSource = new[] { SAME_FOR_ALL }.Concat(AppOptions.FontSizes.Select(Size)).ToList();
-        _themeFont.ItemsSource = new[] { SAME_FOR_ALL }.Concat(_fonts).ToList();
+        _themeSize.ItemsSource = new[] { SameForAll }.Concat(AppOptions.FontSizes.Select(Size)).ToList();
+        _themeFont.ItemsSource = new[] { SameForAll }.Concat(_fonts).ToList();
         _gridFontSize.ItemsSource = AppOptions.GridFontSizes.Select(Size).ToList();
         _gridFontSize.SelectedIndex = Math.Max(0, Array.IndexOf(AppOptions.GridFontSizes, _options.GridFontSize));
         _locale.SelectedItem = SpellRecord.ClientLocales.Contains(_options.DisplayLocale) ? _options.DisplayLocale
@@ -149,46 +152,38 @@ public sealed class OptionsWindow : Window
         _cache.IsChecked = _options.KeepTableCache;
         ShowCacheSize();
 
-        _pages[APPEARANCE] = AppearancePage();
-        _pages[SPELLS] = Page(Ui.Title("Spell Editor"),
-                              Ui.Row("Language", _locale),
-                              Ui.Hint("Names, ranks, the heading and the tooltip preview use this language's " +
-                                      "columns. A spell without text in it falls back to enUS."),
-                              Ui.Row("Spell list", _listLayout), _rank, _preview2, _reopen);
-        _pages[TABLES] = Page(Ui.Title("DBC Editor"),
-                              Ui.Row("Grid text size", _gridFontSize),
+        _pages[Appearance] = AppearancePage();
+        _pages[Spells] = Page(Ui.Title(Tr.T("OPTIONS.SPELL_EDITOR")),
+                              Ui.Row(Tr.T("OPTIONS.LANGUAGE"), _locale),
+                              Ui.Hint(Tr.T("OPTIONS.NAMES_RANKS_HEADING_TOOLTIP")),
+                              Ui.Row(Tr.T("OPTIONS.SPELL_LIST"), _listLayout), _rank, _preview2, _reopen);
+        _pages[Tables] = Page(Ui.Title(Tr.T("OPTIONS.DBC_EDITOR")),
+                              Ui.Row(Tr.T("OPTIONS.GRID_TEXT_SIZE"), _gridFontSize),
                               _previewTabs, _linkedOnly, _hideEmpty, _hex, _namesInCells,
-                              Ui.Hint("Hex is only how the grid shows the numbers; type them either way."));
+                              Ui.Hint(Tr.T("OPTIONS.HEX_ONLY_HOW_GRID")));
         _editor.Use(_options.TextEditor);
         _sqlTool.Use(_options.SqlTool);
         _openSql.IsChecked = _options.OpenSqlAfterSaving;
-        _pages[INTEGRATIONS] = Page(Ui.Title("Text editor"),
+        _pages[Integrations] = Page(Ui.Title(Tr.T("OPTIONS.TEXT_EDITOR")),
                                     _editor,
                                     _openSql,
-                                    Ui.Hint("For the .sql and .csv files Anarres writes. System default uses the " +
-                                            "program Windows or your desktop opens them with."),
-                                    Ui.Title("SQL tool"),
+                                    Ui.Hint(Tr.T("OPTIONS.SQL_CSV_FILES_ANARRES")),
+                                    Ui.Title(Tr.T("OPTIONS.SQL_TOOL")),
                                     _sqlTool,
-                                    Ui.Hint("Tools > Open the project in the SQL tool opens the project's database, " +
-                                            "signed in where the tool allows it: HeidiSQL, DBeaver and MySQL " +
-                                            "Workbench for MySQL, DBeaver and DB Browser for SQLite for a project " +
-                                            "file. In custom arguments, %TARGET_PATH% is the project file, and " +
-                                            "%HOST%, %PORT%, %USER%, %PASSWORD% and %DATABASE% the MySQL connection."));
-        _pages[GENERAL] = Page(Ui.Title("General"),
-                               Ui.Row("Start in", _start),
+                                    Ui.Hint(Tr.T("OPTIONS.TOOLS_OPEN_PROJECT_SQL")));
+        _pages[General] = Page(Ui.Title(Tr.T("OPTIONS.GENERAL")),
+                               Ui.Row(Tr.T("OPTIONS.START"), _start),
                                _confirm,
                                _confirmApply,
-                               Ui.Row("Undo steps per table", _undo),
+                               Ui.Row(Tr.T("OPTIONS.UNDO_STEPS_PER_TABLE"), _undo),
                                _window,
-                               Ui.Row("When clicking X", _onClose),
+                               Ui.Row(Tr.T("OPTIONS.WHEN_CLICKING_X"), _onClose),
                                _confirmExit,
                                _showSetup,
-                               Ui.Title("Loading"),
+                               Ui.Title(Tr.T("OPTIONS.LOADING")),
                                _cache,
-                               Ui.Hint("A copy of each big table is kept as a .dbc file and used while the " +
-                                       "project's table is unchanged; edits made anywhere, even in another " +
-                                       "database tool, make Anarres read the database again."),
-                               Ui.Horizontal(Ui.Button("Clear the copies", ClearCache), _cacheSize));
+                               Ui.Hint(Tr.T("OPTIONS.COPY_EACH_BIG_TABLE")),
+                               Ui.Horizontal(Ui.Button(Tr.T("OPTIONS.CLEAR_COPIES"), ClearCache), _cacheSize));
 
         _sections.ItemsSource = Sections;
         _sections.SelectionChanged += (_, _) =>
@@ -213,10 +208,10 @@ public sealed class OptionsWindow : Window
         DispatcherUnhandledExceptionEventHandler failed = (_, e) => ShowFailure(e.Exception);
         Dispatcher.UIThread.UnhandledException += failed;
         Closed += (_, _) => Dispatcher.UIThread.UnhandledException -= failed;
-        _sections.SelectedItem = Sections.Contains(section) ? section : APPEARANCE;
+        _sections.SelectedItem = section != null && Sections.Contains(section) ? section : Appearance;
 
-        Button save = new Button { Content = "Save", IsDefault = true, Classes = { "accent" } };
-        Button cancel = new Button { Content = "Cancel", IsCancel = true };
+        Button save = new Button { Content = Tr.T("COMMON.SAVE"), IsDefault = true, Classes = { "accent" } };
+        Button cancel = new Button { Content = Tr.T("COMMON.CANCEL"), IsCancel = true };
         save.Click += (_, _) => Close(Build());
         cancel.Click += (_, _) => Close(null);
         StackPanel buttons = Ui.Horizontal(save, cancel);
@@ -257,37 +252,30 @@ public sealed class OptionsWindow : Window
             return row;
         });
 
-        Button create = Ui.AsyncButton("New theme...", NewThemeAsync);
-        Button edit = Ui.AsyncButton("Edit theme...", EditThemeAsync);
-        ToolTip.SetTip(edit, "Change the colours of the theme chosen under Colours");
-        Button folder = Ui.Button("Open themes folder", () => SystemShell.Open(_themeStore.Folder));
+        Button create = Ui.AsyncButton(Tr.T("OPTIONS.NEW_THEME"), NewThemeAsync);
+        Button edit = Ui.AsyncButton(Tr.T("OPTIONS.EDIT_THEME"), EditThemeAsync);
+        ToolTip.SetTip(edit, Tr.T("OPTIONS.CHANGE_COLOURS_THEME_CHOSEN"));
+        Button folder = Ui.Button(Tr.T("OPTIONS.OPEN_THEMES_FOLDER"), () => SystemShell.Open(_themeStore.Folder));
         ShowPreview();
         ShowThemeText();
-        return Page(Ui.Title("Theme"),
-                    Ui.Row("Look", _look),
-                    Ui.Row("Colours", _colours),
+        return Page(Ui.Title(Tr.T("OPTIONS.THEME")),
+                    Ui.Row(Tr.T("OPTIONS.LOOK"), _look),
+                    Ui.Row(Tr.T("OPTIONS.COLOURS"), _colours),
                     _preview,
                     Ui.Horizontal(create, edit, folder),
-                    Ui.Hint("Colours offers the built-in colours, ready-made themes and your own. A theme sets " +
-                            "every colour on top of a dark or light base, and its base wins over the look above. " +
-                            "Edit changes the theme chosen under Colours, built-in and ready-made ones included; " +
-                            "Restore defaults in the editor brings back their original colours. Themes are .json " +
-                            "files in the themes folder, in the same format as Urras's, so they can be shared."),
-                    Ui.Title("Text, every theme"),
-                    Ui.Row("Text size", _fontSize),
-                    Ui.Row("Font", _font),
+                    Ui.Hint(Tr.T("OPTIONS.COLOURS_OFFERS_BUILT_COLOURS")),
+                    Ui.Title(Tr.T("OPTIONS.TEXT_EVERY_THEME")),
+                    Ui.Row(Tr.T("OPTIONS.TEXT_SIZE"), _fontSize),
+                    Ui.Row(Tr.T("OPTIONS.FONT"), _font),
                     _themeTextTitle,
-                    Ui.Row("Text size", _themeSize),
-                    Ui.Row("Font", _themeFont),
-                    Ui.Horizontal(Ui.Button("Use this theme's text for every theme", UseThemeTextEverywhere)),
-                    Ui.Hint("A theme can have its own text size and font; \"" + SAME_FOR_ALL + "\" follows " +
-                            "the settings above. The button makes this theme's choice the one for every theme " +
-                            "and clears the other themes' own choices. Fonts are the ones installed on this " +
-                            "computer."));
+                    Ui.Row(Tr.T("OPTIONS.TEXT_SIZE"), _themeSize),
+                    Ui.Row(Tr.T("OPTIONS.FONT"), _themeFont),
+                    Ui.Horizontal(Ui.Button(Tr.T("OPTIONS.USE_THEME_TEXT_EVERY"), UseThemeTextEverywhere)),
+                    Ui.Hint(Tr.T("OPTIONS.THEME_OWN_TEXT", ("all", SameForAll))));
     }
 
-    private const string SYSTEM_FONT = "System default";
-    private const string SAME_FOR_ALL = "Same as every theme";
+    private static readonly string SystemFont = Tr.T("OPTIONS.SYSTEM_DEFAULT");
+    private static readonly string SameForAll = Tr.T("OPTIONS.SAME_EVERY_THEME");
 
     // Fonts installed on this computer, by name
     private static List<string> SystemFonts()
@@ -313,7 +301,7 @@ public sealed class OptionsWindow : Window
     {
         KeepThemeText();
         _textTheme = ThemeKey;
-        _themeTextTitle.Text = "Text, this theme only: " + _textTheme;
+        _themeTextTitle.Text = Tr.T("OPTIONS.TEXT_THEME_ONLY", ("theme", _textTheme));
         ThemeText? text = _themeText.GetValueOrDefault(_textTheme);
         _themeSize.SelectedIndex = text?.FontSize is { } size
                                        ? Math.Max(0, Array.IndexOf(AppOptions.FontSizes, size) + 1)
@@ -352,7 +340,7 @@ public sealed class OptionsWindow : Window
 
     private static string Size(double size)
     {
-        return size.ToString(CultureInfo.InvariantCulture) + " pt";
+        return Tr.T("OPTIONS.POINTS", ("size", size.ToString(CultureInfo.InvariantCulture)));
     }
 
     // Built-in colours first, then the presets, then each theme file, with the given one chosen
@@ -395,7 +383,8 @@ public sealed class OptionsWindow : Window
     // A new theme starts as a copy of the chosen colours
     private async Task NewThemeAsync()
     {
-        string? name = (await Dialogs.PromptAsync(this, "New theme", "Name of the theme:"))?.Trim();
+        string? name = (await Dialogs.PromptAsync(this, Tr.T("OPTIONS.NEW_THEME_NAME"),
+                                                  Tr.T("OPTIONS.NAME_THEME")))?.Trim();
         if (string.IsNullOrEmpty(name))
             return;
         bool builtIn = name is Anarres.Core.Settings.Theme.DARK or Anarres.Core.Settings.Theme.LIGHT ||
@@ -403,7 +392,8 @@ public sealed class OptionsWindow : Window
         if (builtIn || ThemePresets.IsPreset(name) ||
             _themeStore.Find(name) != null)
         {
-            await Dialogs.MessageAsync(this, "New theme", "There's already a theme called " + name + ".");
+            await Dialogs.MessageAsync(this, Tr.T("OPTIONS.NEW_THEME_NAME"),
+                                       Tr.T("OPTIONS.THERE_ALREADY_THEME_CALLED", ("name", name)));
             return;
         }
 
@@ -414,7 +404,8 @@ public sealed class OptionsWindow : Window
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            await Dialogs.MessageAsync(this, "New theme", "The theme couldn't be saved: " + exception.Message);
+            await Dialogs.MessageAsync(this, Tr.T("OPTIONS.NEW_THEME_NAME"),
+                                       Tr.T("OPTIONS.THEME_COULDN_SAVED", ("exception", exception.Message)));
             return;
         }
 
@@ -433,17 +424,17 @@ public sealed class OptionsWindow : Window
             theme = _themeStore.BuiltIn(ChosenBase()).Copy(ChosenBase() == ThemeBase.Light
                                                                ? Anarres.Core.Settings.Theme.LIGHT
                                                                : Anarres.Core.Settings.Theme.DARK);
-            about = "the built-in " + theme.Name + " colours (Look above picks Dark or Light)";
+            about = Tr.T("OPTIONS.BUILT_COLOURS_LOOK_ABOVE", ("theme", theme.Name));
         }
         else if (ThemePresets.IsPreset(chosen))
         {
             theme = (_themeStore.Find(chosen) ?? ThemePresets.Find(chosen)!).Copy(chosen);
-            about = chosen + ", a ready-made theme";
+            about = Tr.T("OPTIONS.READY_MADE_THEME", ("chosen", chosen));
         }
         else if (_themeStore.Find(chosen) is { } custom)
         {
             theme = custom;
-            about = chosen + ", your theme";
+            about = Tr.T("OPTIONS.YOUR_THEME", ("chosen", chosen));
         }
         else
         {
@@ -461,8 +452,8 @@ public sealed class OptionsWindow : Window
         string? log = CrashLog.Write(exception, "Options page failed");
         _page.Content = new SelectableTextBlock
         {
-            Text = "This page couldn't be shown: " + exception.Message +
-                   (log != null ? "\n\nThe details are in " + log + "." : string.Empty),
+            Text = Tr.T("OPTIONS.PAGE_NOT_SHOWN", ("reason", exception.Message)) +
+                   (log != null ? "\n\n" + Tr.T("OPTIONS.DETAILS_IN", ("log", log)) : string.Empty),
             TextWrapping = Avalonia.Media.TextWrapping.Wrap,
             Margin = new Thickness(16, 0)
         };
@@ -471,8 +462,9 @@ public sealed class OptionsWindow : Window
     private void ShowCacheSize()
     {
         long bytes = new DbcCache(DbcCache.DefaultFolder).SizeBytes();
-        _cacheSize.Text = (bytes / (1024.0 * 1024.0)).ToString("0.#", CultureInfo.InvariantCulture) + " MB in " +
-                          DbcCache.DefaultFolder;
+        _cacheSize.Text = Tr.T("OPTIONS.SIZE_IN_FOLDER",
+                               ("size", (bytes / (1024.0 * 1024.0)).ToString("0.#", CultureInfo.InvariantCulture)),
+                               ("folder", DbcCache.DefaultFolder));
     }
 
     private void ClearCache()
@@ -483,7 +475,7 @@ public sealed class OptionsWindow : Window
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _cacheSize.Text = "Some copies are in use and stayed: " + exception.Message;
+            _cacheSize.Text = Tr.T("OPTIONS.SOME_COPIES_USE_STAYED", ("exception", exception.Message));
             return;
         }
 

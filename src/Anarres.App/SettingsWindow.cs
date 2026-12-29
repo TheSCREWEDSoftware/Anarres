@@ -1,4 +1,5 @@
 using System.Globalization;
+using Anarres.Core.Localization;
 using Anarres.Core.Mpq;
 using Anarres.Core.Settings;
 using Anarres.Core.Storage;
@@ -12,20 +13,21 @@ namespace Anarres.App;
 public sealed class SettingsWindow : Window
 {
     // What the Clean DBC folder is for, here and in the setup window
-    public const string CLEAN_FOLDER_HINT =
-        "Optional: unmodified .dbc files, used to tell what you changed (spell_dbc rows, changed-only SQL, edited " +
-        "tables). Left empty, Anarres uses the server's own files, keeping a copy the first time Apply replaces " +
-        "one, then the client's MPQs without your patch. Set it when those already hold earlier edits.";
+    public static readonly string CleanFolderHint =
+        Tr.T("PROJECT_SETTINGS.OPTIONAL_UNMODIFIED_DBC_FILES");
 
     private const double WINDOW_WIDTH = 760;
     private const double WINDOW_HEIGHT = 720;
 
     private readonly ProjectSettings _original;
-    private readonly RadioButton _sqlite = new RadioButton { Content = "SQLite project file (local, nothing to run)",
-                                                             GroupName = "store" };
+    private readonly RadioButton _sqlite = new RadioButton
+    {
+        Content = Tr.T("PROJECT_SETTINGS.SQLITE_PROJECT_FILE_LOCAL"),
+        GroupName = "store"
+    };
     private readonly RadioButton _mysql = new RadioButton
     {
-        Content = "MySQL or MariaDB database",
+        Content = Tr.T("PROJECT_SETTINGS.MYSQL_MARIADB_DATABASE"),
         GroupName = "store"
     };
     private readonly TextBox _sqlitePath = new TextBox();
@@ -33,15 +35,18 @@ public sealed class SettingsWindow : Window
     private readonly TextBox _port = new TextBox { Width = 80 };
     private readonly TextBox _user = new TextBox { Width = 200 };
     private readonly TextBox _password = new TextBox { Width = 200, PasswordChar = '*' };
-    private readonly CheckBox _remember = new CheckBox { Content = "Remember password (saved in settings.json)" };
+    private readonly CheckBox _remember = new CheckBox
+    {
+        Content = Tr.T("PROJECT_SETTINGS.REMEMBER_PASSWORD_SAVED_SETTINGS")
+    };
     private readonly TextBox _database = new TextBox { Width = 200 };
     private readonly ComboBox _naming = new ComboBox
     {
         Width = 420,
         ItemsSource = new[]
         {
-            "DBC names: Spell, SpellIcon... (a database just for DBC data)",
-            "AzerothCore names: spell_dbc, ... (acore_world's own override tables)"
+            Tr.T("PROJECT_SETTINGS.DBC_NAMES_SPELL_SPELLICON"),
+            Tr.T("PROJECT_SETTINGS.AZEROTHCORE_NAMES_SPELL_DBC")
         }
     };
     private readonly TextBlock _test = new TextBlock
@@ -55,40 +60,42 @@ public sealed class SettingsWindow : Window
     private readonly TextBox _export = new TextBox();
     private readonly TextBox _server = new TextBox();
     private readonly TextBox _patch = new TextBox { Width = 200 };
-    private readonly CheckBox _patchInLocale = new CheckBox { Content = "Put the patch in Data's locale folder" };
+    private readonly CheckBox _patchInLocale = new CheckBox
+    {
+        Content = Tr.T("PROJECT_SETTINGS.PUT_PATCH_DATA_LOCALE")
+    };
     private readonly TextBox _definitions = new TextBox();
     private readonly TextBlock _serverResolved = new TextBlock { Classes = { "hint" } };
     private readonly TextBlock _clientResolved = new TextBlock { Classes = { "hint" } };
-    private readonly CheckBox _applyServer = new CheckBox { Content = "Copy the .dbc files to the server" };
+    private readonly CheckBox _applyServer = new CheckBox { Content = Tr.T("PROJECT_SETTINGS.COPY_DBC_FILES_SERVER") };
     private readonly CheckBox _applyBackup = new CheckBox
     {
-        Content = "Keep the server's own copy of each file the first time it's replaced"
+        Content = Tr.T("PROJECT_SETTINGS.KEEP_SERVER_OWN_COPY")
     };
-    private readonly CheckBox _applyPatch = new CheckBox { Content = "Build the client patch MPQ" };
+    private readonly CheckBox _applyPatch = new CheckBox { Content = Tr.T("PROJECT_SETTINGS.BUILD_CLIENT_PATCH_MPQ") };
     private readonly CheckBox _newFolder = new CheckBox
     {
-        Content = "Write each export to a new folder named after the date and time (otherwise the same folder " +
-                  "is written over)"
+        Content = Tr.T("PROJECT_SETTINGS.WRITE_EACH_EXPORT_NEW")
     };
     private readonly CheckBox _allLanguages = new CheckBox
     {
-        Content = "Export every language the client has (fills empty language columns from its locale folders)"
+        Content = Tr.T("PROJECT_SETTINGS.EXPORT_EVERY_LANGUAGE_CLIENT")
     };
     private readonly CheckBox _sqlNulls = new CheckBox
     {
-        Content = "Write empty number columns as NULL in SQL files for spell_dbc"
+        Content = Tr.T("PROJECT_SETTINGS.WRITE_EMPTY_NUMBER_COLUMNS")
     };
     private readonly CheckBox _applyEdited = new CheckBox
     {
-        Content = "Write only tables edited since import (otherwise the ones ticked in the last export)"
+        Content = Tr.T("PROJECT_SETTINGS.WRITE_ONLY_TABLES_EDITED")
     };
     private readonly CheckBox _applyWorld = new CheckBox
     {
-        Content = "Put rows changed from the clean files into acore_world's _dbc tables"
+        Content = Tr.T("PROJECT_SETTINGS.PUT_ROWS_CHANGED_CLEAN")
     };
     private readonly CheckBox _applyCache = new CheckBox
     {
-        Content = "Empty the client's Cache folder, so it shows the new spell text"
+        Content = Tr.T("PROJECT_SETTINGS.EMPTY_CLIENT_CACHE_FOLDER")
     };
     private readonly TextBox _worldHost = new TextBox { Width = 200 };
     private readonly TextBox _worldPort = new TextBox { Width = 80 };
@@ -100,7 +107,7 @@ public sealed class SettingsWindow : Window
     public SettingsWindow(ProjectSettings settings)
     {
         _original = settings;
-        Title = "Project settings";
+        Title = Tr.T("PROJECT_SETTINGS.PROJECT_SETTINGS");
         Width = WINDOW_WIDTH;
         Height = WINDOW_HEIGHT;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -145,75 +152,74 @@ public sealed class SettingsWindow : Window
         _sqlite.IsChecked = settings.Store == StoreKind.Sqlite;
         _mysql.IsChecked = settings.Store == StoreKind.MySql;
 
-        Button browseSqlite = new Button { Content = "Browse..." };
+        Button browseSqlite = new Button { Content = Tr.T("COMMON.BROWSE") };
         browseSqlite.Click += async (_, _) =>
         {
-            string? path = await Ui.SaveFileAsync(this, "Project file", Path.GetFileName(_sqlitePath.Text ?? ""),
-                                                  "Anarres project", SqliteDbcStore.EXTENSION.TrimStart('.'));
+            string? path = await Ui.SaveFileAsync(this, Tr.T("PROJECT_SETTINGS.PROJECT_FILE"),
+                                                  Path.GetFileName(_sqlitePath.Text ?? ""),
+                                                  Tr.T("PROJECT_SETTINGS.ANARRES_PROJECT"),
+                                                  SqliteDbcStore.EXTENSION.TrimStart('.'));
             if (path != null)
                 _sqlitePath.Text = path;
         };
         _sqlitePath.Width = 420;
-        Button test = Ui.AsyncButton("Test connection", TestAsync);
+        Button test = Ui.AsyncButton(Tr.T("PROJECT_SETTINGS.TEST_CONNECTION"), TestAsync);
         _mysqlPanel = Ui.Vertical(2,
-            Ui.Row("Host and port", _host, _port),
-            Ui.Row("User", _user),
-            Ui.Row("Password", _password),
+            Ui.Row(Tr.T("PROJECT_SETTINGS.HOST_PORT"), _host, _port),
+            Ui.Row(Tr.T("PROJECT_SETTINGS.USER"), _user),
+            Ui.Row(Tr.T("PROJECT_SETTINGS.PASSWORD"), _password),
             Ui.Row(string.Empty, _remember),
-            Ui.Row("Database", _database),
-            Ui.Row("Table names", _naming),
-            Ui.Hint("A separate database (acore_dbc_extracted by default) keeps the editor's tables apart from the " +
-                    "server's. With AzerothCore names, rows go into acore_world's *_dbc tables, which the " +
-                    "worldserver loads on top of the .dbc files; import only the rows you change there."),
+            Ui.Row(Tr.T("PROJECT_SETTINGS.DATABASE"), _database),
+            Ui.Row(Tr.T("PROJECT_SETTINGS.TABLE_NAMES"), _naming),
+            Ui.Hint(Tr.T("PROJECT_SETTINGS.SEPARATE_DATABASE_ACORE_DBC")),
             Ui.Row(string.Empty, test, _test));
         _sqlite.IsCheckedChanged += (_, _) => UpdateEnabled();
         UpdateEnabled();
 
         StackPanel body = new StackPanel { Margin = new Thickness(20), Spacing = 4 };
-        body.Children.Add(Ui.Group("Where the data is kept",
-                                   _sqlite, Ui.Row("Project file", _sqlitePath, browseSqlite), _mysql, _mysqlPanel));
-        body.Children.Add(Ui.Group("Import",
-                                   Ui.Row("Clean DBC folder", Ui.FolderPicker(this, _source, "Clean DBC folder")),
-                                   Ui.Hint(CLEAN_FOLDER_HINT),
-                                   Ui.Row("Locale", _locale), _locale.Note));
-        body.Children.Add(Ui.Group("Server and client",
-                                   Ui.Row("Server data folder", Ui.FolderPicker(this, _server, "Server data folder")),
+        body.Children.Add(Ui.Group(Tr.T("PROJECT_SETTINGS.WHERE_DATA_KEPT"),
+                                   _sqlite, Ui.Row(Tr.T("PROJECT_SETTINGS.PROJECT_FILE"), _sqlitePath, browseSqlite),
+                                   _mysql, _mysqlPanel));
+        body.Children.Add(Ui.Group(Tr.T("PROJECT_SETTINGS.IMPORT"),
+                                   Ui.Row(Tr.T("PROJECT_SETTINGS.CLEAN_DBC_FOLDER"),
+                                          Ui.FolderPicker(this, _source, Tr.T("PROJECT_SETTINGS.CLEAN_DBC_FOLDER"))),
+                                   Ui.Hint(CleanFolderHint),
+                                   Ui.Row(Tr.T("PROJECT_SETTINGS.LOCALE"), _locale), _locale.Note));
+        body.Children.Add(Ui.Group(Tr.T("PROJECT_SETTINGS.SERVER_CLIENT"),
+                                   Ui.Row(Tr.T("PROJECT_SETTINGS.SERVER_DATA_FOLDER"),
+                                          Ui.FolderPicker(this, _server, Tr.T("PROJECT_SETTINGS.SERVER_DATA_FOLDER"))),
                                    Ui.Row(string.Empty, _serverResolved),
-                                   Ui.Hint("The worldserver's DataDir (the folder with dbc, maps and vmaps), or its " +
-                                           "dbc folder."),
-                                   Ui.Row("WoW client folder", Ui.FolderPicker(this, _client, "WoW client folder")),
+                                   Ui.Hint(Tr.T("PROJECT_SETTINGS.WORLDSERVER_DATADIR_FOLDER_DBC")),
+                                   Ui.Row(Tr.T("PROJECT_SETTINGS.WOW_CLIENT_FOLDER"),
+                                          Ui.FolderPicker(this, _client, Tr.T("PROJECT_SETTINGS.WOW_CLIENT_FOLDER"))),
                                    Ui.Row(string.Empty, _clientResolved),
-                                   Ui.Hint("The folder with Wow.exe, or its Data folder. Its MPQs give icons and " +
-                                           "clean files, and the patch goes into it."),
-                                   Ui.Row("Patch name", _patch),
+                                   Ui.Hint(Tr.T("PROJECT_SETTINGS.FOLDER_WOW_EXE_DATA")),
+                                   Ui.Row(Tr.T("PROJECT_SETTINGS.PATCH_NAME"), _patch),
                                    Ui.Row(string.Empty, _patchInLocale),
-                                   Ui.Hint("Later letters win: patch-A.MPQ loads after patch-3.MPQ."),
-                                   Ui.Row("Export folder", Ui.FolderPicker(this, _export, "Export folder")),
+                                   Ui.Hint(Tr.T("PROJECT_SETTINGS.LATER_LETTERS_WIN_PATCH")),
+                                   Ui.Row(Tr.T("PROJECT_SETTINGS.EXPORT_FOLDER"),
+                                          Ui.FolderPicker(this, _export, Tr.T("PROJECT_SETTINGS.EXPORT_FOLDER"))),
                                    Ui.Row(string.Empty, _newFolder)));
-        body.Children.Add(Ui.Group("Apply (one click: save, then put the changes in place)",
+        body.Children.Add(Ui.Group(Tr.T("PROJECT_SETTINGS.APPLY_ONE_CLICK_SAVE"),
                                    _applyEdited, _allLanguages, _applyServer, _applyBackup, _applyPatch, _applyCache,
                                    _applyWorld,
-                                   Ui.Row("World database", _worldHost, _worldPort),
-                                   Ui.Row("User", _worldUser),
-                                   Ui.Row("Password", _worldPassword),
-                                   Ui.Row("Database", _worldDatabase),
-                                   Ui.Hint("The client always needs whole .dbc files, so each edited table is " +
-                                           "written in full. Rows for acore_world are only those that differ from " +
-                                           "the clean files; the worldserver loads them over its .dbc files.")));
-        body.Children.Add(Ui.Group("SQL files", _sqlNulls,
-                                   Ui.Hint("NULL tells the worldserver to keep Spell.dbc's value, so a row changes " +
-                                           "only what it fills in. A 0 set over a value Spell.dbc has stays 0. " +
-                                           "Needs an AzerothCore with pull request 28021; older ones refuse NULL.")));
+                                   Ui.Row(Tr.T("PROJECT_SETTINGS.WORLD_DATABASE"), _worldHost, _worldPort),
+                                   Ui.Row(Tr.T("PROJECT_SETTINGS.USER"), _worldUser),
+                                   Ui.Row(Tr.T("PROJECT_SETTINGS.PASSWORD"), _worldPassword),
+                                   Ui.Row(Tr.T("PROJECT_SETTINGS.DATABASE"), _worldDatabase),
+                                   Ui.Hint(Tr.T("PROJECT_SETTINGS.CLIENT_ALWAYS_NEEDS_WHOLE"))));
+        body.Children.Add(Ui.Group(Tr.T("PROJECT_SETTINGS.SQL_FILES"), _sqlNulls,
+                                   Ui.Hint(Tr.T("PROJECT_SETTINGS.NULL_TELLS_WORLDSERVER_KEEP"))));
         ShowResolved();
-        body.Children.Add(Ui.Group("Other",
-                                   Ui.Row("Extra definitions", Ui.FolderPicker(this, _definitions,
-                                                                               "Definitions folder")),
-                                   Ui.Hint("Layouts saved from the DBC editor's Columns window go here and replace " +
-                                           "the built-in ones."),
-                                   Ui.Hint("Theme, text size and how the editors behave are under View > Options.")));
+        body.Children.Add(Ui.Group(Tr.T("PROJECT_SETTINGS.OTHER"),
+                                   Ui.Row(Tr.T("PROJECT_SETTINGS.EXTRA_DEFINITIONS"),
+                                          Ui.FolderPicker(this, _definitions,
+                                                          Tr.T("PROJECT_SETTINGS.DEFINITIONS_FOLDER"))),
+                                   Ui.Hint(Tr.T("PROJECT_SETTINGS.LAYOUTS_SAVED_DBC_EDITOR")),
+                                   Ui.Hint(Tr.T("PROJECT_SETTINGS.THEME_TEXT_SIZE_HOW"))));
 
-        Button save = new Button { Content = "Save", IsDefault = true, Classes = { "accent" } };
-        Button cancel = new Button { Content = "Cancel", IsCancel = true };
+        Button save = new Button { Content = Tr.T("COMMON.SAVE"), IsDefault = true, Classes = { "accent" } };
+        Button cancel = new Button { Content = Tr.T("COMMON.CANCEL"), IsCancel = true };
         save.Click += (_, _) => Close(Build());
         cancel.Click += (_, _) => Close(null);
         StackPanel buttons = Ui.Horizontal(save, cancel);
@@ -286,7 +292,8 @@ public sealed class SettingsWindow : Window
     private void ShowResolved()
     {
         string server = ProjectSettings.ResolveServerDbc(_server.Text ?? string.Empty);
-        _serverResolved.Text = server.Length == 0 ? "Not set." : "Files go to " + server;
+        _serverResolved.Text = server.Length == 0 ? Tr.T("PROJECT_SETTINGS.NOT_SET") : Tr.T("PROJECT_SETTINGS.FILES_GO",
+                                                                                            ("server", server));
         ProjectSettings probe = new ProjectSettings
         {
             ClientDataFolder = _client.Text ?? string.Empty,
@@ -296,30 +303,29 @@ public sealed class SettingsWindow : Window
             PatchInLocaleFolder = _patchInLocale.IsChecked == true
         };
         string? problem = PatchCheck.NameProblem(probe.PatchName, probe.Locale, probe.PatchInLocaleFolder);
-        _clientResolved.Text = probe.ClientData().Length == 0 ? "Not set."
-                               : problem ?? "The patch goes to " + probe.PatchPath();
+        _clientResolved.Text = probe.ClientData().Length == 0 ? Tr.T("PROJECT_SETTINGS.NOT_SET")
+                               : problem ?? Tr.T("PROJECT_SETTINGS.PATCH_GOES", ("probe", probe.PatchPath()));
         _clientResolved.Foreground = problem != null && probe.ClientData().Length > 0 ? ThemeBrushes.Warning : null;
     }
 
     private async Task TestAsync()
     {
-        _test.Text = "Connecting...";
+        _test.Text = Tr.T("PROJECT_SETTINGS.CONNECTING");
         ProjectSettings settings = Build();
         try
         {
             using MySqlDbcStore store = await MySqlDbcStore.OpenAsync(settings.MySql(), settings.MySqlNaming);
             List<StoredTable> tables = await store.ListTablesAsync();
-            _test.Text = "Connected. " + tables.Count + (tables.Count == 1 ? " DBC table" : " DBC tables") + " found.";
+            _test.Text = Tr.Count("PROJECT_SETTINGS.CONNECTED_TABLES", tables.Count);
         }
         catch (MySqlConnector.MySqlException exception) when (exception.ErrorCode ==
                                                               MySqlConnector.MySqlErrorCode.UnknownDatabase)
         {
-            _test.Text = "Connected. The database " + settings.MySqlDatabase + " doesn't exist yet; it's made " +
-                         "the first time the project opens.";
+            _test.Text = Tr.T("PROJECT_SETTINGS.CONNECTED_DATABASE_DOESN_EXIST", ("database", settings.MySqlDatabase));
         }
         catch (Exception exception) when (exception is System.Data.Common.DbException or InvalidOperationException)
         {
-            _test.Text = "Couldn't connect: " + exception.Message;
+            _test.Text = Tr.T("PROJECT_SETTINGS.COULDN_CONNECT", ("exception", exception.Message));
         }
     }
 }

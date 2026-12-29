@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 using Anarres.Core.Spells;
 using Avalonia;
@@ -90,8 +91,8 @@ public static class Ui
 
             System.Globalization.CultureInfo invariant = System.Globalization.CultureInfo.InvariantCulture;
             string percent = (update.Done * 100).ToString("0", invariant);
-            status.Text = verb + " " + update.File + " (" + Math.Min(index, Math.Max(total, 1)) + " of " + total +
-                          ", " + percent + "% of all)...";
+            status.Text = Tr.T("UI.STEP", ("verb", verb), ("file", update.File),
+                               ("index", Math.Min(index, Math.Max(total, 1))), ("total", total), ("percent", percent));
             if (tableBar == null)
                 return;
             // Each file takes an equal share of the whole, so its own part is how far into that share it is
@@ -102,7 +103,7 @@ public static class Ui
             tableBar.Value = part;
             if (tableText != null)
                 tableText.Text = update.File + (part > 0 ? ": " + (part * 100).ToString("0", invariant) + "%"
-                                                         : ": reading...");
+                                                         : ": " + Tr.T("UI.READING"));
         }
     }
 
@@ -134,7 +135,7 @@ public static class Ui
             IsVisible = !string.IsNullOrEmpty(box.Text),
             Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand)
         };
-        ToolTip.SetTip(clear, "Clear");
+        ToolTip.SetTip(clear, Tr.T("UI.CLEAR"));
         clear.Click += (_, _) =>
         {
             box.Text = string.Empty;
@@ -265,7 +266,7 @@ public static class Ui
     public static StackPanel FolderPicker(Window owner, TextBox box, string title)
     {
         box.Width = 420;
-        Button browse = new Button { Content = "Browse..." };
+        Button browse = new Button { Content = Tr.T("COMMON.BROWSE") };
         browse.Click += async (_, _) =>
         {
             if (await PickFolderAsync(owner, title) is { } folder)

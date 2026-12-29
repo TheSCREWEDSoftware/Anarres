@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Anarres.Core.Storage;
 using Avalonia.Controls;
 
@@ -10,15 +11,14 @@ public static class DatabaseRights
     public static async Task<string?> CreateForUserAsync(Window owner, string host, int port, string user,
                                                          string database)
     {
-        string? admin = await Dialogs.PromptAsync(owner, "Create " + database,
-                                                  user + " isn't allowed to create or use " + database + ". An " +
-                                                  "account that may (such as root) can create it and give " + user +
-                                                  " every right on it, as AzerothCore does for acore_world." +
-                                                  "\n\nAdmin account:", "root");
+        string? admin = await Dialogs.PromptAsync(owner, Tr.T("DB_RIGHTS.CREATE", ("database", database)),
+                                                  Tr.T("DB_RIGHTS.NOT_ALLOWED", ("user", user),
+                                                       ("database", database)) + "\n\n" +
+                                                  Tr.T("DB_RIGHTS.ADMIN_ACCOUNT"), "root");
         if (string.IsNullOrWhiteSpace(admin))
             return null;
-        string? password = await Dialogs.PromptAsync(owner, "Create " + database,
-                                                     "Password for " + admin.Trim() + " (used once, not saved):",
+        string? password = await Dialogs.PromptAsync(owner, Tr.T("DB_RIGHTS.CREATE", ("database", database)),
+                                                     Tr.T("DB_RIGHTS.PASSWORD_USED_ONCE_NOT", ("admin", admin.Trim())),
                                                      password: true);
         if (password == null)
             return null;
@@ -28,17 +28,19 @@ public static class DatabaseRights
                 new MySqlSettings(host, port, admin.Trim(), password, database), database, user);
             if (hosts.Count == 0)
             {
-                await Dialogs.MessageAsync(owner, "No rights given", database + " was made, but no account called " +
-                                                                     user + " was found to give rights to.");
+                await Dialogs.MessageAsync(owner, Tr.T("DB_RIGHTS.NO_RIGHTS_GIVEN"),
+                                           Tr.T("DB_RIGHTS.WAS_MADE_BUT_NO", ("database", database), ("user", user)));
                 return null;
             }
 
-            return "Created " + database + " and gave " + user + "@" + string.Join(", " + user + "@", hosts) +
-                   " every right on it.";
+            return Tr.T("DB_RIGHTS.CREATED", ("database", database),
+                        ("accounts", Words.List(hosts.Select(host => user + "@" + host))));
         }
         catch (System.Data.Common.DbException exception)
         {
-            await Dialogs.MessageAsync(owner, "Not created", database + " couldn't be created: " + exception.Message);
+            await Dialogs.MessageAsync(owner, Tr.T("DB_RIGHTS.NOT_CREATED"),
+                                       Tr.T("DB_RIGHTS.COULDN_CREATED", ("database", database),
+                                            ("reason", exception.Message)));
             return null;
         }
     }

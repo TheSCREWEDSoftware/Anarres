@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Anarres.Core.Dbc;
 using Anarres.Core.Export;
+using Anarres.Core.Localization;
 using Anarres.Core.Mpq;
 using Anarres.Core.Settings;
 using Anarres.Core.Spells;
@@ -30,7 +31,7 @@ public sealed class SpellEditorView : Grid
     private readonly SpellLookups _lookups = new SpellLookups();
     private readonly TextBox _search = Ui.Clearable(new TextBox
     {
-        Watermark = "Search by ID or name, or effect:6, aura:3"
+        Watermark = Tr.T("SPELL_EDITOR.SEARCH_ID_NAME_EFFECT")
     });
     private readonly ListBox _list = new ListBox();
     private readonly FieldFinder _finder;
@@ -38,14 +39,15 @@ public sealed class SpellEditorView : Grid
     // How the list is ordered, and which spells it shows besides the search
     private static readonly string[] SortChoices =
     {
-        "ID, lowest first", "ID, highest first", "Name, A to Z", "Name, Z to A", "Recently changed first"
+        Tr.T("SPELL_EDITOR.ID_LOWEST_FIRST"), Tr.T("SPELL_EDITOR.ID_HIGHEST_FIRST"), Tr.T("SPELL_EDITOR.NAME_A_TO_Z"),
+        Tr.T("SPELL_EDITOR.NAME_Z_TO_A"), Tr.T("SPELL_EDITOR.RECENTLY_CHANGED_FIRST")
     };
     private const int SORT_ID_DOWN = 1;
     private const int SORT_NAME = 2;
     private const int SORT_NAME_DOWN = 3;
     private const int SORT_CHANGED = 4;
-    private const string SHOW_ALL = "All spells";
-    private const string SHOW_CHANGED = "Changed (saved or not)";
+    private static readonly string ShowAll = Tr.T("SPELL_EDITOR.ALL_SPELLS");
+    private static readonly string ShowChanged = Tr.T("SPELL_EDITOR.CHANGED_SAVED_OR_NOT");
     private readonly ComboBox _sort = new ComboBox { ItemsSource = SortChoices, SelectedIndex = 0 };
     private readonly ComboBox _show = new ComboBox { SelectedIndex = 0, MaxDropDownHeight = 500 };
     private List<SpellGroup> _groups = new List<SpellGroup>();
@@ -74,7 +76,8 @@ public sealed class SpellEditorView : Grid
     };
     private const double BADGE_RADIUS = 9;
     private const byte BADGE_FILL_ALPHA = 0x33;
-    private readonly TextBlock _unsaved = new TextBlock { Text = "Unsaved changes", IsVisible = false,
+    private readonly TextBlock _unsaved = new TextBlock { Text = Tr.T("SPELL_EDITOR.UNSAVED_CHANGES"),
+                                                         IsVisible = false,
                                                           VerticalAlignment = VerticalAlignment.Center };
     private readonly ContentControl _editor = new ContentControl();
     private readonly SelectableTextBlock _preview = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap };
@@ -99,7 +102,8 @@ public sealed class SpellEditorView : Grid
     private string _locale = SpellRecord.ENGLISH;
     // The Localisation tab's red previews of the client's own text, and that text once read
     private const double PREVIEW_INSET = 11;
-    private readonly CheckBox _clientPreview = new CheckBox { Content = "Preview the client's text", IsChecked = true };
+    private readonly CheckBox _clientPreview = new CheckBox { Content = Tr.T("SPELL_EDITOR.PREVIEW_CLIENT_TEXT"),
+                                                             IsChecked = true };
     private readonly List<(TextBox Box, TextBlock Preview, string Field, int Slot)> _localeBoxes =
         new List<(TextBox, TextBlock, string, int)>();
     private List<LocaleTexts>? _clientTexts;
@@ -131,10 +135,9 @@ public sealed class SpellEditorView : Grid
             _searchTimer.Start();
         };
         _list.SelectionChanged += (_, _) => ShowSelected();
-        _show.ItemsSource = new List<string> { SHOW_ALL, SHOW_CHANGED };
-        ToolTip.SetTip(_sort, "The order of the spell list");
-        ToolTip.SetTip(_show, "Which spells the list shows: changed ones, talents, a class's, a race's or a " +
-                              "profession's, from the skill lines in SkillLineAbility.dbc and the spell families");
+        _show.ItemsSource = new List<string> { ShowAll, ShowChanged };
+        ToolTip.SetTip(_sort, Tr.T("SPELL_EDITOR.ORDER_SPELL_LIST"));
+        ToolTip.SetTip(_show, Tr.T("SPELL_EDITOR.WHICH_SPELLS_LIST_SHOWS"));
         _sort.SelectionChanged += async (_, _) => await ListChoiceChangedAsync();
         _show.SelectionChanged += async (_, _) => await ListChoiceChangedAsync();
         _visual = new SpellVisualView(session, () => session.NotifyChanged());
@@ -152,7 +155,7 @@ public sealed class SpellEditorView : Grid
         Border editor = Ui.Card(BuildEditorPanel());
         SetColumn(editor, 2);
         Children.Add(editor);
-        ShowEmpty("Open a project and import Spell.dbc to start. Use Import in the toolbar.");
+        ShowEmpty(Tr.T("SPELL_EDITOR.OPEN_PROJECT_IMPORT_SPELL"));
     }
 
     public DbcTable? Spells => _spells;
@@ -217,13 +220,12 @@ public sealed class SpellEditorView : Grid
             IDbcStore store = await _session.StoreAsync();
             if (!await store.ContainsAsync(SpellRecord.FILE))
             {
-                ShowEmpty("The project has no Spell.dbc yet. Use Import to bring it in from a DBC folder or the " +
-                          "client's MPQs.");
+                ShowEmpty(Tr.T("SPELL_EDITOR.PROJECT_HAS_NO_SPELL"));
                 _list.ItemsSource = null;
                 return;
             }
 
-            _window.SetStatus("Loading Spell.dbc...");
+            _window.SetStatus(Tr.T("SPELL_EDITOR.LOADING_SPELL_DBC"));
             // Spells is set only once the editor is ready, so nothing sees a half-loaded spell editor
             DbcTable spells = await _session.LoadAsync(SpellRecord.FILE);
             _lookups.Spells = spells;
@@ -248,13 +250,12 @@ public sealed class SpellEditorView : Grid
             _reopen = null;
             if (_list.SelectedIndex < 0 && _list.ItemCount > 0)
                 _list.SelectedIndex = 0;
-            _window.SetStatus("Loaded " + _spells.Rows.Count.ToString("N0", CultureInfo.InvariantCulture) +
-                              " spells.");
+            _window.SetStatus(Tr.Count("SPELL_EDITOR.LOADED_SPELLS", _spells.Rows.Count));
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or
                                               System.Data.Common.DbException)
         {
-            ShowEmpty("Spell.dbc couldn't be loaded: " + exception.Message);
+            ShowEmpty(Tr.T("SPELL_EDITOR.SPELL_DBC_COULDN_LOADED", ("exception", exception.Message)));
             _window.SetStatus(exception.Message);
         }
     }
@@ -295,11 +296,11 @@ public sealed class SpellEditorView : Grid
 
     private Control BuildListPanel()
     {
-        Button add = Ui.Button("New", NewSpell);
-        Button copy = Ui.Button("Copy", CopySpell);
-        Button remove = Ui.AsyncButton("Delete", DeleteSpellAsync);
-        ToolTip.SetTip(add, "A new empty spell with the next free ID");
-        ToolTip.SetTip(copy, "A copy of the selected spell with the next free ID");
+        Button add = Ui.Button(Tr.T("COMMON.NEW"), NewSpell);
+        Button copy = Ui.Button(Tr.T("COMMON.COPY"), CopySpell);
+        Button remove = Ui.AsyncButton(Tr.T("COMMON.DELETE"), DeleteSpellAsync);
+        ToolTip.SetTip(add, Tr.T("SPELL_EDITOR.NEW_EMPTY_SPELL_NEXT"));
+        ToolTip.SetTip(copy, Tr.T("SPELL_EDITOR.COPY_SELECTED_SPELL_NEXT"));
         StackPanel buttons = Ui.Horizontal(add, copy, remove);
         buttons.Margin = new Thickness(0, 8, 0, 0);
 
@@ -330,56 +331,52 @@ public sealed class SpellEditorView : Grid
 
     private Control BuildEditorPanel()
     {
-        Button save = Ui.AsyncButton("Save", SaveAsync, accent: true);
-        Button revert = Ui.AsyncButton("Revert", RevertAsync);
-        Button sql = new Button { Content = "Save as SQL..." };
+        Button save = Ui.AsyncButton(Tr.T("COMMON.SAVE"), SaveAsync, accent: true);
+        Button revert = Ui.AsyncButton(Tr.T("COMMON.REVERT"), RevertAsync);
+        Button sql = new Button { Content = Tr.T("SPELL_EDITOR.SAVE_SQL") };
         sql.Flyout = new MenuFlyout
         {
             Items =
             {
-                Item("This spell", () => ExportSqlAsync(changedOnly: false)),
-                Item("Every spell changed from the clean Spell.dbc", () => ExportSqlAsync(changedOnly: true))
+                Item(Tr.T("SPELL_EDITOR.THIS_SPELL"), () => ExportSqlAsync(changedOnly: false)),
+                Item(Tr.T("SPELL_EDITOR.EVERY_SPELL_CHANGED_CLEAN"), () => ExportSqlAsync(changedOnly: true))
             }
         };
-        Button world = new Button { Content = "Update spell__dbc..." };
+        Button world = new Button { Content = Tr.T("SPELL_EDITOR.UPDATE_SPELL_DBC") };
         world.Flyout = new MenuFlyout
         {
             Items =
             {
-                Item("This spell", () => SendToWorldAsync(changedOnly: false)),
-                Item("Every spell changed from the clean Spell.dbc", () => SendToWorldAsync(changedOnly: true))
+                Item(Tr.T("SPELL_EDITOR.THIS_SPELL"), () => SendToWorldAsync(changedOnly: false)),
+                Item(Tr.T("SPELL_EDITOR.EVERY_SPELL_CHANGED_CLEAN"), () => SendToWorldAsync(changedOnly: true))
             }
         };
-        ToolTip.SetTip(save, "Save every changed spell to the project (Ctrl+S)");
-        ToolTip.SetTip(revert, "Drop changes not saved yet and load the saved spells again");
-        ToolTip.SetTip(sql, "Save a .sql file of spell_dbc rows, to run on acore_world yourself or keep with your " +
-                            "server's SQL updates.\n\nspell_dbc holds server-side spells and changes to existing " +
-                            "ones; the worldserver loads it over its Spell.dbc at start-up.");
-        ToolTip.SetTip(world, "Write spells into spell_dbc in your acore_world database now, then restart the " +
-                              "worldserver.\n\nThe client still needs the patch MPQ (Apply, F6) to show new or " +
-                              "changed spells.");
+        ToolTip.SetTip(save, Tr.T("SPELL_EDITOR.SAVE_EVERY_CHANGED_SPELL"));
+        ToolTip.SetTip(revert, Tr.T("SPELL_EDITOR.DROP_CHANGES_NOT_SAVED"));
+        ToolTip.SetTip(sql, Tr.T("SPELL_EDITOR.SAVE_SQL_FILE_SPELL"));
+        ToolTip.SetTip(world, Tr.T("SPELL_EDITOR.WRITE_SPELLS_SPELL_DBC"));
 
         _talentBadge.Click += (_, _) =>
         {
-            if (_tabs?.Items.OfType<TabItem>().FirstOrDefault(tab => tab.Header as string == "Talents") is { } tab)
+            string talents = Tr.T("SPELL_EDITOR.TALENTS");
+            if (_tabs?.Items.OfType<TabItem>().FirstOrDefault(tab => tab.Header as string == talents) is { } tab)
                 _tabs.SelectedItem = tab;
         };
         StackPanel badges = Ui.Horizontal(_subtitle, _schoolBadge, _talentBadge);
         StackPanel heading = Ui.Horizontal(_iconFrame, Ui.Vertical(2, _title, badges));
-        Button tools = new Button { Content = "Spell..." };
+        Button tools = new Button { Content = Tr.T("SPELL_EDITOR.SPELL_MENU") };
         tools.Flyout = new MenuFlyout
         {
             Items =
             {
-                Item("Compare with clean", CompareAsync),
-                Item("Used by...", UsedByAsync),
-                Item("New from a template...", NewFromTemplateAsync),
-                Item("Find and replace across spells...", FindReplaceAsync),
-                Item("Check edited spells", CheckAsync)
+                Item(Tr.T("SPELL_EDITOR.COMPARE_CLEAN"), CompareAsync),
+                Item(Tr.T("SPELL_EDITOR.USED_BY"), UsedByAsync),
+                Item(Tr.T("SPELL_EDITOR.NEW_TEMPLATE"), NewFromTemplateAsync),
+                Item(Tr.T("SPELL_EDITOR.FIND_REPLACE_ACROSS_SPELLS"), FindReplaceAsync),
+                Item(Tr.T("SPELL_EDITOR.CHECK_EDITED_SPELLS"), CheckAsync)
             }
         };
-        ToolTip.SetTip(tools, "Compare with the clean Spell.dbc, see what uses this spell, start from a template, " +
-                              "change many spells at once, or check edited spells for mistakes");
+        ToolTip.SetTip(tools, Tr.T("SPELL_EDITOR.COMPARE_CLEAN_SPELL_DBC"));
         // The heading keeps its width; the buttons take the rest and wrap onto a second line when it runs out
         WrapPanel actions = new WrapPanel
         {
@@ -408,7 +405,7 @@ public sealed class SpellEditorView : Grid
 
     private void ShowEmpty(string message)
     {
-        _title.Text = "Spell Editor";
+        _title.Text = Tr.T("SPELL_EDITOR.SPELL_EDITOR");
         _subtitle.Text = string.Empty;
         _editor.Content = new TextBlock
         {
@@ -432,12 +429,12 @@ public sealed class SpellEditorView : Grid
         _fixedFields ??= _binding.Count;
         _binding.TrimTo(_fixedFields.Value);
         _tabs = new TabControl { Margin = new Thickness(12, 0, 12, 12) };
-        _tabs.Items.Add(Tab("Base", BaseTab()));
-        _tabs.Items.Add(Tab("Attributes", AttributesTab()));
-        _tabs.Items.Add(Tab("Effects", EffectsTab()));
-        _tabs.Items.Add(Tab("Targets and Requirements", TargetsTab()));
-        _tabs.Items.Add(Tab("Procs and Interrupts", ProcsTab()));
-        TabItem talentsItem = Tab("Talents", TalentsTab(out Action<bool> activateTalents));
+        _tabs.Items.Add(Tab(Tr.T("SPELL_EDITOR.BASE"), BaseTab()));
+        _tabs.Items.Add(Tab(Tr.T("SPELL_EDITOR.ATTRIBUTES"), AttributesTab()));
+        _tabs.Items.Add(Tab(Tr.T("SPELL_EDITOR.EFFECTS"), EffectsTab()));
+        _tabs.Items.Add(Tab(Tr.T("SPELL_EDITOR.TARGETS_REQUIREMENTS"), TargetsTab()));
+        _tabs.Items.Add(Tab(Tr.T("SPELL_EDITOR.PROCS_INTERRUPTS"), ProcsTab()));
+        TabItem talentsItem = Tab(Tr.T("SPELL_EDITOR.TALENTS"), TalentsTab(out Action<bool> activateTalents));
         _tabs.Items.Add(talentsItem);
         // SelectionChanged bubbles up from every list and combo box inside the tabs, so only the tabs' own count
         TabControl tabs = _tabs;
@@ -446,9 +443,9 @@ public sealed class SpellEditorView : Grid
             if (args.Source == tabs)
                 activateTalents(tabs.SelectedItem == talentsItem);
         };
-        _tabs.Items.Add(Tab("Items and Reagents", ItemsTab()));
-        _tabs.Items.Add(Tab("Skill", new SkillView(_binding, _session, _window).View));
-        _tabs.Items.Add(Tab("Visual", _visual));
+        _tabs.Items.Add(Tab(Tr.T("SPELL_EDITOR.ITEMS_REAGENTS"), ItemsTab()));
+        _tabs.Items.Add(Tab(Tr.T("SPELL_EDITOR.SKILL"), new SkillView(_binding, _session, _window).View));
+        _tabs.Items.Add(Tab(Tr.T("SPELL_EDITOR.VISUAL"), _visual));
         SpellModelsView models = new SpellModelsView(_binding, _session);
         TabItem modelsTab = Tab("3D", models.View);
         _tabs.Items.Add(modelsTab);
@@ -457,14 +454,15 @@ public sealed class SpellEditorView : Grid
             if (args.Source == tabs)
                 models.Active = tabs.SelectedItem == modelsTab;
         };
-        TabItem localesTab = Tab("Localisation", LocalesTab());
+        TabItem localesTab = Tab(Tr.T("SPELL_EDITOR.LOCALISATION"), LocalesTab());
         _tabs.Items.Add(localesTab);
         tabs.SelectionChanged += (_, args) =>
         {
             if (args.Source == tabs && tabs.SelectedItem == localesTab && _clientPreview.IsChecked == true)
                 _ = LoadClientTextsAsync();
         };
-        _tabs.Items.Add(new TabItem { Header = "All fields", Content = new AllFieldsView(_binding, definition).View });
+        _tabs.Items.Add(new TabItem { Header = Tr.T("SPELL_EDITOR.ALL_FIELDS"),
+                                     Content = new AllFieldsView(_binding, definition).View });
         _tabs.SelectedIndex = Math.Clamp(selected, 0, _tabs.ItemCount - 1);
         models.Active = _tabs.SelectedItem == modelsTab;
         _editor.Content = _tabs;
@@ -541,7 +539,7 @@ public sealed class SpellEditorView : Grid
         if (!_levelHooked)
         {
             _levelHooked = true;
-            ToolTip.SetTip(_levelBox, "Type a level from 1 to " + MAX_PLAYER_LEVEL);
+            ToolTip.SetTip(_levelBox, Tr.T("SPELL_EDITOR.TYPE_LEVEL", ("level", MAX_PLAYER_LEVEL)));
             _level.PropertyChanged += (_, change) =>
             {
                 if (change.Property != Avalonia.Controls.Primitives.RangeBase.ValueProperty)
@@ -559,7 +557,8 @@ public sealed class SpellEditorView : Grid
         }
 
         _askedShown = new List<uint>();
-        TextBlock label = new TextBlock { Text = "Level", VerticalAlignment = VerticalAlignment.Center };
+        TextBlock label = new TextBlock { Text = Tr.T("SPELL_EDITOR.LEVEL"),
+                                         VerticalAlignment = VerticalAlignment.Center };
         return Ui.Vertical(2, Ui.Horizontal(label, _levelText, _level, _levelBox), _levelRange, _talentBoxes);
     }
 
@@ -591,10 +590,14 @@ public sealed class SpellEditorView : Grid
             {
                 CheckBox box = new CheckBox
                 {
-                    Content = ranks.Count == 1 && rank == 0 ? "Learned" : rank > 0 ? "Rank " + rank : "Spell " + id,
+                    Content = ranks.Count == 1 && rank == 0 ? Tr.T("SPELL_EDITOR.LEARNED")
+                              : rank > 0 ? Tr.T("SPELL_EDITOR.RANK", ("rank", rank))
+                              : Tr.T("SPELL_EDITOR.SPELL_ID", ("id", id)),
                     IsChecked = _knownTalents.Contains(id)
                 };
-                ToolTip.SetTip(box, ChipLook(id).Name + " (spell " + id + "): count it as learned in the preview");
+                ToolTip.SetTip(box,
+                               Tr.T("SPELL_EDITOR.SPELL_COUNT_LEARNED_PREVIEW", ("name", ChipLook(id).Name),
+                                    ("id", id)));
                 box.IsCheckedChanged += (_, _) =>
                 {
                     if (box.IsChecked == true)
@@ -622,7 +625,7 @@ public sealed class SpellEditorView : Grid
     {
         int row = Find(_spells, id);
         string name = row < 0 ? string.Empty : new SpellRecord(_spells!, row).Text("Name", _locale);
-        return name.Length > 0 ? name : "Spell " + id;
+        return name.Length > 0 ? name : Tr.T("SPELL_EDITOR.SPELL_ID", ("id", id));
     }
 
     // "Rank 3" gives 3; spells without a rank number give 0 and keep their ID order
@@ -740,7 +743,7 @@ public sealed class SpellEditorView : Grid
     {
         List<string> notes = columns.Select(column => ColumnDocs.Describe(SpellRecord.FILE, column))
                                     .OfType<string>().Distinct().ToList();
-        string tip = "spell_dbc: " + string.Join(", ", columns);
+        string tip = Tr.T("SPELL_EDITOR.SPELL_DBC", ("columns", string.Join(", ", columns)));
         if (notes.Count > 0)
             tip = string.Join("\n\n", notes) + "\n\n" + tip;
         return Ui.Explained(row, tip, notes.Count > 0);
@@ -762,15 +765,16 @@ public sealed class SpellEditorView : Grid
             ColumnDefinitions = new ColumnDefinitions("*,12,*"),
             RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto")
         };
-        Place(texts, Named(Ui.Label("Description ($s1, $d, $o1 and the rest are filled in on the right)", 500),
+        Place(texts, Named(Ui.Label(Tr.T("SPELL_EDITOR.DESCRIPTION_S1_D_O1"), 500),
                            "Description_Lang_enUS"), 0, 0);
         Place(texts, description.Box, 1, 0);
-        Place(texts, Ui.Hint("Tooltip preview"), 0, 2);
+        Place(texts, Ui.Hint(Tr.T("SPELL_EDITOR.TOOLTIP_PREVIEW")), 0, 2);
         Place(texts, PreviewPanel(_preview), 1, 2);
-        Place(texts, Named(Ui.Label("Aura description (shown on the buff)", 500), "AuraDescription_Lang_enUS"),
+        Place(texts,
+              Named(Ui.Label(Tr.T("SPELL_EDITOR.AURA_DESCRIPTION_SHOWN_BUFF"), 500), "AuraDescription_Lang_enUS"),
               2, 0);
         Place(texts, aura.Box, 3, 0);
-        Place(texts, Ui.Hint("Buff preview"), 2, 2);
+        Place(texts, Ui.Hint(Tr.T("SPELL_EDITOR.BUFF_PREVIEW")), 2, 2);
         Place(texts, PreviewPanel(_auraPreview), 3, 2);
         Place(texts, CasterPanel(), 4, 2);
         _previewColumn = texts.ColumnDefinitions[2];
@@ -778,78 +782,79 @@ public sealed class SpellEditorView : Grid
         ShowPreviewColumn();
 
         return Ui.Vertical(0,
-            Ui.Group("Name and text",
-                     Named(Ui.Row("Name", name.Box), "Name_Lang_enUS"),
-                     Named(Ui.Row("Rank", rank.Box), "NameSubtext_Lang_enUS"),
+            Ui.Group(Tr.T("SPELL_EDITOR.NAME_TEXT"),
+                     Named(Ui.Row(Tr.T("COMMON.NAME"), name.Box), "Name_Lang_enUS"),
+                     Named(Ui.Row(Tr.T("SPELL_EDITOR.RANK_LABEL"), rank.Box), "NameSubtext_Lang_enUS"),
                      texts),
-            Ui.Group("Spell",
+            Ui.Group(Tr.T("SPELL_EDITOR.SPELL_LABEL"),
                      Cell("ID", "ID"),
-                     Named(Ui.Row("School", new MaskListField(_binding, "SchoolMask",
+                     Named(Ui.Row(Tr.T("SPELL_EDITOR.SCHOOL"), new MaskListField(_binding, "SchoolMask",
                                                               SpellEnums.Get(SpellEnums.SCHOOL)).Combo),
                            "SchoolMask"),
-                     Enum("Dispel type", "DispelType", SpellEnums.DISPEL),
-                     Enum("Mechanic", "Mechanic", SpellEnums.MECHANIC),
-                     Enum("Damage class", "DefenseType", SpellEnums.DAMAGE_CLASS),
-                     Enum("Prevention type", "PreventionType", SpellEnums.PREVENTION_TYPE),
-                     Cell("Category", "Category"),
-                     Enum("Spell family", "SpellClassSet", SpellEnums.SPELL_FAMILY),
-                     Named(Ui.Row("Family mask", new CellField(_binding, "SpellClassMask_1", Ui.FIELD_WIDTH).Box,
+                     Enum(Tr.T("SPELL_EDITOR.DISPEL_TYPE"), "DispelType", SpellEnums.DISPEL),
+                     Enum(Tr.T("SPELL_EDITOR.MECHANIC"), "Mechanic", SpellEnums.MECHANIC),
+                     Enum(Tr.T("SPELL_EDITOR.DAMAGE_CLASS"), "DefenseType", SpellEnums.DAMAGE_CLASS),
+                     Enum(Tr.T("SPELL_EDITOR.PREVENTION_TYPE"), "PreventionType", SpellEnums.PREVENTION_TYPE),
+                     Cell(Tr.T("SPELL_EDITOR.CATEGORY"), "Category"),
+                     Enum(Tr.T("SPELL_EDITOR.SPELL_FAMILY"), "SpellClassSet", SpellEnums.SPELL_FAMILY),
+                     Named(Ui.Row(Tr.T("SPELL_EDITOR.FAMILY_MASK"),
+                                  new CellField(_binding, "SpellClassMask_1", Ui.FIELD_WIDTH).Box,
                                   new CellField(_binding, "SpellClassMask_2", Ui.FIELD_WIDTH).Box,
                                   new CellField(_binding, "SpellClassMask_3", Ui.FIELD_WIDTH).Box),
                            "SpellClassMask_1", "SpellClassMask_2", "SpellClassMask_3"),
-                     Cell("Priority", "SpellPriority"),
-                     Cell("Description variables", "SpellDescriptionVariableID"),
-                     Cell("Difficulty", "SpellDifficultyID")),
-            Ui.Group("Casting",
-                     Lookup("Cast time", "CastingTimeIndex", CastTime),
-                     Lookup("Duration", "DurationIndex", Duration),
-                     Lookup("Range", "RangeIndex", Range),
-                     Cell("Missile speed", "Speed"),
-                     Cell("Cooldown (ms)", "RecoveryTime"),
-                     Cell("Category cooldown (ms)", "CategoryRecoveryTime"),
-                     Cell("Global cooldown (ms)", "StartRecoveryTime"),
-                     Cell("Global cooldown category", "StartRecoveryCategory"),
-                     Cell("Stack amount", "CumulativeAura"),
-                     Cell("Max targets", "MaxTargets"),
-                     Cell("Max target level", "MaxTargetLevel")),
-            Ui.Group("Cost",
-                     Enum("Power type", "PowerType", SpellEnums.POWER),
-                     Cell("Cost", "ManaCost"),
-                     Cell("Cost per level", "ManaCostPerLevel"),
-                     Cell("Cost per second", "ManaPerSecond"),
-                     Cell("Per second, per level", "ManaPerSecondPerLevel"),
-                     Cell("Cost (% of base)", "ManaCostPct"),
-                     Cell("Rune cost", "RuneCostID"),
-                     Cell("Power display", "PowerDisplayID")),
-            Ui.Group("Levels",
-                     Cell("Base level", "BaseLevel"),
-                     Cell("Spell level", "SpellLevel"),
-                     Cell("Max level", "MaxLevel")),
-            Ui.Group("Look",
+                     Cell(Tr.T("SPELL_EDITOR.PRIORITY"), "SpellPriority"),
+                     Cell(Tr.T("SPELL_EDITOR.DESCRIPTION_VARIABLES"), "SpellDescriptionVariableID"),
+                     Cell(Tr.T("SPELL_EDITOR.DIFFICULTY"), "SpellDifficultyID")),
+            Ui.Group(Tr.T("SPELL_EDITOR.CASTING"),
+                     Lookup(Tr.T("SPELL_EDITOR.CAST_TIME"), "CastingTimeIndex", CastTime),
+                     Lookup(Tr.T("SPELL_EDITOR.DURATION"), "DurationIndex", Duration),
+                     Lookup(Tr.T("SPELL_EDITOR.RANGE"), "RangeIndex", Range),
+                     Cell(Tr.T("SPELL_EDITOR.MISSILE_SPEED"), "Speed"),
+                     Cell(Tr.T("SPELL_EDITOR.COOLDOWN_MS"), "RecoveryTime"),
+                     Cell(Tr.T("SPELL_EDITOR.CATEGORY_COOLDOWN_MS"), "CategoryRecoveryTime"),
+                     Cell(Tr.T("SPELL_EDITOR.GLOBAL_COOLDOWN_MS"), "StartRecoveryTime"),
+                     Cell(Tr.T("SPELL_EDITOR.GLOBAL_COOLDOWN_CATEGORY"), "StartRecoveryCategory"),
+                     Cell(Tr.T("SPELL_EDITOR.STACK_AMOUNT"), "CumulativeAura"),
+                     Cell(Tr.T("SPELL_EDITOR.MAX_TARGETS"), "MaxTargets"),
+                     Cell(Tr.T("SPELL_EDITOR.MAX_TARGET_LEVEL"), "MaxTargetLevel")),
+            Ui.Group(Tr.T("SPELL_EDITOR.COST"),
+                     Enum(Tr.T("SPELL_EDITOR.POWER_TYPE"), "PowerType", SpellEnums.POWER),
+                     Cell(Tr.T("SPELL_EDITOR.COST"), "ManaCost"),
+                     Cell(Tr.T("SPELL_EDITOR.COST_PER_LEVEL"), "ManaCostPerLevel"),
+                     Cell(Tr.T("SPELL_EDITOR.COST_PER_SECOND"), "ManaPerSecond"),
+                     Cell(Tr.T("SPELL_EDITOR.PER_SECOND_PER_LEVEL"), "ManaPerSecondPerLevel"),
+                     Cell(Tr.T("SPELL_EDITOR.COST_BASE"), "ManaCostPct"),
+                     Cell(Tr.T("SPELL_EDITOR.RUNE_COST"), "RuneCostID"),
+                     Cell(Tr.T("SPELL_EDITOR.POWER_DISPLAY"), "PowerDisplayID")),
+            Ui.Group(Tr.T("SPELL_EDITOR.LEVELS"),
+                     Cell(Tr.T("SPELL_EDITOR.BASE_LEVEL"), "BaseLevel"),
+                     Cell(Tr.T("SPELL_EDITOR.SPELL_LEVEL"), "SpellLevel"),
+                     Cell(Tr.T("SPELL_EDITOR.MAX_LEVEL"), "MaxLevel")),
+            Ui.Group(Tr.T("SPELL_EDITOR.LOOK"),
                      IconRow(),
-                     Lookup("Active icon", "ActiveIconID", Icon),
-                     Cell("Visual 1", "SpellVisualID_1"),
-                     Cell("Visual 2", "SpellVisualID_2"),
-                     Cell("Missile", "SpellMissileID"),
-                     Cell("Stance bar order", "StanceBarOrder")));
+                     Lookup(Tr.T("SPELL_EDITOR.ACTIVE_ICON"), "ActiveIconID", Icon),
+                     Cell(Tr.T("SPELL_EDITOR.VISUAL_1"), "SpellVisualID_1"),
+                     Cell(Tr.T("SPELL_EDITOR.VISUAL_2"), "SpellVisualID_2"),
+                     Cell(Tr.T("SPELL_EDITOR.MISSILE"), "SpellMissileID"),
+                     Cell(Tr.T("SPELL_EDITOR.STANCE_BAR_ORDER"), "StanceBarOrder")));
     }
 
     private Control IconRow()
     {
         LookupField icon = new LookupField(_binding, "SpellIconID", Icon);
         icon.Value.ValueChanged += () => _lookIcon.Source = _images?.Get(icon.Value.Raw());
-        Button pick = Ui.AsyncButton("Pick...", PickIconAsync);
-        ToolTip.SetTip(pick, "Choose from every icon in SpellIcon.dbc");
+        Button pick = Ui.AsyncButton(Tr.T("SPELL_EDITOR.PICK"), PickIconAsync);
+        ToolTip.SetTip(pick, Tr.T("SPELL_EDITOR.CHOOSE_EVERY_ICON_SPELLICON"));
         // The icon sits after the box, so the box lines up with the fields below it
         icon.View.Children.Insert(1, _lookIcon);
-        return Named(Ui.Row("Icon", icon.View, pick), "SpellIconID");
+        return Named(Ui.Row(Tr.T("SPELL_EDITOR.ICON"), icon.View, pick), "SpellIconID");
     }
 
     private async Task PickIconAsync()
     {
         if (_spells == null || !_binding.IsBound || _images?.Icons == null)
         {
-            _window.SetStatus("Import SpellIcon.dbc to pick icons.");
+            _window.SetStatus(Tr.T("SPELL_EDITOR.IMPORT_SPELLICON_DBC_PICK"));
             return;
         }
 
@@ -870,10 +875,11 @@ public sealed class SpellEditorView : Grid
         {
             string column = SpellEnums.AttributeColumns[index];
             FlagToggles toggles = new FlagToggles(_binding, column, SpellEnums.Get(column));
-            Button clear = Ui.Button("Clear", toggles.Clear);
-            ToolTip.SetTip(clear, "Turn every bit of " + column + " off");
-            groups.Children.Add(Ui.Group("Attributes " + index,
-                                         Named(Ui.Row("Value", toggles.Value.Box, toggles.Hex, clear), column),
+            Button clear = Ui.Button(Tr.T("SPELL_EDITOR.CLEAR"), toggles.Clear);
+            ToolTip.SetTip(clear, Tr.T("SPELL_EDITOR.TURN_EVERY_BIT_OFF", ("column", column)));
+            groups.Children.Add(Ui.Group(Tr.T("SPELL_EDITOR.ATTRIBUTES_N", ("index", index)),
+                                         Named(Ui.Row(Tr.T("SPELL_EDITOR.VALUE"), toggles.Value.Box, toggles.Hex,
+                                                      clear), column),
                                          toggles.Bits));
         }
 
@@ -889,16 +895,18 @@ public sealed class SpellEditorView : Grid
     private Control Flags(string title, string column, Func<EnumTable?> table)
     {
         FlagToggles toggles = new FlagToggles(_binding, column, table, knownOnly: true);
-        Button clear = Ui.Button("Clear", toggles.Clear);
-        ToolTip.SetTip(clear, "Turn every bit of " + column + " off");
-        return Ui.Group(title, Named(Ui.Row("Value", toggles.Value.Box, toggles.Hex, clear), column), toggles.Bits);
+        Button clear = Ui.Button(Tr.T("SPELL_EDITOR.CLEAR"), toggles.Clear);
+        ToolTip.SetTip(clear, Tr.T("SPELL_EDITOR.TURN_EVERY_BIT_OFF", ("column", column)));
+        return Ui.Group(title, Named(Ui.Row(Tr.T("SPELL_EDITOR.VALUE"), toggles.Value.Box, toggles.Hex, clear), column),
+                        toggles.Bits);
     }
 
     private Control EffectsTab()
     {
         TabControl effects = new TabControl();
         for (int effect = 0; effect < SpellRecord.EFFECT_COUNT; ++effect)
-            effects.Items.Add(new TabItem { Header = "Effect " + (effect + 1), Content = EffectPanel(effect) });
+            effects.Items.Add(new TabItem { Header = Tr.T("SPELL_EDITOR.EFFECT", ("effect", (effect + 1))),
+                                           Content = EffectPanel(effect) });
         return effects;
     }
 
@@ -908,32 +916,32 @@ public sealed class SpellEditorView : Grid
         EnumField type = new EnumField(_binding, Column("Effect"), SpellEnums.Get(SpellEnums.EFFECT));
         EnumField aura = new EnumField(_binding, Column("EffectAura"), SpellEnums.Get(SpellEnums.AURA));
         return Ui.Vertical(0,
-            Ui.Group("Effect",
-                     Named(Ui.Row("Effect", type.View), Column("Effect")),
-                     Named(Ui.Row("Aura", aura.View), Column("EffectAura")),
-                     Cell("Base points", Column("EffectBasePoints")),
-                     Cell("Die sides", Column("EffectDieSides")),
-                     Cell("Points per level", Column("EffectRealPointsPerLevel")),
-                     Cell("Points per combo point", Column("EffectPointsPerCombo")),
-                     Cell("Value multiplier", Column("EffectMultipleValue")),
-                     Cell("Bonus multiplier", Column("EffectBonusMultiplier")),
-                     Ui.Hint("The tooltip shows base points + 1; with more than one die side it shows a range.")),
-            Ui.Group("Targets",
-                     Enum("Target A", Column("ImplicitTargetA"), SpellEnums.TARGET),
-                     Enum("Target B", Column("ImplicitTargetB"), SpellEnums.TARGET),
-                     Lookup("Radius", Column("EffectRadiusIndex"), Radius),
-                     Cell("Chain targets", Column("EffectChainTargets")),
-                     Cell("Chain amplitude", Column("EffectChainAmplitude"))),
-            Ui.Group("Details",
-                     Enum("Mechanic", Column("EffectMechanic"), SpellEnums.MECHANIC),
-                     Cell("Aura period (ms)", Column("EffectAuraPeriod")),
+            Ui.Group(Tr.T("SPELL_EDITOR.EFFECT_LABEL"),
+                     Named(Ui.Row(Tr.T("SPELL_EDITOR.EFFECT_LABEL"), type.View), Column("Effect")),
+                     Named(Ui.Row(Tr.T("SPELL_EDITOR.AURA"), aura.View), Column("EffectAura")),
+                     Cell(Tr.T("SPELL_EDITOR.BASE_POINTS"), Column("EffectBasePoints")),
+                     Cell(Tr.T("SPELL_EDITOR.DIE_SIDES"), Column("EffectDieSides")),
+                     Cell(Tr.T("SPELL_EDITOR.POINTS_PER_LEVEL"), Column("EffectRealPointsPerLevel")),
+                     Cell(Tr.T("SPELL_EDITOR.POINTS_PER_COMBO_POINT"), Column("EffectPointsPerCombo")),
+                     Cell(Tr.T("SPELL_EDITOR.VALUE_MULTIPLIER"), Column("EffectMultipleValue")),
+                     Cell(Tr.T("SPELL_EDITOR.BONUS_MULTIPLIER"), Column("EffectBonusMultiplier")),
+                     Ui.Hint(Tr.T("SPELL_EDITOR.TOOLTIP_SHOWS_BASE_POINTS"))),
+            Ui.Group(Tr.T("SPELL_EDITOR.TARGETS"),
+                     Enum(Tr.T("SPELL_EDITOR.TARGET"), Column("ImplicitTargetA"), SpellEnums.TARGET),
+                     Enum(Tr.T("SPELL_EDITOR.TARGET_B"), Column("ImplicitTargetB"), SpellEnums.TARGET),
+                     Lookup(Tr.T("SPELL_EDITOR.RADIUS"), Column("EffectRadiusIndex"), Radius),
+                     Cell(Tr.T("SPELL_EDITOR.CHAIN_TARGETS"), Column("EffectChainTargets")),
+                     Cell(Tr.T("SPELL_EDITOR.CHAIN_AMPLITUDE"), Column("EffectChainAmplitude"))),
+            Ui.Group(Tr.T("SPELL_EDITOR.DETAILS"),
+                     Enum(Tr.T("SPELL_EDITOR.MECHANIC"), Column("EffectMechanic"), SpellEnums.MECHANIC),
+                     Cell(Tr.T("SPELL_EDITOR.AURA_PERIOD_MS"), Column("EffectAuraPeriod")),
                      new MiscField(_binding, Column("EffectMiscValue"), Column("Effect"), Column("EffectAura"),
-                                   second: false, "Misc value", WorldEntry).View,
+                                   second: false, Tr.T("SPELL_EDITOR.MISC_VALUE"), WorldEntry).View,
                      new MiscField(_binding, Column("EffectMiscValueB"), Column("Effect"), Column("EffectAura"),
-                                   second: true, "Misc value B", WorldEntry).View,
-                     Lookup("Trigger spell", Column("EffectTriggerSpell"), SpellName),
-                     ItemLookup("Item created", Column("EffectItemType")),
-                     Named(Ui.Row("Affected family mask",
+                                   second: true, Tr.T("SPELL_EDITOR.MISC_VALUE_B"), WorldEntry).View,
+                     Lookup(Tr.T("SPELL_EDITOR.TRIGGER_SPELL"), Column("EffectTriggerSpell"), SpellName),
+                     ItemLookup(Tr.T("SPELL_EDITOR.ITEM_CREATED"), Column("EffectItemType")),
+                     Named(Ui.Row(Tr.T("SPELL_EDITOR.AFFECTED_FAMILY_MASK"),
                                   new CellField(_binding, Column("EffectSpellClassMaskA"), Ui.FIELD_WIDTH).Box,
                                   new CellField(_binding, Column("EffectSpellClassMaskB"), Ui.FIELD_WIDTH).Box,
                                   new CellField(_binding, Column("EffectSpellClassMaskC"), Ui.FIELD_WIDTH).Box),
@@ -953,7 +961,7 @@ public sealed class SpellEditorView : Grid
             List<int> rows = _binding.IsBound ? SpellReferences.Affected(_binding.Table!, _binding.Row, effect + 1)
                                               : new List<int>();
             group.IsVisible = rows.Count > 0;
-            title.Text = "Affected spells (" + rows.Count + ")";
+            title.Text = Tr.T("SPELL_EDITOR.AFFECTED_SPELLS", ("rows", rows.Count));
             chips.Show(rows.Select(row => (_binding.Table!.Key(row), string.Empty)).ToList(), string.Empty);
         }));
         return group;
@@ -963,11 +971,12 @@ public sealed class SpellEditorView : Grid
     {
         int row = Find(_spells, id);
         if (row < 0)
-            return new SpellLook("Spell " + id + " (not in Spell.dbc)", null, string.Empty);
+            return new SpellLook(Tr.T("SPELL_EDITOR.SPELL_NOT_SPELL_DBC", ("id", id)), null, string.Empty);
         SpellRecord spell = new SpellRecord(_spells!, row);
         string name = spell.Text("Name", _locale);
         string rank = spell.Text("NameSubtext", _locale);
-        return new SpellLook((name.Length == 0 ? "(no name)" : name) + (rank.Length > 0 ? " (" + rank + ")" : ""),
+        return new SpellLook((name.Length == 0 ? Tr.T("SPELL_EDITOR.NO_NAME") : name) +
+                             (rank.Length > 0 ? " (" + rank + ")" : ""),
                              ListIcon(id), SpellCard(id));
     }
 
@@ -998,13 +1007,12 @@ public sealed class SpellEditorView : Grid
                                                                 .ToList();
             List<(uint Id, string Note)> fromOthers = modifiers.Where(entry => !talentSpells.Contains(entry.Id))
                                                                .ToList();
-            talentTitle.Text = "Talents that change this spell (" + fromTalents.Count + ")";
-            otherTitle.Text = "Other auras that change it: glyphs, set bonuses, buffs (" + fromOthers.Count + ")";
+            talentTitle.Text = Tr.T("SPELL_EDITOR.TALENTS_CHANGE_SPELL", ("fromTalents", fromTalents.Count));
+            otherTitle.Text = Tr.T("SPELL_EDITOR.OTHER_AURAS_CHANGE_GLYPHS", ("fromOthers", fromOthers.Count));
             talents.Show(fromTalents, talentSpells.Count == 0
-                                          ? "Talent.dbc isn't in the project or the clean files, so talents can't " +
-                                            "be told apart; they're listed below."
-                                          : "No talent changes this spell.");
-            others.Show(fromOthers, "Nothing else changes this spell.");
+                                          ? Tr.T("SPELL_EDITOR.TALENT_DBC_ISN_PROJECT")
+                                          : Tr.T("SPELL_EDITOR.NO_TALENT_CHANGES_SPELL"));
+            others.Show(fromOthers, Tr.T("SPELL_EDITOR.NOTHING_ELSE_CHANGES_SPELL"));
         }
 
         _binding.Add(new RefreshField(Load));
@@ -1014,8 +1022,7 @@ public sealed class SpellEditorView : Grid
             Load();
         };
         return Ui.Vertical(0,
-            Ui.Hint("Spells of the same family whose effects pick this spell out with their family masks " +
-                    "(EffectSpellClassMask against this spell's SpellClassMask), as the game applies them."),
+            Ui.Hint(Tr.T("SPELL_EDITOR.SPELLS_SAME_FAMILY_WHOSE")),
             new Border { Classes = { "group" }, Child = Ui.Vertical(0, talentTitle, talents.View) },
             new Border { Classes = { "group" }, Child = Ui.Vertical(0, otherTitle, others.View) });
     }
@@ -1033,7 +1040,8 @@ public sealed class SpellEditorView : Grid
                 return how;
             long aura = long.Parse(match.Groups["aura"].Value, CultureInfo.InvariantCulture);
             string name = _auras.Names(aura);
-            return match.Groups["effect"].Value + ": " + (name.Length > 0 ? name + " (" + aura + ")" : "aura " + aura);
+            return match.Groups["effect"].Value + ": " +
+                   (name.Length > 0 ? name + " (" + aura + ")" : Tr.T("SPELL_EDITOR.AURA_N", ("aura", aura)));
         }
     }
 
@@ -1055,41 +1063,43 @@ public sealed class SpellEditorView : Grid
     private Control TargetsTab()
     {
         return Ui.Vertical(0,
-            Flags("Target flags (Targets)", "Targets", SpellEnums.Get(SpellEnums.CAST_TARGET_FLAGS)),
-            Flags("Creature types (TargetCreatureType)", "TargetCreatureType", SpellEnums.CreatureTypeMask()),
-            Flags("Shapeshift forms that can cast (ShapeshiftMask)", "ShapeshiftMask", SpellEnums.StanceMask()),
-            Flags("Shapeshift forms that can't cast (ShapeshiftExclude)", "ShapeshiftExclude",
+            Flags(Tr.T("SPELL_EDITOR.TARGET_FLAGS_TARGETS"), "Targets", SpellEnums.Get(SpellEnums.CAST_TARGET_FLAGS)),
+            Flags(Tr.T("SPELL_EDITOR.CREATURE_TYPES_TARGETCREATURETYPE"), "TargetCreatureType",
+                  SpellEnums.CreatureTypeMask()),
+            Flags(Tr.T("SPELL_EDITOR.SHAPESHIFT_FORMS_CAST_SHAPESHIFTMASK"), "ShapeshiftMask", SpellEnums.StanceMask()),
+            Flags(Tr.T("SPELL_EDITOR.SHAPESHIFT_FORMS_CAST_SHAPESHIFTEXCLUDE"), "ShapeshiftExclude",
                   SpellEnums.StanceMask()),
-            Ui.Group("Aura states",
-                     Enum("Caster needs", "CasterAuraState", SpellEnums.AURA_STATE),
-                     Enum("Target needs", "TargetAuraState", SpellEnums.AURA_STATE),
-                     Enum("Caster must not have", "ExcludeCasterAuraState", SpellEnums.AURA_STATE),
-                     Enum("Target must not have", "ExcludeTargetAuraState", SpellEnums.AURA_STATE)),
-            Ui.Group("Aura spells",
-                     Lookup("Caster needs", "CasterAuraSpell", SpellName),
-                     Lookup("Target needs", "TargetAuraSpell", SpellName),
-                     Lookup("Caster must not have", "ExcludeCasterAuraSpell", SpellName),
-                     Lookup("Target must not have", "ExcludeTargetAuraSpell", SpellName)),
-            Ui.Group("Other requirements",
-                     Cell("Facing flags", "FacingCasterFlags"),
-                     Cell("Spell focus object", "RequiresSpellFocus"),
-                     Cell("Area group", "RequiredAreasID"),
-                     Cell("Aura vision", "RequiredAuraVision"),
-                     Cell("Faction", "MinFactionID"),
-                     Cell("Reputation", "MinReputation")));
+            Ui.Group(Tr.T("SPELL_EDITOR.AURA_STATES"),
+                     Enum(Tr.T("SPELL_EDITOR.CASTER_NEEDS"), "CasterAuraState", SpellEnums.AURA_STATE),
+                     Enum(Tr.T("SPELL_EDITOR.TARGET_NEEDS"), "TargetAuraState", SpellEnums.AURA_STATE),
+                     Enum(Tr.T("SPELL_EDITOR.CASTER_MUST_NOT_HAVE"), "ExcludeCasterAuraState", SpellEnums.AURA_STATE),
+                     Enum(Tr.T("SPELL_EDITOR.TARGET_MUST_NOT_HAVE"), "ExcludeTargetAuraState", SpellEnums.AURA_STATE)),
+            Ui.Group(Tr.T("SPELL_EDITOR.AURA_SPELLS"),
+                     Lookup(Tr.T("SPELL_EDITOR.CASTER_NEEDS"), "CasterAuraSpell", SpellName),
+                     Lookup(Tr.T("SPELL_EDITOR.TARGET_NEEDS"), "TargetAuraSpell", SpellName),
+                     Lookup(Tr.T("SPELL_EDITOR.CASTER_MUST_NOT_HAVE"), "ExcludeCasterAuraSpell", SpellName),
+                     Lookup(Tr.T("SPELL_EDITOR.TARGET_MUST_NOT_HAVE"), "ExcludeTargetAuraSpell", SpellName)),
+            Ui.Group(Tr.T("SPELL_EDITOR.OTHER_REQUIREMENTS"),
+                     Cell(Tr.T("SPELL_EDITOR.FACING_FLAGS"), "FacingCasterFlags"),
+                     Cell(Tr.T("SPELL_EDITOR.SPELL_FOCUS_OBJECT"), "RequiresSpellFocus"),
+                     Cell(Tr.T("SPELL_EDITOR.AREA_GROUP"), "RequiredAreasID"),
+                     Cell(Tr.T("SPELL_EDITOR.AURA_VISION"), "RequiredAuraVision"),
+                     Cell(Tr.T("SPELL_EDITOR.FACTION"), "MinFactionID"),
+                     Cell(Tr.T("SPELL_EDITOR.REPUTATION"), "MinReputation")));
     }
 
     private Control ProcsTab()
     {
         return Ui.Vertical(0,
-            Ui.Group("Proc",
-                     Cell("Chance (%)", "ProcChance"),
-                     Cell("Charges", "ProcCharges")),
-            Flags("Procs on (ProcTypeMask)", "ProcTypeMask", SpellEnums.Get(SpellEnums.PROC_FLAGS)),
-            Flags("Interrupted by (InterruptFlags)", "InterruptFlags", SpellEnums.Get(SpellEnums.INTERRUPT_FLAGS)),
-            Flags("Aura removed by (AuraInterruptFlags)", "AuraInterruptFlags",
+            Ui.Group(Tr.T("SPELL_EDITOR.PROC"),
+                     Cell(Tr.T("SPELL_EDITOR.CHANCE"), "ProcChance"),
+                     Cell(Tr.T("SPELL_EDITOR.CHARGES"), "ProcCharges")),
+            Flags(Tr.T("SPELL_EDITOR.PROCS_PROCTYPEMASK"), "ProcTypeMask", SpellEnums.Get(SpellEnums.PROC_FLAGS)),
+            Flags(Tr.T("SPELL_EDITOR.INTERRUPTED_INTERRUPTFLAGS"), "InterruptFlags",
+                  SpellEnums.Get(SpellEnums.INTERRUPT_FLAGS)),
+            Flags(Tr.T("SPELL_EDITOR.AURA_REMOVED_AURAINTERRUPTFLAGS"), "AuraInterruptFlags",
                   SpellEnums.Get(SpellEnums.AURA_INTERRUPT_FLAGS)),
-            Flags("Channel interrupted by (ChannelInterruptFlags)", "ChannelInterruptFlags",
+            Flags(Tr.T("SPELL_EDITOR.CHANNEL_INTERRUPTED_CHANNELINTERRUPTFLAGS"), "ChannelInterruptFlags",
                   SpellEnums.Get(SpellEnums.CHANNEL_INTERRUPT_FLAGS)));
     }
 
@@ -1102,53 +1112,46 @@ public sealed class SpellEditorView : Grid
             item.View.Children.Insert(1, new TextBlock { Text = "x", Classes = { "label" },
                                                          VerticalAlignment = VerticalAlignment.Center });
             item.View.Children.Insert(2, new CellField(_binding, "ReagentCount_" + reagent, Ui.FIELD_WIDTH).Box);
-            reagents.Children.Add(Named(Ui.Row("Reagent " + reagent, item.View),
+            reagents.Children.Add(Named(Ui.Row(Tr.T("SPELL_EDITOR.REAGENT", ("reagent", reagent)), item.View),
                                         "Reagent_" + reagent, "ReagentCount_" + reagent));
         }
 
         return Ui.Vertical(0,
-            Ui.Group("Reagents (item ID x count)", reagents),
-            Ui.Group("Tools",
-                     ItemLookup("Totem 1", "Totem_1"),
-                     ItemLookup("Totem 2", "Totem_2"),
-                     Lookup("Tool category 1", "RequiredTotemCategoryID_1", ToolCategory),
-                     Lookup("Tool category 2", "RequiredTotemCategoryID_2", ToolCategory),
-                     Ui.Hint("Item names come from item_template in the world database (Project settings > " +
-                             "Apply), when it can be reached.")),
-            Ui.Group("Equipped item",
-                     Lookup("Item class", "EquippedItemClass",
+            Ui.Group(Tr.T("SPELL_EDITOR.REAGENTS_ITEM_ID_X"), reagents),
+            Ui.Group(Tr.T("SPELL_EDITOR.TOOLS"),
+                     ItemLookup(Tr.T("SPELL_EDITOR.TOTEM_1"), "Totem_1"),
+                     ItemLookup(Tr.T("SPELL_EDITOR.TOTEM_2"), "Totem_2"),
+                     Lookup(Tr.T("SPELL_EDITOR.TOOL_CATEGORY_1"), "RequiredTotemCategoryID_1", ToolCategory),
+                     Lookup(Tr.T("SPELL_EDITOR.TOOL_CATEGORY_2"), "RequiredTotemCategoryID_2", ToolCategory),
+                     Ui.Hint(Tr.T("SPELL_EDITOR.ITEM_NAMES_COME_ITEM"))),
+            Ui.Group(Tr.T("SPELL_EDITOR.EQUIPPED_ITEM"),
+                     Lookup(Tr.T("SPELL_EDITOR.ITEM_CLASS"), "EquippedItemClass",
                             value => ColumnValues.ItemClasses(_session.NamingTable)?.Names((int)value) ?? string.Empty),
-                     Ui.Hint("-1 in Item class means no item is needed. The subclasses listed are the class's, from " +
-                             "ItemSubClass.dbc, so custom ones show too.")),
-            Flags("Item subclasses (EquippedItemSubclass)", "EquippedItemSubclass",
+                     Ui.Hint(Tr.T("SPELL_EDITOR.ITEM_CLASS_HELP"))),
+            Flags(Tr.T("SPELL_EDITOR.ITEM_SUBCLASSES_EQUIPPEDITEMSUBCLASS"), "EquippedItemSubclass",
                   () => _binding.IsBound
                             ? ColumnValues.ItemSubclasses(_session.NamingTable,
                                                           new SpellRecord(_binding.Table!, _binding.Row)
                                                               .I("EquippedItemClass"))
                             : null),
-            Flags("Inventory types (EquippedItemInvTypes)", "EquippedItemInvTypes", ColumnValues.InventoryTypeMask()));
+            Flags(Tr.T("SPELL_EDITOR.INVENTORY_TYPES_EQUIPPEDITEMINVTYPES"), "EquippedItemInvTypes",
+                  ColumnValues.InventoryTypeMask()));
     }
 
     private Control LocalesTab()
     {
         _localeBoxes.Clear();
         StackPanel panel = new StackPanel();
-        CheckBox onlyEmpty = new CheckBox { Content = "Only fill text that's empty here", IsChecked = true };
-        Button fill = Ui.AsyncButton("Import from the client", () => FillLanguagesAsync(onlyEmpty.IsChecked == true));
-        ToolTip.SetTip(fill, "Reads Spell.dbc from each locale folder in the WoW client's Data folder and copies its " +
-                             "language into these columns, for every spell. Save afterwards to keep it; Undo takes " +
-                             "it back.");
+        CheckBox onlyEmpty = new CheckBox { Content = Tr.T("SPELL_EDITOR.ONLY_FILL_TEXT_EMPTY"), IsChecked = true };
+        Button fill = Ui.AsyncButton(Tr.T("SPELL_EDITOR.IMPORT_CLIENT"),
+                                     () => FillLanguagesAsync(onlyEmpty.IsChecked == true));
+        ToolTip.SetTip(fill, Tr.T("SPELL_EDITOR.READS_SPELL_DBC_EACH"));
         _clientPreview.IsCheckedChanged -= OnPreviewChanged;
         _clientPreview.IsCheckedChanged += OnPreviewChanged;
-        ToolTip.SetTip(_clientPreview, "Shows in red, in each empty box, the text the client has for this spell. " +
-                                       "Nothing changes until Import from the client.");
-        panel.Children.Add(Ui.Group("Languages",
-                                    Ui.Hint("The 3.3.5a client reads 9 of the 16 columns, one per language, in the " +
-                                            "order below. AzerothCore names the columns after a later list, so the " +
-                                            "!'s column names differ: German is Name_Lang_frFR, and the 10th " +
-                                            "column, unused, is Name_Lang_esES."),
-                                    Ui.Hint("Each locale's client only has its own language. Importing with All " +
-                                            "available fills them all; otherwise the others are empty here."),
+        ToolTip.SetTip(_clientPreview, Tr.T("SPELL_EDITOR.SHOWS_RED_EACH_EMPTY"));
+        panel.Children.Add(Ui.Group(Tr.T("SPELL_EDITOR.LANGUAGES"),
+                                    Ui.Hint(Tr.T("SPELL_EDITOR.LANGUAGE_COLUMNS_HELP")),
+                                    Ui.Hint(Tr.T("SPELL_EDITOR.EACH_LOCALE_CLIENT_ONLY")),
                                     Ui.Horizontal(fill, onlyEmpty, _clientPreview)));
         foreach (string prefix in new[] { "Name", "NameSubtext", "Description", "AuraDescription" })
         {
@@ -1159,12 +1162,14 @@ public sealed class SpellEditorView : Grid
                 bool longText = prefix is "Description" or "AuraDescription";
                 string column = prefix + "_Lang_" + SpellRecord.Locales[slot];
                 string label = slot < SpellRecord.ClientLocales.Length ? SpellRecord.ClientLocales[slot]
-                                                                         : "Unused " + (slot + 1);
+                                                                         : Tr.T("SPELL_EDITOR.UNUSED",
+                                                                                ("slot", (slot + 1)));
                 TextBox box = new CellField(_binding, column, longText ? 640 : 360).Box;
                 rows.Children.Add(Named(Ui.Row(label, PreviewOver(box, prefix, slot)), column));
             }
 
-            rows.Children.Add(Named(Ui.Row("Mask", new CellField(_binding, prefix + "_Lang_Mask").Box),
+            rows.Children.Add(Named(Ui.Row(Tr.T("SPELL_EDITOR.MASK"),
+                                           new CellField(_binding, prefix + "_Lang_Mask").Box),
                                     prefix + "_Lang_Mask"));
             panel.Children.Add(Ui.Group(prefix, rows));
         }
@@ -1224,11 +1229,10 @@ public sealed class SpellEditorView : Grid
         _loadingClientTexts = true;
         try
         {
-            _window.SetStatus("Reading the client's text for the preview...");
+            _window.SetStatus(Tr.T("SPELL_EDITOR.READING_CLIENT_TEXT_PREVIEW"));
             _clientTexts = await _session.ClientTextsAsync(SpellRecord.FILE);
             _clientTextsFolder = data;
-            _window.SetStatus("The client's text is shown in red where a box is empty (" + _clientTexts.Count +
-                              (_clientTexts.Count == 1 ? " locale)." : " locales)."));
+            _window.SetStatus(Tr.Count("SPELL_EDITOR.CLIENT_TEXT_SHOWN", _clientTexts.Count));
         }
         finally
         {
@@ -1241,53 +1245,56 @@ public sealed class SpellEditorView : Grid
     private string CastTime(uint index)
     {
         if (index == 0)
-            return "Instant";
+            return Tr.T("SPELL_EDITOR.INSTANT");
         int row = Find(CastTimes, index);
         if (row < 0)
-            return "Not in SpellCastTimes.dbc";
+            return Tr.T("SPELL_EDITOR.NOT_SPELLCASTTIMES_DBC");
         int milliseconds = CastTimes!.GetInt(row, 1);
-        return milliseconds == 0 ? "Instant" : Seconds(milliseconds);
+        return milliseconds == 0 ? Tr.T("SPELL_EDITOR.INSTANT") : Seconds(milliseconds);
     }
 
     private string Duration(uint index)
     {
         if (index == 0)
-            return "No duration";
+            return Tr.T("SPELL_EDITOR.NO_DURATION");
         int row = Find(_lookups.Durations, index);
         if (row < 0)
-            return "Not in SpellDuration.dbc";
+            return Tr.T("SPELL_EDITOR.NOT_SPELLDURATION_DBC");
         DbcTable table = _lookups.Durations!;
         int milliseconds = table.GetInt(row, 1);
-        return milliseconds < 0 ? "Until cancelled" : Seconds(milliseconds) + ", +" +
-                                                      Seconds(table.GetInt(row, 2)) + " per level, at most " +
-                                                      Seconds(table.GetInt(row, 3));
+        return milliseconds < 0 ? Tr.T("SPELL_EDITOR.UNTIL_CANCELLED") : Tr.T("SPELL_EDITOR.PER_LEVEL_MOST",
+                                                                              ("duration", Seconds(milliseconds)),
+                                                                              ("perLevel",
+                                                                               Seconds(table.GetInt(row, 2))),
+                                                                               ("most", Seconds(table.GetInt(row, 3))));
     }
 
     private string Range(uint index)
     {
         int row = Find(_lookups.Ranges, index);
         if (row < 0)
-            return "Not in SpellRange.dbc";
+            return Tr.T("SPELL_EDITOR.NOT_SPELLRANGE_DBC");
         DbcTable table = _lookups.Ranges!;
-        return table.GetFloat(row, 1).ToString("0.#", CultureInfo.InvariantCulture) + " to " +
-               table.GetFloat(row, RANGE_MAX_COLUMN).ToString("0.#", CultureInfo.InvariantCulture) + " yards, " +
-               table.GetString(row, RANGE_NAME_COLUMN);
+        return Tr.T("SPELL_EDITOR.YARDS",
+                    ("least", table.GetFloat(row, 1).ToString("0.#", CultureInfo.InvariantCulture)),
+                    ("most", table.GetFloat(row, RANGE_MAX_COLUMN).ToString("0.#", CultureInfo.InvariantCulture)),
+                    ("name", table.GetString(row, RANGE_NAME_COLUMN)));
     }
 
     private string Radius(uint index)
     {
         if (index == 0)
-            return "None";
+            return Tr.T("COMMON.NONE");
         return _lookups.Radius(index) is { } radius
-                   ? radius.ToString("0.#", CultureInfo.InvariantCulture) + " yards"
-                   : "Not in SpellRadius.dbc";
+                   ? Tr.T("SPELL_EDITOR.RADIUS_YARDS", ("radius", radius.ToString("0.#", CultureInfo.InvariantCulture)))
+                   : Tr.T("SPELL_EDITOR.NOT_SPELLRADIUS_DBC");
     }
 
     private string Icon(uint index)
     {
         int row = Find(Icons, index);
         if (row < 0)
-            return index == 0 ? "None" : "Not in SpellIcon.dbc";
+            return index == 0 ? Tr.T("COMMON.NONE") : Tr.T("SPELL_EDITOR.NOT_SPELLICON_DBC");
         int column = Icons!.Definition.Columns.FindIndex(entry => entry.Type == DbcColumnType.String);
         return column >= 0 ? Icons.GetString(row, column) : string.Empty;
     }
@@ -1295,10 +1302,10 @@ public sealed class SpellEditorView : Grid
     private string SpellName(uint id)
     {
         if (id == 0)
-            return "None";
+            return Tr.T("COMMON.NONE");
         int row = Find(_spells, id);
         if (row < 0)
-            return "No such spell";
+            return Tr.T("SPELL_EDITOR.NO_SUCH_SPELL");
         SpellRecord spell = new SpellRecord(_spells!, row);
         return spell.Rank.Length > 0 ? spell.Name + " (" + spell.Rank + ")" : spell.Name;
     }
@@ -1310,7 +1317,9 @@ public sealed class SpellEditorView : Grid
 
     private static string Seconds(int milliseconds)
     {
-        return (milliseconds / MILLISECONDS_PER_SECOND).ToString("0.##", CultureInfo.InvariantCulture) + " sec";
+        return Tr.T("SPELL_EDITOR.SECONDS",
+                    ("milliseconds",
+                     (milliseconds / MILLISECONDS_PER_SECOND).ToString("0.##", CultureInfo.InvariantCulture)));
     }
 
     private void Filter()
@@ -1325,8 +1334,8 @@ public sealed class SpellEditorView : Grid
         int schoolColumn = table.Definition.IndexOf("SchoolMask");
         string query = (_search.Text ?? string.Empty).Trim();
         Func<int, bool> matches = SpellSearch.Build(table, query);
-        string show = _show.SelectedItem as string ?? SHOW_ALL;
-        HashSet<uint>? only = show == SHOW_CHANGED ? ChangedSpells()
+        string show = _show.SelectedItem as string ?? ShowAll;
+        HashSet<uint>? only = show == ShowChanged ? ChangedSpells()
                               : _groups.FirstOrDefault(group => group.Label == show)?.Spells;
         List<SpellItem> items = new List<SpellItem>();
         for (int row = 0; row < table.Rows.Count; ++row)
@@ -1346,8 +1355,8 @@ public sealed class SpellEditorView : Grid
         items = Sorted(items);
         uint? selected = (_list.SelectedItem as SpellItem)?.Id;
         _list.ItemsSource = items;
-        _count.Text = items.Count.ToString("N0", CultureInfo.InvariantCulture) + " of " +
-                      table.Rows.Count.ToString("N0", CultureInfo.InvariantCulture) + " spells";
+        _count.Text = Tr.Count("SPELL_EDITOR.SHOWN_OF_SPELLS", table.Rows.Count,
+                               ("shown", items.Count.ToString("N0", CultureInfo.InvariantCulture)));
         if (selected is { } id && items.FindIndex(item => item.Id == id) is var index and >= 0)
             _list.SelectedIndex = index;
     }
@@ -1391,18 +1400,17 @@ public sealed class SpellEditorView : Grid
 
     private async Task ListChoiceChangedAsync()
     {
-        bool needsClean = _sort.SelectedIndex == SORT_CHANGED || _show.SelectedItem as string == SHOW_CHANGED;
+        bool needsClean = _sort.SelectedIndex == SORT_CHANGED || _show.SelectedItem as string == ShowChanged;
         if (needsClean && _changedSinceImport == null && _spells != null)
         {
-            _window.SetStatus("Comparing Spell.dbc with the clean file...");
+            _window.SetStatus(Tr.T("SPELL_EDITOR.COMPARING_SPELL_DBC_CLEAN"));
             DbcTable spells = _spells;
             DbcTable? clean = await CleanAsync(quiet: true);
             _changedSinceImport = clean == null ? new HashSet<uint>()
                                                 : await Task.Run(() => DifferentFrom(spells, clean));
             _window.SetStatus(clean == null
-                                  ? "There's no clean Spell.dbc to compare with, so only this session's changes count."
-                                  : _changedSinceImport.Count.ToString("N0", CultureInfo.InvariantCulture) +
-                                    " spells differ from the clean Spell.dbc.");
+                                  ? Tr.T("SPELL_EDITOR.THERE_NO_CLEAN_SPELL")
+                                  : Tr.Count("SPELL_EDITOR.SPELLS_DIFFER_FROM_CLEAN", _changedSinceImport.Count));
         }
 
         Filter();
@@ -1442,10 +1450,10 @@ public sealed class SpellEditorView : Grid
         {
             Label = group.Label + "  (" + group.Spells.Count.ToString("N0", CultureInfo.InvariantCulture) + ")"
         }).ToList();
-        List<string> labels = new List<string> { SHOW_ALL, SHOW_CHANGED };
+        List<string> labels = new List<string> { ShowAll, ShowChanged };
         labels.AddRange(_groups.Select(group => group.Label));
         _show.ItemsSource = labels;
-        _show.SelectedItem = labels.Contains(shown ?? SHOW_ALL) ? shown : SHOW_ALL;
+        _show.SelectedItem = labels.Contains(shown ?? ShowAll) ? shown : ShowAll;
     }
 
     private static string Localised(DbcTable table, int row, int column, int english)
@@ -1478,9 +1486,9 @@ public sealed class SpellEditorView : Grid
         SpellRecord spell = new SpellRecord(_spells!, _binding.Row);
         string name = spell.Text("Name", _locale);
         string rank = spell.Text("NameSubtext", _locale);
-        _title.Text = name.Length == 0 ? "(no name)" : name;
-        _subtitle.Text = "Spell " + spell.Id.ToString(CultureInfo.InvariantCulture) +
-                         (rank.Length > 0 ? "  -  " + rank : string.Empty);
+        _title.Text = name.Length == 0 ? Tr.T("SPELL_EDITOR.NO_NAME") : name;
+        _subtitle.Text = Tr.T("SPELL_EDITOR.SPELL_ID_RANK", ("id", spell.Id.ToString(CultureInfo.InvariantCulture)),
+                              ("rank", (rank.Length > 0 ? "  -  " + rank : string.Empty)));
         ShowBadges(spell);
         ShowLocalePreview();
         _unsaved.IsVisible = _session.ModifiedTables.Any();
@@ -1489,8 +1497,8 @@ public sealed class SpellEditorView : Grid
         uint dispel = spell.U("DispelType");
         _iconFrame.BorderBrush = GameColours.DispelType(dispel) is { } border ? GameBrush(border) : null;
         ToolTip.SetTip(_iconFrame, GameColours.DispelType(dispel) != null
-                                       ? SpellEnums.Get(SpellEnums.DISPEL).Describe(dispel) +
-                                         " (border in the game's debuff colour)"
+                                       ? Tr.T("SPELL_EDITOR.BORDER_GAME_DEBUFF_COLOUR",
+                                              ("dispel", SpellEnums.Get(SpellEnums.DISPEL).Describe(dispel)))
                                        : null);
     }
 
@@ -1498,7 +1506,7 @@ public sealed class SpellEditorView : Grid
     {
         uint school = spell.U("SchoolMask");
         string schools = SpellEnums.Get(SpellEnums.SCHOOL).Describe(school);
-        ((TextBlock)_schoolBadge.Child!).Text = schools.Length > 0 ? schools : "No school";
+        ((TextBlock)_schoolBadge.Child!).Text = schools.Length > 0 ? schools : Tr.T("SPELL_EDITOR.NO_SCHOOL");
         if (GameColours.School(school) is { } hex)
         {
             Color colour = Color.Parse(hex);
@@ -1516,9 +1524,9 @@ public sealed class SpellEditorView : Grid
 
         HashSet<uint> talents = SpellReferences.TalentSpells(_session.NamingTable("Talent.dbc"));
         int count = SpellReferences.ModifiedBy(spell.Table, spell.Row).Count(id => talents.Contains(id));
-        _talentBadge.Content = count == 1 ? "1 talent" : count + " talents";
+        _talentBadge.Content = Tr.Count("SPELL_EDITOR.TALENT_BADGE", count);
         _talentBadge.IsVisible = count > 0;
-        ToolTip.SetTip(_talentBadge, count + " talent ranks change this spell; open the Talents tab");
+        ToolTip.SetTip(_talentBadge, Tr.Count("SPELL_EDITOR.TALENT_RANKS_CHANGE", count));
     }
 
     private void UpdatePreview()
@@ -1536,8 +1544,8 @@ public sealed class SpellEditorView : Grid
         int baseLevel = spell.I("BaseLevel");
         int maxLevel = spell.I("MaxLevel");
         _levelRange.Text = maxLevel > baseLevel
-                               ? "Points per level count from level " + Math.Max(baseLevel, spell.I("SpellLevel")) +
-                                 " up to " + maxLevel + " (BaseLevel, MaxLevel)."
+                               ? Tr.T("SPELL_EDITOR.POINTS_PER_LEVEL_COUNT",
+                                      ("base", Math.Max(baseLevel, spell.I("SpellLevel"))), ("most", maxLevel))
                                : string.Empty;
         _levelRange.IsVisible = _levelRange.Text.Length > 0;
     }
@@ -1571,9 +1579,8 @@ public sealed class SpellEditorView : Grid
         _clean ??= await Task.Run(() => DbcMerge.LoadSource(_session.Settings, SpellRecord.FILE,
                                                             _session.Definitions));
         if (_clean == null && !quiet)
-            await Dialogs.MessageAsync(_window, "No clean Spell.dbc", "There's no clean Spell.dbc to compare with. " +
-                                                                      "Set the Clean DBC folder, the server's data " +
-                                                                      "folder or the WoW client in Project settings.");
+            await Dialogs.MessageAsync(_window, Tr.T("SPELL_EDITOR.NO_CLEAN_SPELL_DBC"),
+                                       Tr.T("SPELL_EDITOR.NO_CLEAN_SPELL_SERVER"));
         return _clean;
     }
 
@@ -1624,14 +1631,14 @@ public sealed class SpellEditorView : Grid
 
     private async Task CheckAsync()
     {
-        _window.SetStatus("Checking the edited spells...");
+        _window.SetStatus(Tr.T("SPELL_EDITOR.CHECKING_EDITED_SPELLS"));
         List<SpellProblem>? problems = await CheckEditedAsync();
         _window.SetStatus(string.Empty);
         if (problems == null)
             return;
-        await Dialogs.MessageAsync(_window, "Check edited spells",
+        await Dialogs.MessageAsync(_window, Tr.T("SPELL_EDITOR.CHECK_EDITED_SPELLS"),
                                    problems.Count == 0
-                                       ? "Nothing looks wrong with the spells that differ from the clean Spell.dbc."
+                                       ? Tr.T("SPELL_EDITOR.NOTHING_LOOKS_WRONG_SPELLS")
                                        : Describe(problems));
     }
 
@@ -1641,7 +1648,7 @@ public sealed class SpellEditorView : Grid
         IEnumerable<string> lines = problems.Take(most)
                                             .Select(problem => problem.SpellId + " " + problem.SpellName + ": " +
                                                                problem.Text);
-        return problems.Count + (problems.Count == 1 ? " thing looks" : " things look") + " wrong:\n\n" +
+        return Tr.Count("SPELL_EDITOR.THINGS_LOOK_WRONG", problems.Count) + "\n\n" +
                string.Join("\n", lines) + (problems.Count > most ? "\n..." : string.Empty);
     }
 
@@ -1681,8 +1688,7 @@ public sealed class SpellEditorView : Grid
         _binding.Refresh();
         Filter();
         Edited();
-        _window.SetStatus("Changed " + changed + (changed == 1 ? " spell" : " spells") +
-                          ". Save to keep it; Undo takes it back.");
+        _window.SetStatus(Tr.Count("SPELL_EDITOR.CHANGED_SPELLS", changed));
     }
 
     private void NewSpell()
@@ -1717,7 +1723,7 @@ public sealed class SpellEditorView : Grid
     {
         _session.NotifyChanged();
         Select(id);
-        _window.SetStatus("Spell " + id + " added. Save to keep it.");
+        _window.SetStatus(Tr.T("SPELL_EDITOR.SPELL_ADDED_SAVE_KEEP", ("id", id)));
     }
 
     private async Task DeleteSpellAsync()
@@ -1726,9 +1732,9 @@ public sealed class SpellEditorView : Grid
             return;
         SpellRecord spell = new SpellRecord(_spells, _binding.Row);
         if (_confirmDeletes &&
-            !await Dialogs.ConfirmAsync(_window, "Delete spell", "Delete spell " + spell.Id + " (" + spell.Name +
-                                                                 ")? It's removed from the project when you save; " +
-                                                                 "Undo brings it back.", "Delete"))
+            !await Dialogs.ConfirmAsync(_window, Tr.T("SPELL_EDITOR.DELETE_SPELL"),
+                                        Tr.T("SPELL_EDITOR.DELETE_SPELL_REMOVED_PROJECT", ("id", spell.Id),
+                                             ("name", spell.Name)), Tr.T("COMMON.DELETE")))
             return;
         _spells.RemoveRow(_binding.Row);
         _binding.Bind(_spells, -1);
@@ -1747,15 +1753,17 @@ public sealed class SpellEditorView : Grid
             List<string> others = _session.ModifiedTables.Where(table => table != _spells)
                                           .Select(table => table.Definition.File).ToList();
             await _session.SaveAllAsync();
-            _window.SetStatus("Saved " + changed + (changed == 1 ? " spell" : " spells") +
-                              (others.Count > 0 ? " and " + string.Join(", ", others) : string.Empty) +
-                              " to the project.");
+            _window.SetStatus(others.Count > 0
+                                  ? Tr.Count("SPELL_EDITOR.SAVED_SPELLS_AND", changed,
+                                             ("others", string.Join(", ", others)))
+                                  : Tr.Count("SPELL_EDITOR.SAVED_SPELLS", changed));
             UpdateHeading();
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or
                                               System.Data.Common.DbException)
         {
-            await Dialogs.MessageAsync(_window, "Not saved", "The spells couldn't be saved: " + exception.Message);
+            await Dialogs.MessageAsync(_window, Tr.T("SPELL_EDITOR.NOT_SAVED"),
+                                       Tr.T("SPELL_EDITOR.SPELLS_COULDN_SAVED", ("exception", exception.Message)));
         }
     }
 
@@ -1763,8 +1771,8 @@ public sealed class SpellEditorView : Grid
     {
         if (_spells == null || !_session.ModifiedTables.Any())
             return;
-        if (!await Dialogs.ConfirmAsync(_window, "Revert", "Drop every spell and visual change that isn't saved yet?",
-                                        "Revert"))
+        if (!await Dialogs.ConfirmAsync(_window, Tr.T("COMMON.REVERT"), Tr.T("SPELL_EDITOR.DROP_EVERY_SPELL_VISUAL"),
+                                        Tr.T("COMMON.REVERT")))
             return;
         uint? selected = (_list.SelectedItem as SpellItem)?.Id;
         _session.Forget(SpellRecord.FILE);
@@ -1780,19 +1788,18 @@ public sealed class SpellEditorView : Grid
     {
         if (!changedOnly)
             return _binding.IsBound ? new List<int> { _binding.Row } : null;
-        _window.SetStatus("Comparing with the clean Spell.dbc...");
+        _window.SetStatus(Tr.T("SPELL_EDITOR.COMPARING_CLEAN_SPELL_DBC"));
         DbcTable? clean = await Task.Run(() => DbcMerge.LoadSource(_session.Settings, SpellRecord.FILE,
                                                                    _session.Definitions));
         if (clean == null)
         {
-            await Dialogs.MessageAsync(_window, "No clean Spell.dbc", "There's no clean Spell.dbc to compare with. " +
-                                                                      "Set the Clean DBC folder or the WoW client " +
-                                                                      "folder in Project settings.");
+            await Dialogs.MessageAsync(_window, Tr.T("SPELL_EDITOR.NO_CLEAN_SPELL_DBC"),
+                                       Tr.T("SPELL_EDITOR.NO_CLEAN_SPELL_CLIENT"));
             return null;
         }
 
         List<int> rows = await Task.Run(() => DbcMerge.Changed(clean, spells));
-        _window.SetStatus(rows.Count == 0 ? "No spell differs from the clean Spell.dbc." : string.Empty);
+        _window.SetStatus(rows.Count == 0 ? Tr.T("SPELL_EDITOR.NO_SPELL_DIFFERS_CLEAN") : string.Empty);
         return rows.Count == 0 ? null : rows;
     }
 
@@ -1806,14 +1813,14 @@ public sealed class SpellEditorView : Grid
             return;
         string suggested = changedOnly ? "spell_dbc_changed.sql"
                                        : "spell_" + new SpellRecord(spells, rows[0]).Id + ".sql";
-        string? path = await Ui.SaveFileAsync(_window, "Save SQL for spell_dbc", suggested, "SQL file", "sql");
+        string? path = await Ui.SaveFileAsync(_window, Tr.T("SPELL_EDITOR.SAVE_SQL_SPELL_DBC"), suggested,
+                                              Tr.T("SPELL_EDITOR.SQL_FILE"), "sql");
         if (path == null)
             return;
         await Task.Run(() => SqlExport.Write(path, spells, rows, null, SqlExport.NullsFor(
                                                  _session.Settings, SpellRecord.FILE, _session.Definitions)));
         _window.OpenWritten(path);
-        _window.SetStatus("Wrote " + rows.Count + (rows.Count == 1 ? " spell" : " spells") + " to " + path +
-                          ". Run it on acore_world and restart the worldserver.");
+        _window.SetStatus(Tr.Count("SPELL_EDITOR.WROTE_SPELLS", rows.Count, ("path", path)));
     }
 
     // Item and creature names arrive from the world database in the background, then the fields show them
@@ -1834,9 +1841,8 @@ public sealed class SpellEditorView : Grid
         List<string> locales = LocaleMerge.Order(ClientArchives.FindLocales(data));
         if (locales.Count == 0)
         {
-            await Dialogs.MessageAsync(_window, "No locales", "No locale folders were found in the WoW client's " +
-                                                              "Data folder. Set the WoW client folder in Project " +
-                                                              "settings.");
+            await Dialogs.MessageAsync(_window, Tr.T("SPELL_EDITOR.NO_LOCALES"),
+                                       Tr.T("SPELL_EDITOR.NO_LOCALE_FOLDERS_WERE"));
             return;
         }
 
@@ -1847,7 +1853,8 @@ public sealed class SpellEditorView : Grid
         for (int i = 0; i < locales.Count; ++i)
         {
             string locale = locales[i];
-            _window.SetStatus("Reading " + locale + "'s Spell.dbc (" + (i + 1) + " of " + locales.Count + ")...");
+            _window.SetStatus(Tr.T("SPELL_EDITOR.READING_SPELL_DBC", ("locale", locale), ("i", (i + 1)),
+                                   ("locales", locales.Count)));
             LocaleSource? source;
             try
             {
@@ -1855,20 +1862,21 @@ public sealed class SpellEditorView : Grid
             }
             catch (Exception exception) when (exception is IOException or InvalidDataException)
             {
-                filled.Add(locale + ": couldn't be read (" + exception.Message + ")");
+                filled.Add(Tr.T("SPELL_EDITOR.COULDN_READ", ("locale", locale), ("exception", exception.Message)));
                 continue;
             }
 
             if (source == null)
                 continue;
             int rows = LocaleMerge.Apply(spells, source, onlyEmpty);
-            filled.Add(locale + ": " + rows.ToString("N0", CultureInfo.InvariantCulture) + " spells");
+            filled.Add(Tr.T("SPELL_EDITOR.SPELLS", ("locale", locale),
+                            ("rows", rows.ToString("N0", CultureInfo.InvariantCulture))));
         }
 
         spells.BreakUndoStep();
         _binding.Refresh();
         UpdateHeading();
-        _window.SetStatus("Filled in " + string.Join(", ", filled) + ". Save to keep them.");
+        _window.SetStatus(Tr.T("SPELL_EDITOR.FILLED_SAVE_KEEP_THEM", ("filled", string.Join(", ", filled))));
     }
 
     // Undoes or redoes the last spell change, and shows the spell it touched
@@ -1879,7 +1887,7 @@ public sealed class SpellEditorView : Grid
         int row = redo ? _spells.Redo() : _spells.Undo();
         if (row < 0)
         {
-            _window.SetStatus(redo ? "Nothing to redo." : "Nothing to undo.");
+            _window.SetStatus(redo ? Tr.T("SPELL_EDITOR.NOTHING_REDO") : Tr.T("SPELL_EDITOR.NOTHING_UNDO"));
             return;
         }
 
@@ -1907,9 +1915,9 @@ public sealed class SpellEditorView : Grid
         if (rows == null)
             return;
         string what = rows.Count == 1
-                          ? "Spell " + new SpellRecord(spells, rows[0]).Id + " (" +
-                            new SpellRecord(spells, rows[0]).Name + ")"
-                          : rows.Count + " spells";
+                          ? Tr.T("SPELL_EDITOR.SPELL_ID_NAME", ("id", new SpellRecord(spells, rows[0]).Id),
+                                 ("name", new SpellRecord(spells, rows[0]).Name))
+                          : Tr.Count("SPELL_EDITOR.SPELL_COUNT", rows.Count);
         WorldDatabaseWindow dialog = new WorldDatabaseWindow(_session.Settings, what);
         MySqlSettings? target = await dialog.ShowDialog<MySqlSettings?>(_window);
         if (target == null)
@@ -1925,13 +1933,14 @@ public sealed class SpellEditorView : Grid
         {
             using MySqlDbcStore world = await MySqlDbcStore.OpenAsync(target, TableNaming.AzerothCore);
             await world.UpsertRowsAsync(spells, rows);
-            _window.SetStatus(what + (rows.Count == 1 ? " is" : " are") + " in " + target.Database +
-                              ".spell_dbc. Restart the worldserver to load " + (rows.Count == 1 ? "it." : "them."));
+            _window.SetStatus(Tr.Count("SPELL_EDITOR.SPELLS_IN_WORLD", rows.Count, ("what", what),
+                                       ("database", target.Database)));
         }
         catch (Exception exception) when (exception is InvalidOperationException or
                                               System.Data.Common.DbException)
         {
-            await Dialogs.MessageAsync(_window, "Not written", "spell_dbc couldn't be updated: " + exception.Message);
+            await Dialogs.MessageAsync(_window, Tr.T("SPELL_EDITOR.NOT_WRITTEN"),
+                                       Tr.T("SPELL_EDITOR.SPELL_DBC_COULDN_UPDATED", ("exception", exception.Message)));
         }
     }
 
@@ -2015,11 +2024,12 @@ public sealed class SpellEditorView : Grid
         TooltipContext context = new TooltipContext { Level = (int)_level.Value };
         string description = SpellText.Render(spell, spell.Text("Description", _locale), _lookups, context);
         string aura = SpellText.Render(spell, spell.Text("AuraDescription", _locale), _lookups, context);
-        return (name.Length == 0 ? "(no name)" : name) + (rank.Length > 0 ? " (" + rank + ")" : string.Empty) +
-               "\nSpell " + id + "  -  " + SpellEnums.Get(SpellEnums.SCHOOL).Describe(spell.U("SchoolMask")) +
+        return (name.Length == 0 ? Tr.T("SPELL_EDITOR.NO_NAME") : name) +
+               (rank.Length > 0 ? " (" + rank + ")" : string.Empty) + "\n" + Tr.T("SPELL_EDITOR.SPELL_ID", ("id", id)) +
+               "  -  " + SpellEnums.Get(SpellEnums.SCHOOL).Describe(spell.U("SchoolMask")) +
                "  -  " + CastTime(spell.U("CastingTimeIndex")) +
                (description.Length > 0 ? "\n\n" + description : string.Empty) +
-               (aura.Length > 0 ? "\n\nBuff: " + aura : string.Empty);
+               (aura.Length > 0 ? Tr.T("SPELL_EDITOR.BUFF", ("aura", aura)) : string.Empty);
     }
 
     private IImage? ListIcon(uint id)
@@ -2077,7 +2087,7 @@ public sealed class SpellEditorView : Grid
             }
         }
 
-        public string DisplayName => _name.Length == 0 ? "(no name)" : _name;
+        public string DisplayName => _name.Length == 0 ? Tr.T("SPELL_EDITOR.NO_NAME") : _name;
 
         public IBrush? SchoolBrush { get; set; }
 

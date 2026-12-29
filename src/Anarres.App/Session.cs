@@ -1,5 +1,6 @@
 using Anarres.Core.Dbc;
 using Anarres.Core.Export;
+using Anarres.Core.Localization;
 using Anarres.Core.Models;
 using Anarres.Core.Mpq;
 using Anarres.Core.Settings;
@@ -44,7 +45,7 @@ public sealed class Session : IDisposable
         }
     }
 
-    public string Description => _store?.Description ?? "No project open";
+    public string Description => _store?.Description ?? Tr.T("SESSION.NO_PROJECT_OPEN");
 
     public event Action? Changed;
 

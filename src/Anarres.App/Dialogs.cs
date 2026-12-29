@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -39,7 +40,7 @@ public static class Dialogs
     {
         Window dialog = CreateWindow(title);
         Button confirm = new Button { Content = confirmText, IsDefault = true, Classes = { "accent" } };
-        Button cancel = new Button { Content = "Cancel", IsCancel = true };
+        Button cancel = new Button { Content = Tr.T("COMMON.CANCEL"), IsCancel = true };
         confirm.Click += (_, _) => dialog.Close(true);
         cancel.Click += (_, _) => dialog.Close(false);
         dialog.Content = Layout(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, null, confirm,
@@ -56,15 +57,14 @@ public static class Dialogs
 
     public static async Task<UnsavedChoice> UnsavedAsync(Window owner, IEnumerable<string> tables)
     {
-        Window dialog = CreateWindow("Unsaved changes");
-        Button save = new Button { Content = "Save", IsDefault = true, Classes = { "accent" } };
-        Button discard = new Button { Content = "Discard" };
-        Button cancel = new Button { Content = "Cancel", IsCancel = true };
+        Window dialog = CreateWindow(Tr.T("DIALOGS.UNSAVED_CHANGES"));
+        Button save = new Button { Content = Tr.T("COMMON.SAVE"), IsDefault = true, Classes = { "accent" } };
+        Button discard = new Button { Content = Tr.T("DIALOGS.DISCARD") };
+        Button cancel = new Button { Content = Tr.T("COMMON.CANCEL"), IsCancel = true };
         save.Click += (_, _) => dialog.Close(UnsavedChoice.Save);
         discard.Click += (_, _) => dialog.Close(UnsavedChoice.Discard);
         cancel.Click += (_, _) => dialog.Close(UnsavedChoice.Cancel);
-        string message = "These tables have changes that aren't saved yet: " + string.Join(", ", tables) +
-                         ". Save them first?";
+        string message = Tr.T("DIALOGS.UNSAVED_TABLES", ("tables", Words.List(tables)));
         dialog.Content = Layout(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, null, save,
                                 discard, cancel);
         return await dialog.ShowDialog<UnsavedChoice>(owner);
@@ -78,7 +78,7 @@ public static class Dialogs
         if (password)
             input.PasswordChar = '*';
         Button ok = new Button { Content = "OK", IsDefault = true, Classes = { "accent" } };
-        Button cancel = new Button { Content = "Cancel", IsCancel = true };
+        Button cancel = new Button { Content = Tr.T("COMMON.CANCEL"), IsCancel = true };
         ok.Click += (_, _) => dialog.Close(input.Text ?? string.Empty);
         cancel.Click += (_, _) => dialog.Close(null);
         dialog.Opened += (_, _) =>

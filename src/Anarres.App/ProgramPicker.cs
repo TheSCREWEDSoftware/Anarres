@@ -1,3 +1,4 @@
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 using Avalonia.Controls;
 
@@ -7,15 +8,15 @@ namespace Anarres.App;
 public sealed class ProgramPicker : StackPanel
 {
     private readonly ComboBox _name = new ComboBox { Width = 380 };
-    private readonly TextBox _path = new TextBox { Width = 380, Watermark = "Program" };
-    private readonly TextBox _arguments = new TextBox { Width = 380, Watermark = "Arguments" };
+    private readonly TextBox _path = new TextBox { Width = 380, Watermark = Tr.T("PROGRAM.PROGRAM") };
+    private readonly TextBox _arguments = new TextBox { Width = 380, Watermark = Tr.T("PROGRAM.ARGUMENTS") };
     private readonly StackPanel _custom;
 
     public ProgramPicker(IReadOnlyList<string> names)
     {
         Spacing = 6;
         _name.ItemsSource = names;
-        _custom = Ui.Vertical(4, Ui.Row("Program", _path), Ui.Row("Arguments", _arguments));
+        _custom = Ui.Vertical(4, Ui.Row(Tr.T("PROGRAM.PROGRAM"), _path), Ui.Row(Tr.T("PROGRAM.ARGUMENTS"), _arguments));
         _name.SelectionChanged += (_, _) => _custom.IsVisible = _name.SelectedItem as string == ProgramChoice.CUSTOM;
         Children.Add(_name);
         Children.Add(_custom);

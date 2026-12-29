@@ -1,5 +1,6 @@
 using System.Globalization;
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 using Anarres.Core.Spells;
 using Anarres.Core.Storage;
@@ -91,7 +92,7 @@ public sealed class CellField : IField
             Box.Width = double.NaN;
         }
 
-        ToolTip.SetTip(Box, "Column: " + column);
+        ToolTip.SetTip(Box, Tr.T("FIELDS.COLUMN", ("column", column)));
         _binding.Add(this);
         Box.LostFocus += (_, _) =>
         {
@@ -146,7 +147,7 @@ public sealed class CellField : IField
         if (table.TrySetText(_binding.Row, column, text, out string error))
         {
             Box.Classes.Remove("invalid");
-            ToolTip.SetTip(Box, "Column: " + _column);
+            ToolTip.SetTip(Box, Tr.T("FIELDS.COLUMN", ("column", _column)));
             _binding.ReportEdit(_column);
             ValueChanged?.Invoke();
         }
@@ -182,17 +183,17 @@ public sealed class EnumField : IField
         _table = table;
         _items = new List<EnumValue>();
         if (withNone && table.Values.All(value => value.Value != 0))
-            _items.Add(new EnumValue(0, "NONE", "None", string.Empty));
+            _items.Add(new EnumValue(0, "NONE", Tr.T("COMMON.NONE"), string.Empty));
         _items.AddRange(table.Values.OrderBy(value => value.Value));
 
         Combo = new ComboBox
         {
             Width = COMBO_WIDTH,
-            ItemsSource = _items.Select(Text).Append(OTHER).ToList(),
+            ItemsSource = _items.Select(Text).Append(Other).ToList(),
             MaxDropDownHeight = 420
         };
         Value = new CellField(binding, column, Ui.FIELD_WIDTH);
-        ToolTip.SetTip(Value.Box, "A value that isn't in the list");
+        ToolTip.SetTip(Value.Box, Tr.T("FIELDS.VALUE_ISN_LIST"));
         _binding.Add(this);
         Combo.SelectionChanged += (_, _) =>
         {
@@ -250,7 +251,7 @@ public sealed class EnumField : IField
         _refreshing = false;
     }
 
-    private const string OTHER = "Other value...";
+    private static readonly string Other = Tr.T("FIELDS.OTHER_VALUE");
 
     // "13 - POTION": the value, then its name in capitals so it stands apart from the number
     private static string Text(EnumValue value)
@@ -263,7 +264,7 @@ public sealed class EnumField : IField
 public sealed class MaskListField : IField
 {
     private const double COMBO_WIDTH = 300;
-    private const string SEVERAL = "Choose several...";
+    private static readonly string Several = Tr.T("FIELDS.CHOOSE_SEVERAL");
 
     private readonly RecordBinding _binding;
     private readonly string _column;
@@ -297,7 +298,7 @@ public sealed class MaskListField : IField
         Add(items, 0);
         foreach (uint value in singles)
             Add(items, value);
-        items.Add(SEVERAL);
+        items.Add(Several);
         Combo.ItemsSource = items;
         Combo.SelectedIndex = _binding.IsBound ? _values.IndexOf(current) : -1;
         Combo.IsEnabled = _binding.IsBound;
@@ -466,7 +467,8 @@ public sealed class LookupField : IField
 public sealed class AllFieldsView
 {
     private readonly StackPanel _rows = new StackPanel { Spacing = 2 };
-    private readonly TextBox _filter = Ui.Clearable(new TextBox { Watermark = "Filter columns", Width = 300 });
+    private readonly TextBox _filter = Ui.Clearable(new TextBox { Watermark = Tr.T("FIELDS.FILTER_COLUMNS"),
+                                                                 Width = 300 });
     private readonly List<(string Name, Control Row)> _entries = new List<(string, Control)>();
 
     public AllFieldsView(RecordBinding binding, DbcDefinition definition)
@@ -520,7 +522,7 @@ public sealed class FlagToggles : IField
         Classes = { "hint" },
         VerticalAlignment = VerticalAlignment.Center
     };
-    private readonly TextBlock _empty = new TextBlock { Classes = { "hint" }, Text = "No bits are named for this." };
+    private readonly TextBlock _empty = new TextBlock { Classes = { "hint" }, Text = Tr.T("FIELDS.NO_BITS_NAMED") };
     private EnumTable? _builtFor;
     private List<int> _shown = new List<int>();
     private bool _updating;
@@ -616,7 +618,7 @@ public sealed class FlagToggles : IField
             int index = bit;
             toggle.IsCheckedChanged += (_, _) => Toggle(index, toggle.IsChecked == true);
             _switches[bit] = toggle;
-            string label = entry?.Label ?? "Unknown bit " + bit;
+            string label = entry?.Label ?? Tr.T("FIELDS.UNKNOWN_BIT", ("bit", bit));
             TextBlock text = new TextBlock
             {
                 Text = label,
@@ -648,9 +650,10 @@ public sealed class FlagToggles : IField
             }, Border.BorderBrushProperty, ThemeColours.DIVIDER);
             string details = entry == null ? string.Empty
                              : "\n\n" + entry.Name + (entry.Description.Length > 0 ? ": " + entry.Description : "");
-            ToolTip.SetTip(item, label + details + "\n\nBit " + bit + " (" +
-                                 mask.ToString(CultureInfo.InvariantCulture) + ", 0x" +
-                                 mask.ToString("X", CultureInfo.InvariantCulture) + ") of " + _column);
+            ToolTip.SetTip(item, label + details + "\n\n" +
+                                 Tr.T("FIELDS.BIT_OF", ("bit", bit),
+                                      ("mask", mask.ToString(CultureInfo.InvariantCulture)),
+                                      ("hex", mask.ToString("X", CultureInfo.InvariantCulture)), ("column", _column)));
             _bits.Children.Add(cell);
         }
 
