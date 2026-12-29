@@ -277,6 +277,12 @@ were taken without one.
       The Mage's spells, A to Z; Show also has talents, every race and every profession
     </td>
   </tr>
+  <tr>
+    <td>
+      <img src="docs/screenshots/log-book.png" alt="Screenshot: the log book with a pinned spell"><br>
+      Log book: the shown spell pinned, the ones opened lately below, and the back and forward arrows
+    </td>
+  </tr>
 </table>
 
 </details>
