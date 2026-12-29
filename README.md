@@ -1,9 +1,4 @@
-<table width="100%">
-  <tr>
-    <td align="left"><a href="https://thescrewedsoftware.github.io/">← Back to the main page</a></td>
-    <td align="right"><a href="https://github.com/TheSCREWEDSoftware/Urras">Urras, the twin →</a></td>
-  </tr>
-</table>
+<a href="https://thescrewedsoftware.github.io/"><b>&lt;- Back to the main page</b></a>
 
 # Anarres
 
@@ -11,9 +6,15 @@
 
 A spell editor and DBC editor for [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk) (World of Warcraft
 3.3.5a, build 12340), in one app. C# on .NET 10 with an [Avalonia](https://github.com/AvaloniaUI/Avalonia) interface,
-for Windows and Linux. It shares its look with [Urras](https://github.com/TheSCREWEDSoftware/Urras), its twin.
+for Windows and Linux. It shares its look and theme files with [Urras](https://github.com/TheSCREWEDSoftware/Urras).
 
 **Status:** early development, first version.
+
+> [!NOTE]
+> <a href="https://github.com/azerothcore/azerothcore-wotlk"><img src="https://raw.githubusercontent.com/azerothcore/azerothcore.github.io/master/images/logo-github.png" alt="AzerothCore" height="32"></a>
+>
+> Made for, but not only for, [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk). Anarres is a spell
+> editor built and tested on AzerothCore's 3.3.5a server.
 
 ![Anarres: the spell list, and Blizzard's description beside its live preview](docs/screenshots/spell-editor.png)
 

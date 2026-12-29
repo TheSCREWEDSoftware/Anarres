@@ -99,14 +99,21 @@
     .topbar a { text-decoration: none; }
     .topbar a:hover { text-decoration: underline; }
     code { background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+    .arrow { width: 1em; height: 1em; vertical-align: -0.15em; margin-left: 6px; fill: none; stroke: currentColor;
+             stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .arrow.left { margin: 0 6px 0 0; }
+    .made-for { display: flex; gap: 18px; align-items: center; margin-top: 48px; }
+    .made-for img { height: 44px; flex: none; }
+    .made-for p { margin: 4px 0 0; color: var(--muted); }
+    .made-for h3 { margin: 0; }
+    figure.wide img { aspect-ratio: auto; }
     footer { margin-top: 56px; color: var(--muted); font-size: 0.9rem; text-align: center; }
   </style>
 </head>
 <body>
 <main>
   <nav class="topbar">
-    <a href="https://thescrewedsoftware.github.io/">← Back to the main page</a>
-    <a href="https://thescrewedsoftware.github.io/Urras/">Urras, the twin →</a>
+    <a href="https://thescrewedsoftware.github.io/"><svg class="arrow left" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8h-10M7.5 3.5 3 8l4.5 4.5"/></svg>Back to the main page</a>
   </nav>
   <header>
     <img src="anarres.png" alt="Anarres icon: purple lightning bolts">
@@ -114,8 +121,8 @@
     <p class="tagline">A spell editor and DBC editor for AzerothCore (WoW 3.3.5a), for Windows and Linux. Free and
       open source.</p>
     <div class="buttons">
-      <a class="button primary" href="https://github.com/TheSCREWEDSoftware/Anarres/releases/latest">Download →</a>
-      <a class="button" href="https://github.com/TheSCREWEDSoftware/Anarres">View on GitHub →</a>
+      <a class="button primary" href="https://github.com/TheSCREWEDSoftware/Anarres/releases/latest">Download<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h10M8.5 3.5 13 8l-4.5 4.5"/></svg></a>
+      <a class="button" href="https://github.com/TheSCREWEDSoftware/Anarres">View on GitHub<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h10M8.5 3.5 13 8l-4.5 4.5"/></svg></a>
     </div>
     <p class="note">Windows (.zip) and Linux (.tar.gz), one file with nothing else to install.</p>
   </header>
@@ -192,68 +199,65 @@
   <h2>Screenshots</h2>
   <div class="gallery">
     <figure>
-      <a href="screenshots/talents.png"><img src="screenshots/talents.png" alt="The Talents tab" loading="lazy"></a>
-      <figcaption>Every talent and aura that changes Frostbolt, and what each changes</figcaption>
+      <a href="screenshots/talents.png"><img src="screenshots/talents.png" alt="Every talent and aura that changes Blizzard, and what each changes" loading="lazy"></a>
+      <figcaption>Every talent and aura that changes Blizzard, and what each changes</figcaption>
     </figure>
     <figure>
-      <a href="screenshots/attributes.png"><img src="screenshots/attributes.png" alt="Attributes as switches" loading="lazy"></a>
-      <figcaption>Attributes as switches, with each bit's value</figcaption>
-    </figure>
-    <figure>
-      <a href="screenshots/effects.png"><img src="screenshots/effects.png" alt="The Effects tab" loading="lazy"></a>
+      <a href="screenshots/effects.png"><img src="screenshots/effects.png" alt="Effects, auras and targets from named lists" loading="lazy"></a>
       <figcaption>Effects, auras and targets from named lists</figcaption>
     </figure>
     <figure>
-      <a href="screenshots/localisation.png"><img src="screenshots/localisation.png" alt="The Localisation tab" loading="lazy"></a>
-      <figcaption>The client's German text previewed in red</figcaption>
+      <a href="screenshots/attributes.png"><img src="screenshots/attributes.png" alt="Attributes as switches, with each bit's value" loading="lazy"></a>
+      <figcaption>Attributes as switches, with each bit's value</figcaption>
     </figure>
     <figure>
-      <a href="screenshots/dbc-editor.png"><img src="screenshots/dbc-editor.png" alt="The DBC editor" loading="lazy"></a>
-      <figcaption>The DBC editor: table search, tabs and Close all</figcaption>
+      <a href="screenshots/3d.png"><img src="screenshots/3d.png" alt="Bear Form's bear in 3D, from the client's own files" loading="lazy"></a>
+      <figcaption>Bear Form's bear in 3D, from the client's own files</figcaption>
     </figure>
     <figure>
-      <a href="screenshots/table-links.png"><img src="screenshots/table-links.png" alt="Table links" loading="lazy"></a>
-      <figcaption>Table links: what points at Spell.dbc, and what it points at</figcaption>
+      <a href="screenshots/visual.png"><img src="screenshots/visual.png" alt="The kits a spell plays at each stage of its cast" loading="lazy"></a>
+      <figcaption>The kits a spell plays at each stage of its cast</figcaption>
     </figure>
     <figure>
-      <a href="screenshots/import.png"><img src="screenshots/import.png" alt="The Import window" loading="lazy"></a>
-      <figcaption>Import every locale from the client</figcaption>
-    </figure>
-    <figure>
-      <a href="screenshots/options-appearance.png"><img src="screenshots/options-appearance.png" alt="Options" loading="lazy"></a>
-      <figcaption>Themes with a live preview, and text size and font</figcaption>
-    </figure>
-    <figure>
-      <a href="screenshots/list-hover.png"><img src="screenshots/list-hover.png" alt="The spell list" loading="lazy"></a>
+      <a href="screenshots/list-hover.png"><img src="screenshots/list-hover.png" alt="Hover a spell to see its tooltip" loading="lazy"></a>
       <figcaption>Hover a spell to see its tooltip</figcaption>
     </figure>
     <figure>
-      <a href="screenshots/affected-spells.png"><img src="screenshots/affected-spells.png" alt="Affected spells" loading="lazy"></a>
-      <figcaption>The spells an effect changes</figcaption>
+      <a href="screenshots/dbc-editor.png"><img src="screenshots/dbc-editor.png" alt="The DBC editor: table search, tabs and Close all" loading="lazy"></a>
+      <figcaption>The DBC editor: table search, tabs and Close all</figcaption>
     </figure>
     <figure>
-      <a href="screenshots/skill.png"><img src="screenshots/skill.png" alt="The Skill tab" loading="lazy"></a>
-      <figcaption>Trainer cost in gold, silver and copper, and the SQL</figcaption>
+      <a href="screenshots/table-links.png"><img src="screenshots/table-links.png" alt="Table links: what points at Spell.dbc, and what it points at" loading="lazy"></a>
+      <figcaption>Table links: what points at Spell.dbc, and what it points at</figcaption>
     </figure>
     <figure>
-      <a href="screenshots/field-finder.png"><img src="screenshots/field-finder.png" alt="Ctrl+F" loading="lazy"></a>
-      <figcaption>Find any field or flag by name</figcaption>
-    </figure>
-    <figure>
-      <a href="screenshots/find-replace.png"><img src="screenshots/find-replace.png" alt="Find and replace" loading="lazy"></a>
+      <a href="screenshots/find-replace.png"><img src="screenshots/find-replace.png" alt="Change one field across many spells, with a preview" loading="lazy"></a>
       <figcaption>Change one field across many spells, with a preview</figcaption>
     </figure>
-    <figure>
-      <a href="screenshots/import-progress.png"><img src="screenshots/import-progress.png" alt="Import progress" loading="lazy"></a>
-      <figcaption>A bar for the whole import and one for each table</figcaption>
-    </figure>
+  </div>
+
+  <h2>In nine languages</h2>
+  <figure class="wide">
+    <a href="screenshots/languages.png"><img src="screenshots/languages.png" loading="lazy"
+       alt="Anarres in the nine languages of the WoW 3.3.5a client"></a>
+    <figcaption>The languages of the WoW 3.3.5a client, picked in Options. Spell names and texts come from your
+      .dbc files.</figcaption>
+  </figure>
+
+  <div class="card made-for">
+    <a href="https://github.com/azerothcore/azerothcore-wotlk"><img
+       src="https://raw.githubusercontent.com/azerothcore/azerothcore.github.io/master/images/logo-github.png"
+       alt="AzerothCore"></a>
+    <div>
+      <h3>Made for, but not only for, <a href="https://github.com/azerothcore/azerothcore-wotlk">AzerothCore</a></h3>
+      <p>Anarres is a spell editor built and tested on AzerothCore's 3.3.5a server.</p>
+    </div>
   </div>
 
   <footer>
     Anarres is free software under the
     <a href="https://github.com/TheSCREWEDSoftware/Anarres/blob/main/LICENSE">GNU AGPL 3.0</a>.
-    Made by <a href="https://thescrewedsoftware.github.io/">TheSCREWEDSoftware</a>, with its twin,
-    <a href="https://github.com/TheSCREWEDSoftware/Urras">Urras</a>.
+    Made by <a href="https://thescrewedsoftware.github.io/">TheSCREWEDSoftware</a>.
   </footer>
 </main>
 </body>
