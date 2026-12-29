@@ -104,7 +104,7 @@ public sealed class DbcEditorView : Grid
                                     TextTrimming = TextTrimming.CharacterEllipsis },
                     Ui.Themed(new TextBlock
                     {
-                        Text = table?.Rows.ToString("N0", CultureInfo.InvariantCulture) ?? string.Empty,
+                        Text = table?.Rows.ToString("N0", Tr.Culture) ?? string.Empty,
                         FontSize = 12,
                         VerticalAlignment = VerticalAlignment.Center
                     }, TextBlock.ForegroundProperty, ThemeColours.MUTED_TEXT)

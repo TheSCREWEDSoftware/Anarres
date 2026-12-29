@@ -260,7 +260,7 @@ public sealed class ImportWindow : Window
             return Tr.Count("IMPORT.FOUND_NONE_IN_PROJECT", found);
         double share = Math.Floor(imported * 1000.0 / found) / 10.0;
         return Tr.Count("IMPORT.FOUND_SOME_IN_PROJECT", found,
-                        ("imported", imported.ToString("N0", CultureInfo.InvariantCulture)),
+                        ("imported", imported.ToString("N0", Tr.Culture)),
                         ("share", share.ToString("0.#", CultureInfo.InvariantCulture)));
     }
 
@@ -387,7 +387,7 @@ public sealed class ImportWindow : Window
             _progress.Value = 1;
             _tableProgress.IsVisible = _tableStatus.IsVisible = false;
             _status.Text = Tr.Count("IMPORT.IMPORTED_TABLES", results.Count,
-                                    ("rows", results.Sum(result => result.Rows).ToString("N0"))) +
+                                    ("rows", results.Sum(result => result.Rows).ToString("N0", Tr.Culture))) +
                            (guessed > 0 ? "; " + Tr.Count("IMPORT.GUESSED_LAYOUT", guessed) : string.Empty) +
                            (unreadable.Count > 0
                                 ? ". " + Tr.T("IMPORT.SKIPPED_UNREADABLE", ("files", string.Join(", ", unreadable)))

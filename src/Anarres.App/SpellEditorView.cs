@@ -1356,7 +1356,7 @@ public sealed class SpellEditorView : Grid
         uint? selected = (_list.SelectedItem as SpellItem)?.Id;
         _list.ItemsSource = items;
         _count.Text = Tr.Count("SPELL_EDITOR.SHOWN_OF_SPELLS", table.Rows.Count,
-                               ("shown", items.Count.ToString("N0", CultureInfo.InvariantCulture)));
+                               ("shown", items.Count.ToString("N0", Tr.Culture)));
         if (selected is { } id && items.FindIndex(item => item.Id == id) is var index and >= 0)
             _list.SelectedIndex = index;
     }
@@ -1448,7 +1448,7 @@ public sealed class SpellEditorView : Grid
         string? shown = _show.SelectedItem as string;
         _groups = _groups.Select(group => group with
         {
-            Label = group.Label + "  (" + group.Spells.Count.ToString("N0", CultureInfo.InvariantCulture) + ")"
+            Label = group.Label + "  (" + group.Spells.Count.ToString("N0", Tr.Culture) + ")"
         }).ToList();
         List<string> labels = new List<string> { ShowAll, ShowChanged };
         labels.AddRange(_groups.Select(group => group.Label));
@@ -1870,7 +1870,7 @@ public sealed class SpellEditorView : Grid
                 continue;
             int rows = LocaleMerge.Apply(spells, source, onlyEmpty);
             filled.Add(Tr.T("SPELL_EDITOR.SPELLS", ("locale", locale),
-                            ("rows", rows.ToString("N0", CultureInfo.InvariantCulture))));
+                            ("rows", rows.ToString("N0", Tr.Culture))));
         }
 
         spells.BreakUndoStep();

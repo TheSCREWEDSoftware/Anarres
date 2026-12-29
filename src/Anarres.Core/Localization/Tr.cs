@@ -97,7 +97,8 @@ public static class Tr
         string form = Current.FormFor(count);
         string text = _current.Get(key + "." + form) ?? _current.Get(key + ".other") ??
                       _english.Get(key + "." + Languages.English.FormFor(count)) ?? key;
-        return Fill(text, values.Append(("count", count)).ToArray());
+        // Counts are quantities, so they get the language's thousands separator: 49,839 or 49.839
+        return Fill(text, values.Append(("count", count.ToString("N0", Culture))).ToArray());
     }
 
     // The texts of a language, from an i18n folder beside the program if there is one, else from inside it

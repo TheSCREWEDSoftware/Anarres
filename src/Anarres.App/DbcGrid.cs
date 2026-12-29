@@ -1131,7 +1131,7 @@ public sealed class DbcGrid : Grid
                                     () => _ = _grid.CopyTextAsync(RowsText(table,
                                                                                                     selected))));
             menu.Items.Add(MenuItem(Tr.T("GRID.COPY_EVERY_SHOWN_ROW", ("rows", _grid._rows.Count.ToString("N0",
-                                        CultureInfo.InvariantCulture))),
+                                        Tr.Culture))),
                                     () => _ = _grid.CopyTextAsync(RowsText(table, _grid._rows))));
             menu.Items.Add(MenuItem(Tr.T("GRID.PASTE_ROWS_BOTTOM_CTRL"), () => _ = _grid.PasteAsync()));
             menu.Items.Add(MenuItem(Tr.T("GRID.SELECT_ALL_CTRL"), () =>
