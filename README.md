@@ -1,4 +1,9 @@
-<a href="https://thescrewedsoftware.github.io/"><b>&lt;- Back to the main page</b></a>
+<table width="100%">
+  <tr>
+    <td align="left"><a href="https://thescrewedsoftware.github.io/"><b>&lt;- Back to the main page</b></a></td>
+    <td align="right"><a href="https://github.com/TheSCREWEDSoftware/Urras"><b>Urras -&gt;</b></a></td>
+  </tr>
+</table>
 
 # Anarres
 
