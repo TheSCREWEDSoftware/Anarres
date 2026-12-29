@@ -106,6 +106,11 @@ public sealed class AppOptions
 
     public uint LastSpellId { get; set; }
 
+    // The spell list's log book: spells opened lately, newest first, and the ones pinned
+    public List<uint> RecentSpells { get; set; } = new List<uint>();
+
+    public List<uint> PinnedSpells { get; set; } = new List<uint>();
+
     // DBC editor
     public bool HideEmptyColumns { get; set; }
 
