@@ -149,6 +149,14 @@ public sealed class AppOptions
     // The DBC editor writes names beside values in cells too; hovering a cell always lists them
     public bool NamesInCells { get; set; }
 
+    // A new version is offered at start; a required one is asked for whatever this says
+    public bool CheckForUpdates { get; set; } = true;
+
+    // Set once the first-time question about update notices has been answered
+    public bool UpdateNoticeAsked { get; set; }
+
+    public DateTimeOffset? LastUpdateCheck { get; set; }
+
     // The setup window opens at start until "Don't show this again" is ticked
     public bool ShowSetup { get; set; } = true;
 
