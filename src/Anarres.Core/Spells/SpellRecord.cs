@@ -122,6 +122,11 @@ public readonly struct SpellRecord
         return U(EffectColumn("EffectAuraPeriod", effect));
     }
 
+    public uint EffectTriggerSpell(int effect)
+    {
+        return U(EffectColumn("EffectTriggerSpell", effect));
+    }
+
     public uint EffectRadiusIndex(int effect)
     {
         return U(EffectColumn("EffectRadiusIndex", effect));

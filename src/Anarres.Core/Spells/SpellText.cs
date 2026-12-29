@@ -282,6 +282,21 @@ public static partial class SpellText
         return text;
     }
 
+    // A triggered spell such as Blizzard's 42208 has no period of its own; the aura that triggers it sets the pace
+    private static double Period(SpellRecord spell, SpellRecord source, int effect)
+    {
+        uint period = source.EffectAuraPeriod(effect);
+        if (period > 0 || source.Id == spell.Id)
+            return period;
+        for (int index = 0; index < EFFECTS; ++index)
+        {
+            if (spell.EffectTriggerSpell(index) == source.Id && spell.EffectAuraPeriod(index) > 0)
+                return spell.EffectAuraPeriod(index);
+        }
+
+        return 0;
+    }
+
     private static string Value(SpellRecord spell, Match match, SpellLookups lookups, bool numeric,
                                 TooltipContext context)
     {
@@ -325,7 +340,7 @@ public static partial class SpellText
                 return Number((source.EffectBasePoints(effect) + LevelBonus(source, effect, context) + 1) * ticks);
             }
             case "t":
-                return Number(source.EffectAuraPeriod(effect) / MILLISECONDS_PER_SECOND);
+                return Number(Period(spell, source, effect) / MILLISECONDS_PER_SECOND);
             case "d":
             {
                 int? duration = lookups.DurationMilliseconds(source.DurationIndex);
