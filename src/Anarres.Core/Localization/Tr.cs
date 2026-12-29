@@ -53,7 +53,7 @@ public sealed class TextTable
     }
 }
 
-// The app's texts in the chosen language: Tr.T("MENU.FILE"), Tr.T("STATUS.ADDED", ("name", file))
+// The app's texts in the chosen language: Tr.T("MENU.FILE"), Tr.T("CLI.WROTE", ("path", file))
 public static class Tr
 {
     private static readonly Dictionary<string, TextTable> Loaded = new Dictionary<string, TextTable>();

@@ -1,47 +1,19 @@
 using System.Globalization;
+using Anarres.Cli;
 using Anarres.Core.Dbc;
 using Anarres.Core.Export;
+using Anarres.Core.Localization;
 using Anarres.Core.Mpq;
 using Anarres.Core.Settings;
 using Anarres.Core.Storage;
 
 // Anarres without a window, for scripts and build servers: import, export, patch and SQL from the command line
-const string HELP = """
-Usage: anarres-cli <command> [options]
 
-Commands:
-  list                         Tables in the store and their row counts
-  import <folder>              Import every .dbc in a folder (or --only some)
-  import-client <Data folder>  Import DBFilesClient files from the client's MPQs (--locale enUS)
-  edited                       Tables edited since import (--check compares every one with its clean file again)
-  diff [old.dbc new.dbc]       What changed, as Markdown: two .dbc files, or every edited table against its clean
-                               file (--out report.md writes it to a file)
-  export                       Write .dbc files to the export folder (--only some, --edited, or every table)
-                               --new-folder writes them to a new folder named after the date and time
-                               --server copies them to the server's dbc folder, --patch builds the client MPQ
-  apply                        Save nothing, but do what the app's Apply does with the settings: write the tables,
-                               copy them to the server, build the patch, and the other steps chosen (--only some)
-  patch <out.MPQ> <files...>   Pack .dbc files into a patch MPQ under DBFilesClient
-  sql <file> --ids 1,2,...     Write AzerothCore SQL for those rows (--out file.sql, --table name)
-  sql <file> --changed         ... or for every row that differs from the clean file (the Clean DBC folder)
-                               --null-empty writes empty number columns of spell_dbc as NULL (keep the .dbc value)
-  todb <database>              Write tables into a database on the world database's server (--only some, --edited;
-                               only the rows changed from the clean files into AzerothCore's tables (spell_dbc...);
-                               --all-rows for every row, --dbc-names for tables named after the files (Spell...),
-                               --prefix dbc_extracted_anarres_ names them dbc_extracted_anarres_Spell...,
-                               --empty to empty those tables first; --sql file.sql saves the DELETEs and INSERTs
-                               too, --sql-only saves just that)
-  fromdb <database>            Put the rows of a world database's _dbc tables (spell_dbc...) over the project's rows
-                               with the same IDs (--only some, --add-new also adds IDs the project doesn't have)
-
-Paths (otherwise from the settings): --export, --server-dbc, --client-data, --patch-name, --source
-
-Store options (otherwise the app's settings are used):
-  --settings <settings.json>
-  --sqlite <project.anarres>
-  --mysql <host[:port]/database> --user <name> --password <password> [--naming dbc|ac]
-  --no-cache                   Read big tables from the database instead of the copies kept on this PC
-""";
+// ANARRES_LANGUAGE wins, then the window's choice, then the system's
+Tr.Use(Environment.GetEnvironmentVariable("ANARRES_LANGUAGE") is { Length: > 0 } language
+           ? language
+           : AppOptions.Load(AppOptions.DefaultPath).Language);
+Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 Dictionary<string, string> options = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 List<string> positional = new List<string>();
@@ -65,7 +37,7 @@ for (int i = 0; i < args.Length; ++i)
 
 if (positional.Count == 0 || positional[0] is "help" or "-h")
 {
-    Console.WriteLine(HELP);
+    Console.Write(Help.Text());
     return positional.Count == 0 ? 2 : 0;
 }
 
@@ -87,9 +59,9 @@ try
         case "patch":
         {
             if (positional.Count < 3)
-                return Fail("Give the MPQ to write and at least one .dbc file.");
+                return Fail(Tr.T("CLI.GIVE_MPQ"));
             Deployment.BuildPatch(positional[1], positional.Skip(2));
-            Console.WriteLine("Wrote " + positional[1] + ".");
+            Console.WriteLine(Tr.T("CLI.WROTE", ("path", positional[1])));
             return 0;
         }
         case "list":
@@ -97,15 +69,14 @@ try
             using IDbcStore store = await OpenAsync();
             Console.WriteLine(store.Description);
             foreach (StoredTable table in await store.ListTablesAsync())
-                Console.WriteLine("  " + table.File.PadRight(40) + table.Rows.ToString(CultureInfo.InvariantCulture)
-                                                                                   .PadLeft(8) + " rows");
+                Console.WriteLine("  " + table.File.PadRight(40) + Tr.Count("CLI.ROWS", table.Rows));
             return 0;
         }
         case "import":
         case "import-client":
         {
             if (positional.Count < 2)
-                return Fail("Give the folder to import from.");
+                return Fail(Tr.T("CLI.GIVE_FOLDER"));
             using IDbcStore store = await OpenAsync(createDatabase: true);
             List<ImportResult> results = positional[0] == "import"
                                              ? await Deployment.ImportFolderAsync(store,
@@ -119,14 +90,13 @@ try
             Console.WriteLine();
             foreach (ImportResult result in results)
             {
-                string rows = result.Skipped ? "  skipped: AzerothCore has no table for it"
-                                             : result.Rows.ToString(CultureInfo.InvariantCulture).PadLeft(8) + " rows";
-                Console.WriteLine("  " + result.File.PadRight(40) + rows +
-                                  (result.Inferred && !result.Skipped ? "  (layout guessed)" : string.Empty));
+                string rows = result.Skipped ? "  " + Tr.T("CLI.SKIPPED") : Tr.Count("CLI.ROWS", result.Rows);
+                string guessed = result.Inferred && !result.Skipped ? "  " + Tr.T("CLI.LAYOUT_GUESSED") : string.Empty;
+                Console.WriteLine("  " + result.File.PadRight(40) + rows + guessed);
             }
 
-            Console.WriteLine("Imported " + results.Count(result => !result.Skipped) + " files into " +
-                              store.Description + ".");
+            Console.WriteLine(Tr.Count("CLI.IMPORTED", results.Count(result => !result.Skipped),
+                                       ("store", store.Description)));
             return 0;
         }
         case "diff":
@@ -149,7 +119,7 @@ try
             if (options.TryGetValue("--out", out string? reportPath))
             {
                 File.WriteAllText(reportPath, report);
-                Console.WriteLine("Wrote " + reportPath + ".");
+                Console.WriteLine(Tr.T("CLI.WROTE", ("path", reportPath)));
             }
             else
                 Console.Write(report);
@@ -167,7 +137,7 @@ try
             Console.WriteLine();
             foreach (string file in files)
                 Console.WriteLine("  " + file);
-            Console.WriteLine(files.Count + (files.Count == 1 ? " table" : " tables") + " edited since import.");
+            Console.WriteLine(Tr.Count("CLI.EDITED", files.Count));
             return 0;
         }
         case "export":
@@ -180,21 +150,21 @@ try
                                                                options.ContainsKey("--server"),
                                                                options.ContainsKey("--patch"), progress);
             Console.WriteLine();
-            Console.WriteLine("Wrote " + result.DbcFiles.Count + " files to " + result.DbcFolder + ".");
+            Console.WriteLine(Tr.Count("EXPORT.WROTE_DBC_FILES", result.DbcFiles.Count, ("folder", result.DbcFolder)));
             if (result.BackedUp > 0)
-                Console.WriteLine("Kept the server's own copy of " + result.BackedUp + " files in " +
-                                  Path.Combine(settings.ExportFolder, Deployment.BACKUP_FOLDER) + ".");
+                Console.WriteLine(Tr.Count("EXPORT.KEPT_SERVER_COPY", result.BackedUp,
+                                           ("folder", Path.Combine(settings.ExportFolder, Deployment.BACKUP_FOLDER))));
             if (result.ServerFolder != null)
-                Console.WriteLine("Copied them to " + result.ServerFolder + ". Restart the worldserver to load them.");
+                Console.WriteLine(Tr.T("DEPLOY.COPIED_TO_SERVER", ("folder", result.ServerFolder)));
             if (result.PatchPath != null)
-                Console.WriteLine("Built " + result.PatchPath + ".");
+                Console.WriteLine(Tr.T("CLI.BUILT", ("path", result.PatchPath)));
             return 0;
         }
         case "todb":
         {
             if (positional.Count < 2)
             {
-                Console.Error.WriteLine("Name the database to write into, such as: todb acore_world");
+                Console.Error.WriteLine(Tr.T("CLI.NAME_DATABASE"));
                 return 1;
             }
 
@@ -221,13 +191,13 @@ try
             foreach (string line in result.Problems)
                 Console.Error.WriteLine(line);
             if (result.Done.Count == 0 && result.Problems.Count == 0)
-                Console.WriteLine("Nothing differs from the clean files, so " + positional[1] + " was left as it was.");
+                Console.WriteLine(Tr.T("EXPORT.NOTHING_TICKED_TABLES_DIFFERS", ("target", positional[1])));
             return result.Problems.Count == 0 ? 0 : 1;
         }
         case "fromdb":
         {
             if (positional.Count < 2)
-                return Fail("Name the world database to read, such as: fromdb acore_world");
+                return Fail(Tr.T("CLI.NAME_WORLD_DATABASE"));
             using IDbcStore store = await OpenAsync();
             MySqlSettings source = settings.World() with { Database = positional[1] };
             using MySqlDbcStore world = await MySqlDbcStore.OpenAsync(source, TableNaming.AzerothCore);
@@ -238,19 +208,17 @@ try
             foreach (MergeResult result in results)
             {
                 if (result.Problem != null)
-                    Console.Error.WriteLine("  " + result.File.PadRight(40) + "not brought in: " + result.Problem);
+                    Console.Error.WriteLine("  " + result.File.PadRight(40) +
+                                            Tr.T("CLI.NOT_BROUGHT_IN", ("reason", result.Problem)));
                 else
-                    Console.WriteLine("  " + result.File.PadRight(40) + result.Changed.ToString("N0",
-                                          CultureInfo.InvariantCulture).PadLeft(8) + " changed" +
-                                      result.Added.ToString("N0", CultureInfo.InvariantCulture).PadLeft(8) + " added" +
-                                      (result.LeftOut > 0
-                                           ? "  (" + result.LeftOut.ToString("N0", CultureInfo.InvariantCulture) +
-                                             " new IDs left out; --add-new brings them in)"
-                                           : string.Empty));
+                    Console.WriteLine("  " + result.File.PadRight(40) +
+                                      Tr.T("CLI.MERGED", ("changed", result.Changed), ("added", result.Added)) +
+                                      (result.LeftOut > 0 ? "  " + Tr.Count("CLI.LEFT_OUT", result.LeftOut)
+                                                          : string.Empty));
             }
 
             if (files.Count == 0)
-                Console.WriteLine("No _dbc table in " + positional[1] + " has rows.");
+                Console.WriteLine(Tr.T("CLI.NO_DBC_ROWS", ("database", positional[1])));
             return results.Any(result => result.Problem != null) ? 1 : 0;
         }
         case "apply":
@@ -264,7 +232,7 @@ try
                                                                                     .ToList());
             if (files.Count == 0)
             {
-                Console.WriteLine("No table has been edited since import, so there's nothing to apply.");
+                Console.WriteLine(Tr.T("CLI.NOTHING_TO_APPLY"));
                 return 0;
             }
 
@@ -280,7 +248,7 @@ try
         {
             bool changed = options.ContainsKey("--changed");
             if (positional.Count < 2 || (!options.TryGetValue("--ids", out string? ids) && !changed))
-                return Fail("Give the table and --ids or --changed.");
+                return Fail(Tr.T("CLI.GIVE_TABLE"));
             using IDbcStore store = await OpenAsync();
             DbcTable table = await store.LoadAsync(positional[1], definitions);
             List<int> rows = new List<int>();
@@ -288,8 +256,7 @@ try
             {
                 DbcTable? clean = DbcMerge.LoadSource(settings, table.Definition.File, definitions);
                 if (clean == null)
-                    return Fail("There's no clean " + table.Definition.File + "; set --source or the Clean DBC " +
-                                "folder in the settings.");
+                    return Fail(Tr.T("CLI.NO_CLEAN", ("file", table.Definition.File)));
                 rows = DbcMerge.Changed(clean, table);
             }
 
@@ -298,7 +265,7 @@ try
             {
                 int row = uint.TryParse(id, CultureInfo.InvariantCulture, out uint key) ? table.FindRow(key) : -1;
                 if (row < 0)
-                    return Fail(table.Definition.File + " has no row " + id + ".");
+                    return Fail(Tr.T("CLI.NO_ROW", ("file", table.Definition.File), ("id", id)));
                 rows.Add(row);
             }
 
@@ -309,14 +276,14 @@ try
             if (options.TryGetValue("--out", out string? output))
             {
                 File.WriteAllText(output, sql);
-                Console.WriteLine("Wrote " + output + ".");
+                Console.WriteLine(Tr.T("CLI.WROTE", ("path", output)));
             }
             else
                 Console.Write(sql);
             return 0;
         }
         default:
-            return Fail("Unknown command " + positional[0] + ". Run anarres-cli help for the list.");
+            return Fail(Tr.T("CLI.UNKNOWN_COMMAND", ("command", positional[0])));
     }
 }
 catch (Exception exception) when (exception is IOException or InvalidDataException or InvalidOperationException or

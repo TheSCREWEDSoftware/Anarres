@@ -1436,5 +1436,58 @@
     "NOT_IN_SPELL_DBC": "(not in Spell.dbc)",
     "EFFECT": "effect {{effect}}",
     "EFFECT_AURA": "effect {{effect}}, aura {{aura}}"
+  },
+  "CLI": {
+    "GIVE_MPQ": "Give the MPQ to write and at least one .dbc file.",
+    "WROTE": "Wrote {{path}}.",
+    "ROWS": {
+      "one": "{{count}} row",
+      "other": "{{count}} rows"
+    },
+    "GIVE_FOLDER": "Give the folder to import from.",
+    "SKIPPED": "skipped: AzerothCore has no table for it",
+    "LAYOUT_GUESSED": "(layout guessed)",
+    "IMPORTED": {
+      "one": "Imported {{count}} file into {{store}}.",
+      "other": "Imported {{count}} files into {{store}}."
+    },
+    "EDITED": {
+      "one": "{{count}} table edited since import.",
+      "other": "{{count}} tables edited since import."
+    },
+    "BUILT": "Built {{path}}.",
+    "NAME_DATABASE": "Name the database to write into, such as: todb acore_world",
+    "NAME_WORLD_DATABASE": "Name the world database to read, such as: fromdb acore_world",
+    "NOT_BROUGHT_IN": "not brought in: {{reason}}",
+    "MERGED": "{{changed}} changed, {{added}} added",
+    "LEFT_OUT": {
+      "one": "({{count}} new ID left out; --add-new brings it in)",
+      "other": "({{count}} new IDs left out; --add-new brings them in)"
+    },
+    "NO_DBC_ROWS": "No _dbc table in {{database}} has rows.",
+    "NOTHING_TO_APPLY": "No table has been edited since import, so there's nothing to apply.",
+    "GIVE_TABLE": "Give the table and --ids or --changed.",
+    "NO_CLEAN": "There's no clean {{file}}; set --source or the Clean DBC folder in the settings.",
+    "NO_ROW": "{{file}} has no row {{id}}.",
+    "UNKNOWN_COMMAND": "Unknown command {{command}}. Run anarres-cli help for the list.",
+    "HELP": {
+      "USAGE": "Usage: anarres-cli <command> [options]",
+      "COMMANDS": "Commands:",
+      "LIST": "Tables in the store and their row counts",
+      "IMPORT": "Import every .dbc in a folder (or --only some)",
+      "IMPORT_CLIENT": "Import DBFilesClient files from the client's MPQs (--locale enUS)",
+      "EDITED": "Tables edited since import (--check compares every one with its clean file again)",
+      "DIFF": "What changed, as Markdown: two .dbc files, or every edited table against its clean file (--out report.md writes it to a file)",
+      "EXPORT": "Write .dbc files to the export folder (--only some, --edited, or every table). --new-folder writes them to a new folder named after the date and time; --server copies them to the server's dbc folder, --patch builds the client MPQ",
+      "APPLY": "Save nothing, but do what the app's Apply does with the settings: write the tables, copy them to the server, build the patch, and the other steps chosen (--only some)",
+      "PATCH": "Pack .dbc files into a patch MPQ under DBFilesClient",
+      "SQL_IDS": "Write AzerothCore SQL for those rows (--out file.sql, --table name)",
+      "SQL_CHANGED": "... or for every row that differs from the clean file (the Clean DBC folder). --null-empty writes empty number columns of spell_dbc as NULL (keep the .dbc value)",
+      "TODB": "Write tables into a database on the world database's server (--only some, --edited): only the rows changed from the clean files, into AzerothCore's tables (spell_dbc...). --all-rows for every row, --dbc-names for tables named after the files (Spell...), --prefix dbc_extracted_anarres_ names them dbc_extracted_anarres_Spell..., --empty to empty those tables first; --sql file.sql saves the DELETEs and INSERTs too, --sql-only saves just that",
+      "FROMDB": "Put the rows of a world database's _dbc tables (spell_dbc...) over the project's rows with the same IDs (--only some, --add-new also adds IDs the project doesn't have)",
+      "PATHS": "Paths (otherwise from the settings): --export, --server-dbc, --client-data, --patch-name, --source",
+      "STORE_OPTIONS": "Store options (otherwise the app's settings are used):",
+      "NO_CACHE": "Read big tables from the database instead of the copies kept on this PC"
+    }
   }
 }
