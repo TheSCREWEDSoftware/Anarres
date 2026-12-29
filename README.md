@@ -28,6 +28,7 @@ for Windows and Linux. It shares its look with [Urras](https://github.com/TheSCR
   - [Run the tests](#run-the-tests)
 - [First start](#first-start)
 - [Features](#features)
+- [Languages](#languages)
 - [The workflow](#the-workflow)
 - [Screenshots](#screenshots)
 - [For maintainers: build types and releases](#for-maintainers-build-types-and-releases)
@@ -580,6 +581,23 @@ In the spirit of [WDBX Editor](https://github.com/WowDevTools/WDBXEditor).
 </table>
 
 </details>
+
+## Languages
+
+Anarres comes in the languages the WoW 3.3.5a client has: English, Korean, French, German, Simplified and
+Traditional Chinese, Spanish (Spain), Spanish (Mexico) and Russian. The files are named after the client's locales:
+`enUS.json`, `koKR.json` and so on; enGB, enCN and enTW use English. It starts in the system's language when it has
+it, and in English otherwise. **View > Options > Language** picks another and offers to restart.
+
+Only Anarres's own windows are translated. Spell names, descriptions and other game texts come from your `.dbc` files,
+in whatever languages they hold, and column names stay as AzerothCore names them.
+
+Every language but English was translated automatically by Claude Opus 5.5 (Anthropic), and the Language page says so
+for each one. Corrections from people who speak them are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+- `anarres-cli` follows the same choice. `ANARRES_LANGUAGE`, such as `deDE` or `zhTW`, sets it for one run.
+- The texts are JSON files nested the way Keira3's are, with `{{name}}` where something is filled in. A file put in an
+  `i18n` folder beside the program replaces the built-in one, so a correction can be tried without building anything.
 
 ## The workflow
 
