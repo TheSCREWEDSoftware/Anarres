@@ -2,6 +2,7 @@ using System.Reflection;
 using Anarres.Core.Tests;
 
 // Runs every test with no package dependencies; tests/Urras.Core.Tests.XUnit runs the same ones with coverage
+Anarres.Core.Localization.Tr.Use("enUS");
 int passed = 0;
 int failed = 0;
 List<(string Position, string Line)> failures = new List<(string, string)>();

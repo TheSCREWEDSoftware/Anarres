@@ -1,4 +1,5 @@
 using Anarres.Core.Dbc;
+using Anarres.Core.Localization;
 using Anarres.Core.Settings;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -25,6 +26,7 @@ public partial class App : Application
         {
             ProjectSettings settings = ProjectSettings.Load();
             AppOptions options = AppOptions.Load();
+            Tr.Use(options.Language);
             UseOptions(options);
             MainWindow window = new MainWindow(settings, options);
             desktop.MainWindow = window;

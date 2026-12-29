@@ -1,0 +1,29 @@
+{
+  "LANGUAGE": {
+    "NAME": "English",
+    "TRANSLATED_BY": ""
+  },
+  "COMMON": {
+    "SAVE": "Save",
+    "CANCEL": "Cancel",
+    "OK": "OK",
+    "CLOSE": "Close",
+    "NEW": "New",
+    "COPY": "Copy",
+    "DELETE": "Delete",
+    "REMOVE": "Remove",
+    "ADD": "Add",
+    "EDIT": "Edit",
+    "BROWSE": "Browse...",
+    "NAME": "Name",
+    "YES": "Yes",
+    "NO": "No",
+    "APPLY": "Apply",
+    "REVERT": "Revert",
+    "REFRESH": "Refresh",
+    "SEARCH": "Search",
+    "NONE": "None",
+    "ID": "ID",
+    "SEPARATOR": ", "
+  }
+}

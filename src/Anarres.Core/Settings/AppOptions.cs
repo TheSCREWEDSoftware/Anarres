@@ -60,6 +60,9 @@ public sealed class AppOptions
 
     public static string DefaultPath => Path.Combine(ProjectSettings.DefaultFolder, FILE_NAME);
 
+    // The interface's language as a WoW locale, such as deDE; empty follows the system
+    public string Language { get; set; } = string.Empty;
+
     // Appearance
     public ThemeLook Look { get; set; } = ThemeLook.Dark;
 
@@ -218,6 +221,7 @@ public sealed class AppOptions
             Colours = BUILT_IN_COLOURS;
         if (string.IsNullOrWhiteSpace(DisplayLocale))
             DisplayLocale = "enUS";
+        Language ??= string.Empty;
         return this;
     }
 }

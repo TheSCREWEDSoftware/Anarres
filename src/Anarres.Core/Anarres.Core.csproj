@@ -12,6 +12,11 @@
     <EmbeddedResource Include="Definitions\*.json" LogicalName="Anarres.Core.Definitions.%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- The interface's texts, one file per WoW locale -->
+  <ItemGroup>
+    <EmbeddedResource Include="i18n\*.json" LogicalName="Anarres.Core.i18n.%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.11" />
     <PackageReference Include="MySqlConnector" Version="2.6.2" />

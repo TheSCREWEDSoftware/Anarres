@@ -7,6 +7,7 @@ using Avalonia.Threading;
 
 // Opens the windows without showing them and drives them like a user would; no package beyond Avalonia.Headless
 AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
+Anarres.Core.Localization.Tr.Use("enUS");
 
 int passed = 0;
 int failed = 0;
