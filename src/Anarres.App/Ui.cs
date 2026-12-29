@@ -265,7 +265,7 @@ public static class Ui
     // A path box with a Browse button that picks a folder
     public static StackPanel FolderPicker(Window owner, TextBox box, string title)
     {
-        box.Width = 420;
+        box.Width = 400;
         Button browse = new Button { Content = Tr.T("COMMON.BROWSE") };
         browse.Click += async (_, _) =>
         {
